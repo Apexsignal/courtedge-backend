@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const core = require('./core');
-const { esc, hashContact } = require('./util');
+const { esc, hashContact, parseGoogleTarget, placeIdOf } = require('./util');
 const qrcode = require('../vendor/qrcode.js');
 
 const PUB = path.join(__dirname, '..', 'public');
@@ -60,7 +60,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -77,7 +77,7 @@ async function handler(req, res) {
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {
       if (limited(req, 240, 'widget')) return json(res, 429, { error: 'Příliš mnoho požadavků.' });
       const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný klíč' });
-      const d = await core.widgetData(b);
+      const d = await core.widgetData(b, Number(u.searchParams.get('staff')) || null);
       res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'public, max-age=60');
       return json(res, 200, d);
     }
@@ -144,10 +144,13 @@ async function handler(req, res) {
     // ---------- zákazník ----------
     if ((a = p.match(/^\/r\/([\w-]+)$/))) return page(res, 'rate.html');
     if ((a = p.match(/^\/api\/r\/([\w-]+)$/)) && m === 'GET') {
-      const r = db.prepare('SELECT r.*, b.name business, s.name staff FROM requests r JOIN businesses b ON b.id=r.business_id LEFT JOIN staff s ON s.id=r.staff_id WHERE r.token=?').get(a[1]);
+      const r = db.prepare('SELECT r.*, b.name business FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
       if (!r || r.status === 'erased') return json(res, 404, { error: 'Odkaz už není platný.' });
       if (!r.opened_at) db.prepare('UPDATE requests SET opened_at=? WHERE id=?').run(now(), r.id);
-      return json(res, 200, { business: r.business, staff: r.staff, consentAt: r.consent_at, rating: r.rating, hasGoogle: !!core.googleUrl(db.prepare('SELECT place_id FROM businesses WHERE id=?').get(r.business_id)), feedbackSent: !!r.feedback });
+      const biz = db.prepare('SELECT * FROM businesses WHERE id=?').get(r.business_id);
+      const stf = r.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(r.staff_id) : null;
+      const targets = core.reviewTargets(biz, stf);
+      return json(res, 200, { business: r.business, staff: stf?.name || null, consentAt: r.consent_at, rating: r.rating, targets, hasGoogle: targets.length > 0, feedbackSent: !!r.feedback });
     }
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
       if (limited(req, 30, 'rate')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
@@ -167,9 +170,14 @@ async function handler(req, res) {
       return json(res, 200, { ok: true });
     }
     if ((a = p.match(/^\/g\/([\w-]+)$/))) { // sledovaný přesměrovávač na Google
-      const r = db.prepare('SELECT r.id, b.place_id FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
-      const url = r && core.googleUrl(r); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
-      db.prepare('UPDATE requests SET google_clicked_at=COALESCE(google_clicked_at,?) WHERE id=?').run(now(), r.id);
+      const r = db.prepare('SELECT * FROM requests WHERE token=?').get(a[1]);
+      const biz = r && db.prepare('SELECT * FROM businesses WHERE id=?').get(r.business_id);
+      const stf = r?.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(r.staff_id) : null;
+      const targets = biz ? core.reviewTargets(biz, stf) : [];
+      const want = u.searchParams.get('t');
+      const t = targets.find((x) => x.id === want) || targets[0];   // jen cíle, které firma povolila
+      const url = t && core.targetUrl(biz, stf, t.id); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
+      db.prepare('UPDATE requests SET google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), t.id, r.id);
       return send(res, 302, '', 'text/plain', { Location: url });
     }
 
@@ -194,32 +202,42 @@ async function handler(req, res) {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.sent_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, ...safe } = b;
-        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!b.place_id && !/^https?:\/\//.test(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS });
+        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS,
+          setup: { google: !!core.googleUrl(b), staff: db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {
         const s = await readBody(req);
         const ch = ['sms', 'whatsapp', 'email'].includes(s.channel) ? s.channel : b.channel;
+        const gt = s.place_id === undefined ? { value: b.place_id } : parseGoogleTarget(s.place_id);
+        if (gt.error) return json(res, 422, { error: gt.error });
+        const rt = ['business', 'person', 'choice'].includes(s.review_target) ? s.review_target : b.review_target;
         if (!core.PLANS[b.plan].channels.includes(ch)) return json(res, 422, { error: `Kanál ${ch} tarif ${core.PLANS[b.plan].label} nezahrnuje.` });
         // neuvedené pole ponechá dosavadní hodnotu (částečná aktualizace nesmí nic tiše vypnout)
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, widget_enabled=? WHERE id=?`)
-          .run(String(s.name || b.name).slice(0, 80), s.place_id === undefined ? b.place_id : ((s.place_id || '').trim() || null), ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.widget_enabled, b.widget_enabled), b.id);
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, widget_enabled=?, review_target=? WHERE id=?`)
+          .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.widget_enabled, b.widget_enabled), rt, b.id);
         return json(res, 200, { ok: true });
       }
-      if (what === 'staff' && m === 'POST') {
+      if (what === 'staff' && !id && m === 'POST') {
         const s = await readBody(req); const name = String(s.name || '').trim().slice(0, 60);
         if (!name) return json(res, 422, { error: 'Zadejte jméno.' });
-        db.prepare('INSERT INTO staff (business_id, name) VALUES (?,?)').run(b.id, name); return json(res, 201, { ok: true });
+        const gt = parseGoogleTarget(s.place_id); if (gt.error) return json(res, 422, { error: gt.error });
+        db.prepare('INSERT INTO staff (business_id, name, place_id) VALUES (?,?,?)').run(b.id, name, gt.value); return json(res, 201, { ok: true });
+      }
+      if (what === 'staff' && id && m === 'POST') { // úprava jména / Google odkazu člověka
+        const s = await readBody(req); const cur = db.prepare('SELECT * FROM staff WHERE id=? AND business_id=?').get(Number(id), b.id); if (!cur) return json(res, 404, { error: 'Nenalezeno' });
+        const gt = s.place_id === undefined ? { value: cur.place_id } : parseGoogleTarget(s.place_id); if (gt.error) return json(res, 422, { error: gt.error });
+        db.prepare('UPDATE staff SET name=?, place_id=? WHERE id=?').run(String(s.name || cur.name).trim().slice(0, 60), gt.value, cur.id); return json(res, 200, { ok: true });
       }
       if (what === 'staff' && id && m === 'DELETE') { db.prepare('UPDATE staff SET active=1-active WHERE id=? AND business_id=?').run(Number(id), b.id); return json(res, 200, { ok: true }); }
       if (what === 'consent' && id && m === 'GET') { const pr = core.consentProof(b.id, Number(id)); return pr ? json(res, 200, pr) : json(res, 404, { error: 'Nenalezeno' }); }
       if (what === 'requests' && id && m === 'DELETE') return json(res, core.eraseRequest(b.id, Number(id)) ? 200 : 404, { ok: true });
       if (what === 'export' && m === 'GET') {
-        const rows = db.prepare(`SELECT r.created_at, s.name staff, r.channel, r.status, r.rating, r.google_clicked_at, r.mood, r.consent_method, r.consent_at, t.version cv FROM requests r LEFT JOIN staff s ON s.id=r.staff_id LEFT JOIN consent_texts t ON t.id=r.consent_text_id WHERE r.business_id=? ORDER BY r.created_at`).all(b.id);
+        const rows = db.prepare(`SELECT r.created_at, s.name staff, r.channel, r.status, r.rating, r.google_clicked_at, r.mood, r.consent_method, r.consent_at, r.google_target, t.version cv FROM requests r LEFT JOIN staff s ON s.id=r.staff_id LEFT JOIN consent_texts t ON t.id=r.consent_text_id WHERE r.business_id=? ORDER BY r.created_at`).all(b.id);
         const iso = (t) => t ? new Date(t).toISOString() : '';
-        const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance,zpusob_souhlasu,souhlas_cas,verze_textu_souhlasu', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? '', r.consent_method || '', iso(r.consent_at), r.cv ?? ''].join(','))].join('\n');
+        const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance,zpusob_souhlasu,souhlas_cas,verze_textu_souhlasu,klik_cil', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? '', r.consent_method || '', iso(r.consent_at), r.cv ?? '', r.google_target || ''].join(','))].join('\n');
         return send(res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="recenzio-export.csv"' });
       }
     }

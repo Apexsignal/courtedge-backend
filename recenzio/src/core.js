@@ -2,7 +2,7 @@
 const db = require('./db');
 const providers = require('./providers');
 const { render, consentText: renderConsent } = require('./templates');
-const { token, longKey, normalizeContact, hashContact } = require('./util');
+const { token, longKey, normalizeContact, hashContact, parseGoogleTarget, placeIdOf } = require('./util');
 
 const BASE_URL = () => (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
@@ -16,11 +16,12 @@ const PLANS = {
   pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
 };
 
-function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [] }) {
+function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business' }) {
   const r = db.prepare(`INSERT INTO businesses (name, place_id, channel, plan, owner_email, admin_key, staff_key, public_key, created_at)
     VALUES (?,?,?,?,?,?,?,?,?)`).run(name, place_id, channel, plan, owner_email, longKey(), longKey(), token(8), now());
   const id = Number(r.lastInsertRowid);
-  for (const s of staff) db.prepare('INSERT INTO staff (business_id, name) VALUES (?,?)').run(id, s);
+  if (['business', 'person', 'choice'].includes(review_target)) db.prepare('UPDATE businesses SET review_target=? WHERE id=?').run(review_target, id);
+  for (const s of staff) { const o = typeof s === 'string' ? { name: s } : s; db.prepare('INSERT INTO staff (business_id, name, place_id) VALUES (?,?,?)').run(id, o.name, o.place_id || null); }
   return db.prepare('SELECT * FROM businesses WHERE id=?').get(id);
 }
 
@@ -34,6 +35,17 @@ function consentText(b) {
   const r = db.prepare('INSERT INTO consent_texts (business_id, version, text, created_at) VALUES (?,?,?,?)').run(b.id, v, text, now());
   return { id: Number(r.lastInsertRowid), business_id: b.id, version: v, text };
 }
+
+// Kam může klient napsat Google recenzi (firma / člověk), podle nastavení firmy.
+// Všichni klienti dostanou stejné možnosti, nic se nefiltruje podle spokojenosti.
+function reviewTargets(b, staff) {
+  const biz = googleUrl(b) ? { id: 'business', label: b.name } : null;
+  const person = staff && googleUrl(staff) ? { id: 'person', label: staff.name } : null;
+  if (b.review_target === 'person') return person ? [person] : biz ? [biz] : [];
+  if (b.review_target === 'choice') return [biz, person].filter(Boolean);
+  return biz ? [biz] : [];
+}
+function targetUrl(b, staff, id) { return id === 'person' ? googleUrl(staff) : googleUrl(b); }
 
 const googleUrl = (b) => !b.place_id ? null : /^https?:\/\//.test(b.place_id) ? b.place_id
   : `https://search.google.com/local/writereview?placeid=${encodeURIComponent(b.place_id)}`;
@@ -210,15 +222,23 @@ module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusine
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 14;
-function signup({ name, email, staff = [], place_id = null }) {
+function signup({ name, email, staff = [], place_id = null, review_target = 'business' }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);
   if (!n) return { error: 'Zadejte název firmy.' };
   if (!c || c.type !== 'email') return { error: 'Zadejte platný e-mail.' };
-  const names = [...new Set(String(Array.isArray(staff) ? staff.join('\n') : staff || '').split(/[\n,;]+/).map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 15);
   const existing = db.prepare('SELECT * FROM businesses WHERE lower(owner_email)=?').get(c.value);
   if (existing) return { existing };           // jedna zkouška na e-mail; vlastníkovi se jen znovu pošlou odkazy
-  const b = createBusiness({ name: n, place_id: String(place_id || '').trim() || null, channel: 'sms', plan: 'trial', owner_email: c.value, staff: names.length ? names : [n] });
+  const gt = parseGoogleTarget(place_id); if (gt.error) return { error: gt.error };
+  const people = []; // řádek „Jméno | odkaz na Google“ (odkaz nepovinný)
+  for (const line of String(Array.isArray(staff) ? staff.join('\n') : staff || '').split(/\n+/)) {
+    const [nm, link] = line.split('|').map((x) => (x || '').trim());
+    if (!nm) continue;
+    const pt = parseGoogleTarget(link); if (pt.error) return { error: `U zaměstnance „${nm.slice(0, 40)}“: ${pt.error}` };
+    if (!people.some((p) => p.name === nm.slice(0, 60))) people.push({ name: nm.slice(0, 60), place_id: pt.value });
+  }
+  const rt = ['business', 'person', 'choice'].includes(review_target) ? review_target : 'business';
+  const b = createBusiness({ name: n, place_id: gt.value, channel: 'sms', plan: 'trial', owner_email: c.value, staff: people.length ? people.slice(0, 15) : [n], review_target: rt });
   db.prepare('UPDATE businesses SET trial_ends_at=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, b.id);
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
 }
@@ -256,29 +276,34 @@ function setGoogleFetcher(fn) { googleFetcher = fn; googleCache.clear(); }
 const googleConfigured = () => !!process.env.GOOGLE_PLACES_API_KEY;
 const googleCache = new Map(); // placeId -> { t, data }  (60 s, jen ochrana kvóty)
 
-async function googleData(b) {
-  if (!b.place_id || /^https?:\/\//.test(b.place_id)) return null;
-  const hit = googleCache.get(b.place_id);
+async function googleData(target) { // target: firma nebo člověk (objekt s place_id)
+  const pid = placeIdOf(target.place_id);
+  if (!pid) return null;
+  const hit = googleCache.get(pid);
   if (hit && now() - hit.t < 60_000) return hit.data;
   let data = null;
   try {
-    const g = await googleFetcher(b.place_id);
+    const g = await googleFetcher(pid);
     if (g && typeof g.rating === 'number') {
       data = { rating: g.rating, count: g.userRatingCount || 0, url: g.googleMapsUri || null,
         reviews: (g.reviews || []).slice(0, 5).map((v) => ({ rating: v.rating, text: String(v.text?.text || v.originalText?.text || '').slice(0, 400),
           author: v.authorAttribution?.displayName || 'Uživatel Googlu', when: v.relativePublishTimeDescription || '' })) };
     }
   } catch { data = null; }
-  googleCache.set(b.place_id, { t: now(), data });
+  googleCache.set(pid, { t: now(), data });
   return data;
 }
 
-async function widgetData(b) {
+async function widgetData(b, staffId = null) {
   if (!b.widget_enabled) return { enabled: false };
-  const rows = db.prepare('SELECT rating, COUNT(*) c FROM requests WHERE business_id=? AND rating IS NOT NULL GROUP BY rating').all(b.id);
+  const person = staffId ? db.prepare('SELECT * FROM staff WHERE id=? AND business_id=? AND active=1').get(staffId, b.id) : null;
+  if (staffId && !person) return { enabled: false };
+  const rows = person
+    ? db.prepare('SELECT rating, COUNT(*) c FROM requests WHERE business_id=? AND staff_id=? AND rating IS NOT NULL GROUP BY rating').all(b.id, person.id)
+    : db.prepare('SELECT rating, COUNT(*) c FROM requests WHERE business_id=? AND rating IS NOT NULL GROUP BY rating').all(b.id);
   const dist = [1, 2, 3, 4, 5].map((n) => rows.find((r) => r.rating === n)?.c || 0);
   const count = dist.reduce((a, x) => a + x, 0);
   const own = count >= WIDGET_MIN_OWN ? { count, avg: Math.round(dist.reduce((a, x, i) => a + x * (i + 1), 0) / count * 10) / 10, dist } : null;
-  return { enabled: true, name: b.name, own, google: await googleData(b), writeUrl: googleUrl(b) };
+  return { enabled: true, name: person ? person.name : b.name, own, google: await googleData(person?.place_id ? person : person ? {} : b), writeUrl: person ? (googleUrl(person) || googleUrl(b)) : googleUrl(b) };
 }
-Object.assign(module.exports, { widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });
+Object.assign(module.exports, { reviewTargets, targetUrl, widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });
