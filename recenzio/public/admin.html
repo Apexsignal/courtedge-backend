@@ -1,0 +1,72 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrace</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"></head><body>
+<div class="wrap wide">
+<div class="row" style="align-items:center"><h1 id="biz" style="flex:3">…</h1>
+<select id="days" style="flex:1"><option value="7">7 dní</option><option value="30" selected>30 dní</option><option value="90">90 dní</option><option value="365">rok</option></select></div>
+
+<div class="card"><h2>Odkaz pro zaměstnance</h2>
+<p class="muted">Pošlete zaměstnancům tento odkaz a nechte ho uložit na plochu telefonu. Bez hesla, na jedné stránce.</p>
+<div class="row"><input type="text" id="slink" readonly><button class="sec" id="copy" style="flex:0">Kopírovat</button></div></div>
+
+<div class="grid" id="kpis"></div><p></p>
+<div class="row">
+ <div class="card"><h2>Rozložení hodnocení</h2><div id="dist"></div></div>
+ <div class="card"><h2>Zaměstnanci</h2><table id="staffT"></table></div>
+</div>
+<div class="card"><h2>Koho zavolat <span class="muted">(hodnocení ≤ 3 nebo nízký dojem zaměstnance)</span></h2><table id="cb"></table></div>
+<div class="card"><h2>Poslední žádosti</h2><div style="overflow:auto"><table id="recent"></table></div><p><a id="csv" class="btn sec">Export CSV</a></p></div>
+
+<div class="card"><h2>Nastavení</h2><form id="set">
+<div class="row"><div><label>Název firmy</label><input type="text" name="name"></div>
+<div><label>Google Place ID nebo odkaz na recenzi</label><input type="text" name="place_id" placeholder="ChIJ… nebo https://g.page/r/…/review"></div></div>
+<div class="row"><div><label>Kanál upozornění</label><select name="channel"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select></div>
+<div><label>Odeslat po (minuty od návštěvy)</label><input type="number" name="delay_minutes" min="0" max="4320"></div>
+<div><label>Připomínka po (dní, 0 = vypnuto)</label><input type="number" name="reminder_days" min="0" max="14"></div>
+<div><label>Smazat kontakty po (dní)</label><input type="number" name="retention_days" min="7" max="365"></div></div>
+<div class="row"><div><label>Odesílatel SMS (max 11 znaků)</label><input type="text" name="sms_sender" maxlength="11"></div>
+<div><label>E-mail majitele (upozornění na zpětnou vazbu)</label><input type="email" name="owner_email"></div></div>
+<label class="check"><input type="checkbox" name="fallback"><span>Když kontakt neodpovídá kanálu (např. e-mail při SMS), použít vhodný jiný kanál</span></label>
+<label class="check"><input type="checkbox" name="strip_diacritics"><span>SMS bez diakritiky (levnější – 160 znaků místo 70 na jednu SMS)</span></label>
+<p><button>Uložit nastavení</button> <span id="plan" class="muted"></span></p></form></div>
+
+<div class="card"><h2>Zaměstnanci</h2><div id="staffList"></div>
+<form id="addS" class="row" style="margin-top:.6rem"><input type="text" id="sname" placeholder="Jméno zaměstnance" style="flex:3"><button style="flex:1">Přidat</button></form></div>
+
+<div class="card"><h2>GDPR – jak to funguje</h2><ul class="muted">
+<li>Zpráva jde jen klientovi, který při návštěvě souhlasil (zaměstnanec to musí potvrdit zaškrtnutím).</li>
+<li>Každý klient dostane maximálně 1 zprávu + 1 připomínku. Znovu ho oslovíme nejdřív za 30 dní.</li>
+<li>Každá zpráva obsahuje odhlášení. Odhlášený kontakt se uloží jen jako nevratný otisk, aby se zpráva už neposlala.</li>
+<li>Kontaktní údaje se po uplynulé době automaticky smažou, zůstanou jen anonymní statistiky.</li>
+<li>Výmaz konkrétního klienta: tlačítko „Smazat“ v seznamu žádostí.</li></ul></div>
+</div><div id="t"></div>
+<script>
+const key=location.pathname.split('/')[2],api=p=>`/api/admin/${key}/${p}`,$=s=>document.querySelector(s);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=(m,err)=>{const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;$('#t').append(d);setTimeout(()=>d.remove(),3000)};
+const pct=(a,b)=>b?Math.round(100*a/b)+' %':'–';
+const dt=t=>t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+async function load(){
+  const d=await (await fetch(api('dashboard?days='+$('#days').value))).json();
+  if(d.error){document.body.innerHTML='<p class="wrap">'+e(d.error)+'</p>';return}
+  const b=d.business,s=d.stats;$('#biz').textContent=b.name;$('#slink').value=d.links.staff;
+  $('#kpis').innerHTML=[['Odesláno',s.sent,'z '+s.total+' zadaných'],['Otevřelo',s.opened,pct(s.opened,s.sent)+' z odeslaných'],['Ohodnotilo',s.rated,pct(s.rated,s.sent)+' z odeslaných'],
+   ['Klik na Google',s.google,pct(s.google,s.sent)+' z odeslaných'],['Průměr',s.avg??'–','hvězdy'],['Zpětná vazba',s.feedback,'soukromé zprávy']]
+   .map(k=>`<div class="kpi"><span class="muted">${k[0]}</span><b>${k[1]}</b><span class="muted">${k[2]}</span></div>`).join('');
+  const mx=Math.max(1,...s.dist);$('#dist').innerHTML=[5,4,3,2,1].map(n=>`<div class="row" style="align-items:center;flex-wrap:nowrap"><span style="flex:0 0 40px">${n} ★</span><div class="bar"><i style="width:${100*s.dist[n-1]/mx}%"></i></div><span style="flex:0 0 30px;text-align:right">${s.dist[n-1]}</span></div>`).join('');
+  $('#staffT').innerHTML='<tr><th>Jméno<th>Žádostí<th>Hodnoceno<th>Ø<th>Google</tr>'+s.byStaff.map(r=>`<tr><td>${e(r.name)}<td>${r.requests}<td>${r.rated||0}<td>${r.avg??'–'}<td><b>${r.google||0}</b></tr>`).join('');
+  $('#cb').innerHTML=s.callBack.length?'<tr><th>Klient<th>Kontakt<th>U koho<th>Hodnocení<th>Zpráva</tr>'+s.callBack.map(r=>`<tr><td>${e(r.contact_name||'–')}<td>${e(r.contact_value)}<td>${e(r.staff||'')}<td>${r.rating?r.rating+' ★':'dojem '+r.mood+'/5'}<td>${e(r.feedback||'')}</tr>`).join(''):'<tr><td class="muted">Nikdo takový. 👍</td></tr>';
+  $('#recent').innerHTML='<tr><th>Zadáno<th>Klient<th>Kanál<th>U koho<th>Stav<th>Hvězdy<th>Google<th></tr>'+d.recent.map(r=>`<tr><td>${dt(r.created_at)}<td>${e(r.contact_name||r.contact_value||'(smazáno)')}<td>${r.channel}<td>${e(r.staff||'')}<td><span class="pill">${r.status}</span><td>${r.rating??''}<td>${r.google_clicked_at?'✔':''}<td>${r.status!=='erased'&&r.contact_value?`<a href="#" data-del="${r.id}" class="bad">Smazat</a>`:''}</tr>`).join('');
+  document.querySelectorAll('[data-del]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();if(!confirm('Smazat osobní údaje klienta a zablokovat další zprávy?'))return;await fetch(api('requests/'+a.dataset.del),{method:'DELETE'});load()});
+  const f=$('#set');for(const [k,v] of Object.entries(b)){const el=f.elements[k];if(!el)continue;el.type==='checkbox'?el.checked=!!v:el.value=v??''}
+  f.elements.place_id.value=b.place_id||'';$('#plan').textContent=`Tarif ${s.usage.plan}: využito ${s.usage.used} z ${s.usage.limit} kontaktů tento měsíc`;
+  $('#staffList').innerHTML=d.staff.map(x=>`<span class="pill" style="margin:.2rem;${x.active?'':'opacity:.5'}">${e(x.name)} <a href="#" data-st="${x.id}">${x.active?'vypnout':'zapnout'}</a></span>`).join('');
+  document.querySelectorAll('[data-st]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();await fetch(api('staff/'+a.dataset.st),{method:'DELETE'});load()});
+  $('#csv').href=api('export');
+}
+$('#days').onchange=load;
+$('#copy').onclick=()=>{navigator.clipboard?.writeText($('#slink').value);toast('Zkopírováno')};
+$('#set').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,o={};for(const el of f.elements){if(!el.name)continue;o[el.name]=el.type==='checkbox'?el.checked:el.value}
+  const r=await fetch(api('settings'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const d=await r.json();r.ok?(toast('Uloženo'),load()):toast(d.error,1)};
+$('#addS').onsubmit=async ev=>{ev.preventDefault();const n=$('#sname').value.trim();if(!n)return;await fetch(api('staff'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})});$('#sname').value='';load()};
+load();
+</script></body></html>

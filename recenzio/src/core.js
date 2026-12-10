@@ -1,0 +1,167 @@
+'use strict';
+const db = require('./db');
+const providers = require('./providers');
+const { render } = require('./templates');
+const { token, longKey, normalizeContact, hashContact } = require('./util');
+
+const BASE_URL = () => (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
+const now = () => Date.now();
+
+// Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
+const PLANS = {
+  start:    { label: 'Start',    price: 490,  contacts: 100, channels: ['sms', 'email'] },
+  standard: { label: 'Standard', price: 990,  contacts: 300, channels: ['sms', 'email', 'whatsapp'] },
+  pro:      { label: 'Pro',      price: 1990, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
+};
+
+function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [] }) {
+  const r = db.prepare(`INSERT INTO businesses (name, place_id, channel, plan, owner_email, admin_key, staff_key, created_at)
+    VALUES (?,?,?,?,?,?,?,?)`).run(name, place_id, channel, plan, owner_email, longKey(), longKey(), now());
+  const id = Number(r.lastInsertRowid);
+  for (const s of staff) db.prepare('INSERT INTO staff (business_id, name) VALUES (?,?)').run(id, s);
+  return db.prepare('SELECT * FROM businesses WHERE id=?').get(id);
+}
+
+const googleUrl = (b) => !b.place_id ? null : /^https?:\/\//.test(b.place_id) ? b.place_id
+  : `https://search.google.com/local/writereview?placeid=${encodeURIComponent(b.place_id)}`;
+
+function monthStart() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+const usedThisMonth = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>=?').get(bid, monthStart()).c;
+
+// Zvolí kanál: preferuje nastavení firmy; pokud kontakt neodpovídá (e-mail vs telefon), použije záložní.
+function pickChannel(b, contactType) {
+  const plan = PLANS[b.plan] || PLANS.start;
+  const wants = b.channel;
+  const fits = (ch) => (ch === 'email') === (contactType === 'email') && plan.channels.includes(ch);
+  if (fits(wants)) return wants;
+  if (!b.fallback) return null;
+  const order = contactType === 'email' ? ['email'] : ['sms', 'whatsapp'];
+  return order.find(fits) || null;
+}
+
+function createRequest(b, { staffId, contactName, contact, mood, consent }) {
+  if (!consent) return { error: 'Je potřeba potvrdit, že klient souhlasí se zasláním zprávy.' };
+  const c = normalizeContact(contact);
+  if (!c) return { error: 'Neplatný telefon nebo e-mail.' };
+  const staff = staffId ? db.prepare('SELECT * FROM staff WHERE id=? AND business_id=? AND active=1').get(staffId, b.id) : null;
+  if (staffId && !staff) return { error: 'Neznámý zaměstnanec.' };
+  const hash = hashContact(c.value);
+  if (db.prepare('SELECT 1 FROM optouts WHERE business_id=? AND contact_hash=?').get(b.id, hash))
+    return { error: 'Tento kontakt si zprávy nepřeje (odhlášen). Nic se neodešle.', optedOut: true };
+  const recent = db.prepare('SELECT 1 FROM requests WHERE business_id=? AND contact_hash=? AND created_at>?').get(b.id, hash, now() - 30 * DAY);
+  if (recent) return { error: 'Tomuto kontaktu jsme žádost v posledních 30 dnech už poslali.' };
+  const plan = PLANS[b.plan] || PLANS.start;
+  if (usedThisMonth(b.id) >= plan.contacts) return { error: `Měsíční limit tarifu ${plan.label} (${plan.contacts} kontaktů) je vyčerpán.`, limit: true };
+  const channel = pickChannel(b, c.type);
+  if (!channel) return { error: 'Pro tento typ kontaktu nemá firma zapnutý vhodný kanál.' };
+  const m = mood ? Math.min(5, Math.max(1, Number(mood))) : null;
+  const t = now();
+  const tok = token();
+  const r = db.prepare(`INSERT INTO requests (business_id, staff_id, contact_name, contact_type, contact_value, contact_hash, channel,
+      token, mood, consent_basis, status, send_at, reminder_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(b.id, staff?.id ?? null, (contactName || '').trim().slice(0, 80) || null, c.type, c.value, hash, channel,
+      tok, m, 'consent_at_visit', 'scheduled', t + b.delay_minutes * MIN,
+      b.reminder_days > 0 ? t + b.delay_minutes * MIN + b.reminder_days * DAY : null, t);
+  const id = Number(r.lastInsertRowid);
+  if (m && m <= 2 && b.owner_email) {
+    providers.send({ channel: 'email', to: b.owner_email, subject: `Pozor: nižší spokojenost klienta (${b.name})`,
+      text: `Zaměstnanec ${staff?.name || ''} zadal klienta ${contactName || '(bez jména)'} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s prosbou o hodnocení odejde všem klientům stejně.`,
+      business: b, vars: {} }).catch(() => {});
+  }
+  return { id, channel, sendAt: t + b.delay_minutes * MIN };
+}
+
+async function deliver(req, kind) {
+  const b = db.prepare('SELECT * FROM businesses WHERE id=?').get(req.business_id);
+  const staff = req.staff_id ? db.prepare('SELECT name FROM staff WHERE id=?').get(req.staff_id) : null;
+  const rateUrl = `${BASE_URL()}/r/${req.token}`;
+  const { subject, text } = render({ channel: req.channel, kind, business: b, staffName: staff?.name, rateUrl, stopUrl: `${BASE_URL()}/o/${req.token}` });
+  try {
+    const res = await providers.send({ channel: req.channel, to: req.contact_value, text, subject, business: b, vars: { staffName: staff?.name, rateUrl } });
+    db.prepare('INSERT INTO messages (request_id, kind, channel, status, provider_id, created_at) VALUES (?,?,?,?,?,?)').run(req.id, kind, req.channel, 'sent', res.id, now());
+    return true;
+  } catch (err) {
+    db.prepare('INSERT INTO messages (request_id, kind, channel, status, error, created_at) VALUES (?,?,?,?,?,?)').run(req.id, kind, req.channel, 'failed', String(err.message).slice(0, 300), now());
+    return false;
+  }
+}
+
+const isOptedOut = (req) => req.contact_hash && db.prepare('SELECT 1 FROM optouts WHERE business_id=? AND contact_hash=?').get(req.business_id, req.contact_hash);
+
+async function processDue() {
+  const t = now();
+  const due = db.prepare("SELECT * FROM requests WHERE status='scheduled' AND send_at<=? LIMIT 50").all(t);
+  for (const r of due) {
+    if (isOptedOut(r)) { db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id); continue; }
+    const ok = await deliver(r, 'initial');
+    db.prepare('UPDATE requests SET status=?, sent_at=? WHERE id=?').run(ok ? 'sent' : 'failed', ok ? now() : null, r.id);
+  }
+  const rem = db.prepare(`SELECT * FROM requests WHERE status='sent' AND rating IS NULL AND reminder_at IS NOT NULL
+      AND reminder_sent_at IS NULL AND reminder_at<=? LIMIT 50`).all(t);
+  for (const r of rem) {
+    if (isOptedOut(r)) { db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id); continue; }
+    await deliver(r, 'reminder');
+    db.prepare('UPDATE requests SET reminder_sent_at=? WHERE id=?').run(now(), r.id); // max. jedna připomínka
+  }
+  return { sent: due.length, reminders: rem.length };
+}
+
+// GDPR: po uplynutí retence smažeme osobní údaje, statistiky (hvězdy, časy) zůstanou anonymně.
+function runRetention() {
+  let total = 0;
+  for (const b of db.prepare('SELECT id, retention_days FROM businesses').all()) {
+    const r = db.prepare(`UPDATE requests SET contact_name=NULL, contact_value=NULL, contact_hash=NULL, feedback=CASE WHEN feedback IS NULL THEN NULL ELSE '[smazáno]' END
+      WHERE business_id=? AND created_at<? AND (contact_value IS NOT NULL OR contact_name IS NOT NULL)`).run(b.id, now() - b.retention_days * DAY);
+    total += Number(r.changes);
+  }
+  return total;
+}
+
+// Právo na výmaz: smaže osobní údaje konkrétní žádosti a zablokuje další zprávy.
+function eraseRequest(bid, id) {
+  const r = db.prepare('SELECT * FROM requests WHERE id=? AND business_id=?').get(id, bid);
+  if (!r) return false;
+  if (r.contact_hash) db.prepare('INSERT OR IGNORE INTO optouts (business_id, contact_hash, created_at) VALUES (?,?,?)').run(bid, r.contact_hash, now());
+  db.prepare("UPDATE requests SET contact_name=NULL, contact_value=NULL, contact_hash=NULL, feedback=NULL, status='erased' WHERE id=?").run(id);
+  return true;
+}
+
+function optOutByToken(tok) {
+  const r = db.prepare('SELECT * FROM requests WHERE token=?').get(tok);
+  if (!r) return false;
+  if (r.contact_hash) db.prepare('INSERT OR IGNORE INTO optouts (business_id, contact_hash, created_at) VALUES (?,?,?)').run(r.business_id, r.contact_hash, now());
+  if (r.status === 'scheduled') db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id);
+  return true;
+}
+function optOutByContact(rawContact) {
+  const c = normalizeContact(rawContact);
+  if (!c) return 0;
+  const h = hashContact(c.value);
+  const bizs = db.prepare('SELECT DISTINCT business_id FROM requests WHERE contact_hash=?').all(h);
+  for (const { business_id } of bizs) db.prepare('INSERT OR IGNORE INTO optouts (business_id, contact_hash, created_at) VALUES (?,?,?)').run(business_id, h, now());
+  db.prepare("UPDATE requests SET status='cancelled' WHERE contact_hash=? AND status='scheduled'").run(h);
+  return bizs.length;
+}
+
+function stats(bid, days = 30) {
+  const since = now() - days * DAY;
+  const sel = (where, ...p) => db.prepare(`SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>=? ${where}`).get(bid, since, ...p).c;
+  const total = sel(''), sent = sel("AND status='sent'"), opened = sel('AND opened_at IS NOT NULL'), rated = sel('AND rating IS NOT NULL'),
+    google = sel('AND google_clicked_at IS NOT NULL'), fb = sel('AND feedback IS NOT NULL'), failed = sel("AND status='failed'");
+  const avg = db.prepare('SELECT AVG(rating) a FROM requests WHERE business_id=? AND created_at>=? AND rating IS NOT NULL').get(bid, since).a;
+  const dist = [1, 2, 3, 4, 5].map((n) => sel('AND rating=?', n));
+  const byStaff = db.prepare(`SELECT s.id, s.name, COUNT(r.id) requests, SUM(r.status='sent') sent, SUM(r.rating IS NOT NULL) rated,
+      ROUND(AVG(r.rating),2) avg, SUM(r.google_clicked_at IS NOT NULL) google
+      FROM staff s LEFT JOIN requests r ON r.staff_id=s.id AND r.created_at>=?
+      WHERE s.business_id=? GROUP BY s.id ORDER BY google DESC, requests DESC`).all(since, bid);
+  const callBack = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.rating, r.mood, r.feedback, s.name staff FROM requests r LEFT JOIN staff s ON s.id=r.staff_id
+      WHERE r.business_id=? AND r.created_at>=? AND r.contact_value IS NOT NULL AND ((r.rating IS NOT NULL AND r.rating<=3) OR (r.mood IS NOT NULL AND r.mood<=2))
+      ORDER BY r.created_at DESC LIMIT 20`).all(bid, since);
+  const b = db.prepare('SELECT plan FROM businesses WHERE id=?').get(bid);
+  const plan = PLANS[b.plan] || PLANS.start;
+  return { days, total, sent, failed, opened, rated, google, feedback: fb, avg: avg ? Math.round(avg * 100) / 100 : null, dist, byStaff, callBack,
+    usage: { used: usedThisMonth(bid), limit: plan.contacts, plan: plan.label } };
+}
+
+module.exports = { PLANS, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };

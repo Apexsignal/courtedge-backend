@@ -1,0 +1,76 @@
+# Recenzio – samostatný systém na sběr Google recenzí
+
+Zaměstnanec otevře jednu stránku v telefonu, napíše **kontakt klienta**, vybere **u koho byl** a (volitelně) **jak byl spokojený**. Systém po nastavené době pošle klientovi **SMS, WhatsApp nebo e-mail** (kanál volí majitel) s odkazem na hodnocení. Odtud vede jedno kliknutí na **Google recenzi firmy**. Majitel vidí výsledky po zaměstnancích a po nespokojených klientech se může ozvat.
+
+Samostatný projekt: Node.js ≥ 22.13, **žádné externí závislosti** (vestavěný `node:sqlite`). Nesouvisí se zbytkem repozitáře.
+
+## Rychlý start
+
+```bash
+cd recenzio
+cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
+npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
+npm start                       # http://localhost:3000
+npm test                        # 22 kontrol celého toku
+```
+Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
+
+## Struktura
+
+```
+recenzio/
+├─ src/
+│  ├─ server.js      HTTP server, routy, scheduler (tick každých 15 s)
+│  ├─ core.js        logika: vytvoření žádosti, výběr kanálu, odeslání, připomínka,
+│  │                 retence, výmaz, odhlášení, statistiky, tarify a limity
+│  ├─ providers.js   odesílání: dry-run | Twilio (SMS, WhatsApp) | Resend (e-mail)
+│  ├─ templates.js   české texty zpráv (SMS bez diakritiky = 160 znaků místo 70)
+│  ├─ db.js          SQLite schéma
+│  └─ util.js        normalizace telefonu/e-mailu, hash, tokeny
+├─ public/           staff.html (zaměstnanec) · rate.html (klient) · admin.html (majitel)
+│                    index.html · roi.html (statistiky + kalkulačka) · style.css
+├─ scripts/          create-business.js · smoke-test.js
+└─ docs/CENIK-A-STATISTIKY.md
+```
+
+### Datový model
+`businesses` (nastavení, kanál, tarif, klíče) → `staff` → `requests` (kontakt, kanál, token, stav, hvězdy, klik na Google, zpětná vazba) → `messages` (log odeslání) · `optouts` (jen hash kontaktu).
+
+### Tok
+1. **Zaměstnanec** (`/s/<klíč>`): kontakt + u koho + dojem (1–5, nepovinný) + zaškrtnutí „klient souhlasil“. Validace, kontrola odhlášených, duplicit (30 dní) a limitu tarifu.
+2. **Scheduler** po `delay_minutes` odešle zprávu přes kanál firmy. Pokud kontakt neodpovídá (e-mail při SMS), použije záložní kanál. Po `reminder_days` odejde **jedna** připomínka, pokud klient nehodnotil.
+3. **Klient** (`/r/<token>`): klikne na hvězdy. **Každý** dostane stejné tlačítko na Google recenzi (`/g/<token>` zaznamená klik a přesměruje). Při ≤ 3 hvězdách je navíc pole „napsat majiteli“.
+4. **Majitel** (`/a/<klíč>`): trychtýř odesláno → otevřeno → hodnoceno → Google, žebříček zaměstnanců, seznam „koho zavolat“, nastavení, export CSV, výmaz klienta.
+
+## Důležité rozhodnutí: žádný „review gating“
+Původní nápad „5 hvězd → Google, 1–3 → jen soukromě“ **není bezpečný**. Pravidla Google Maps zakazují firmám selektivně vyzývat jen pozitivní recenze a odrazovat od negativních ([Search Engine Land](https://searchengineland.com/google-review-guidelines-say-discouraging-negative-or-selectively-soliciting-positive-reviews-is-not-allowed-388541)). Proto:
+- **Všichni** dostanou stejnou zprávu a stejný odkaz na Google.
+- Pole „dojem zaměstnance“ je **čistě interní** (upozornění majiteli a seznam „koho zavolat“), neovlivňuje, komu se zpráva pošle.
+- Zákazníkům se za recenzi nic nenabízí (odměny za recenze Google také zakazuje). Odměňovat lze zaměstnance, ne klienty.
+
+## GDPR a právní rámec (ČR/EU) – co systém dělá
+| Požadavek | Řešení v systému |
+|---|---|
+| Právní titul | Souhlas klienta při návštěvě. Zaměstnanec ho musí potvrdit zaškrtnutím, uloží se čas a základ (`consent_basis`). |
+| Minimalizace | Povinný je jen kontakt. Jméno nepovinné. Max. 1 zpráva + 1 připomínka, další oslovení nejdřív po 30 dnech. |
+| Odhlášení | Odkaz v každé zprávě (`/o/<token>`) + odpověď „STOP“ (webhook `/webhooks/inbound`). Ukládá se jen **hash** kontaktu. |
+| Omezení uložení | Automatické smazání kontaktů po `retention_days` (výchozí 90). Anonymní statistiky zůstanou. |
+| Právo na výmaz | Tlačítko „Smazat“ u klienta v administraci. Kontakt se vymaže a zablokuje. |
+| Zabezpečení | Tajné odkazy, limit požadavků na IP, žádné osobní údaje v URL kromě náhodného tokenu. |
+
+**Co je potřeba doplnit mimo kód (nejsem právník, nechte to projít):**
+- Firma je **správce**, my **zpracovatel** → zpracovatelská smlouva (DPA) a informace o zpracování pro klienty (např. cedulka u pokladny).
+- Podprocesoři (SMS/WhatsApp/e-mail poskytovatel, hosting): mít v EU nebo smluvní záruky.
+- **Zdravotnictví (zubaři, fyzio):** už samotná informace „je pacientem ordinace“ může spadat do zvláštní kategorie údajů. Zprávy nesmí obsahovat zákrok ani diagnózu. Pro tento obor doporučuji právní posouzení před nasazením.
+- Komerční sdělení e-mailem/SMS řeší zákon č. 480/2004 Sb. (souhlas, jasné odhlášení). Souhlas při návštěvě je nejbezpečnější cesta.
+
+## Co je hotové a co ne
+**Hotovo a otestováno (`npm test`, dry-run):** celý tok, kanály a záloha, připomínka, odhlášení, STOP, retence, výmaz, limity tarifů, dashboard, stránky.
+**Neověřeno:** skutečné odesílání (Twilio, Resend) – kód je napsaný podle jejich REST API, ale bez klíčů nespuštěný. Před ostrým provozem otestovat v sandboxu.
+**Chybí (další kroky):**
+1. Vyhledání **Place ID** v administraci (Google Places API). Teď ho majitel vloží ručně, nebo vloží odkaz na recenzi.
+2. Fakturace/platby (Stripe, Fakturoid) a samoobslužná registrace firem. Teď se firmy zakládají skriptem.
+3. WhatsApp: schválená šablona (Content SID), jinak jde zprávu poslat jen do 24 h od odpovědi klienta.
+4. Integrace s rezervačními systémy (automatické spuštění bez zaměstnance), čtení Google recenzí (Business Profile API) a týdenní e-mailový report.
+5. Nasazení (např. Render/Fly s trvalým diskem, nebo přechod SQLite → Postgres při růstu) a zálohy.
+6. Přihlášení majitele e-mailem místo tajného odkazu, QR kód u pokladny pro vstup, kde si klient zadá kontakt sám.

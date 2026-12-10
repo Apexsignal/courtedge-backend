@@ -1,0 +1,43 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zadat klienta</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"></head><body>
+<div class="wrap">
+<h1 id="biz">…</h1>
+<form id="f" class="card" autocomplete="off">
+  <label for="contact">Telefon nebo e-mail klienta *</label>
+  <input id="contact" name="contact" type="text" inputmode="tel" placeholder="777 123 456 nebo jan@email.cz" required>
+  <label for="name">Jméno klienta</label>
+  <input id="name" type="text" placeholder="nepovinné" maxlength="80">
+  <label for="staff">U koho byl(a)? *</label>
+  <select id="staff" required></select>
+  <label>Jak byl(a) spokojený(á)? <span class="muted">(váš dojem – jen pro majitele, nic to neurčuje)</span></label>
+  <div class="faces" id="faces"></div>
+  <label class="check"><input type="checkbox" id="consent"><span>Klient souhlasil, že mu pošleme <b>jednu zprávu</b> s prosbou o hodnocení. Odhlásit se může kdykoli.</span></label>
+  <p></p><button class="full" id="go">Odeslat žádost o hodnocení</button>
+  <p class="muted" id="hint"></p>
+</form>
+<p class="muted" id="today"></p>
+</div><div id="t"></div>
+<script>
+const key=location.pathname.split('/')[2];let mood=null;
+const $=s=>document.querySelector(s);
+const toast=(m,err)=>{const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;$('#t').append(d);setTimeout(()=>d.remove(),3500)};
+['😞','😕','😐','🙂','😍'].forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{mood=mood===i+1?null:i+1;[...$('#faces').children].forEach((x,j)=>x.classList.toggle('on',mood===j+1))};$('#faces').append(b)});
+fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>{
+  $('#biz').textContent=d.business;
+  const last=localStorage.getItem('staff_'+key);
+  $('#staff').innerHTML='<option value="">— vyberte —</option>'+d.staff.map(s=>`<option value="${s.id}" ${String(s.id)===last?'selected':''}>${s.name.replace(/</g,'&lt;')}</option>`).join('');
+  const h=d.delayMinutes;$('#hint').textContent=`Zpráva klientovi odejde za ${h>=60?Math.round(h/60)+' h':h+' min'}.`;
+  $('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`;
+});
+$('#f').onsubmit=async e=>{e.preventDefault();
+  if(!$('#consent').checked)return toast('Potvrďte souhlas klienta.',1);
+  $('#go').disabled=true;
+  const r=await fetch(`/api/staff/${key}/requests`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:$('#contact').value,name:$('#name').value,staff_id:$('#staff').value,mood,consent:true})});
+  const d=await r.json();$('#go').disabled=false;
+  if(!r.ok)return toast(d.error||'Chyba',1);
+  localStorage.setItem('staff_'+key,$('#staff').value);
+  toast('✔ Odesláno do fronty ('+d.channel.toUpperCase()+')');
+  $('#contact').value='';$('#name').value='';mood=null;[...$('#faces').children].forEach(x=>x.classList.remove('on'));$('#consent').checked=false;$('#contact').focus();
+  fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>$('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`);
+};
+</script></body></html>

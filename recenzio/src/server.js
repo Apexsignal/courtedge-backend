@@ -1,0 +1,166 @@
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const db = require('./db');
+const core = require('./core');
+const { esc } = require('./util');
+
+const PUB = path.join(__dirname, '..', 'public');
+const now = () => Date.now();
+
+// --- pomocné ---
+const send = (res, code, body, type = 'application/json; charset=utf-8', headers = {}) => {
+  res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...headers });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+};
+const json = (res, code, obj) => send(res, code, obj);
+const page = (res, file) => send(res, 200, fs.readFileSync(path.join(PUB, file)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+async function readBody(req) {
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > 50_000) throw new Error('payload'); chunks.push(c); }
+  const raw = Buffer.concat(chunks).toString();
+  if ((req.headers['content-type'] || '').includes('application/json')) return raw ? JSON.parse(raw) : {};
+  return Object.fromEntries(new URLSearchParams(raw));
+}
+// jednoduchý limit požadavků na IP (okno 1 min)
+const hits = new Map();
+function limited(req, max) {
+  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+  const k = ip + '|' + Math.floor(now() / 60000);
+  const n = (hits.get(k) || 0) + 1; hits.set(k, n);
+  if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith('|' + Math.floor(now() / 60000))) hits.delete(key);
+  return n > max;
+}
+const bizBy = (col, key) => db.prepare(`SELECT * FROM businesses WHERE ${col}=?`).get(key);
+
+const sinceOf = (u) => Math.min(365, Math.max(1, Number(u.searchParams.get('days')) || 30));
+
+async function handler(req, res) {
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname;
+  const m = req.method;
+  let a;
+  try {
+    if (p === '/health') return json(res, 200, { ok: true });
+    if (p === '/' || p === '/roi') return page(res, p === '/' ? 'index.html' : 'roi.html');
+    if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(PUB, 'style.css')), 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
+
+    // ---------- zaměstnanec ----------
+    if ((a = p.match(/^\/s\/([\w-]+)$/))) return bizBy('staff_key', a[1]) ? page(res, 'staff.html') : send(res, 404, 'Nenalezeno', 'text/plain');
+    if ((a = p.match(/^\/api\/staff\/([\w-]+)\/info$/)) && m === 'GET') {
+      const b = bizBy('staff_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
+      const st = db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
+      const today = db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>?').get(b.id, new Date().setHours(0, 0, 0, 0)).c;
+      return json(res, 200, { business: b.name, staff: st, delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage });
+    }
+    if ((a = p.match(/^\/api\/staff\/([\w-]+)\/requests$/)) && m === 'POST') {
+      if (limited(req, 60)) return json(res, 429, { error: 'Příliš mnoho požadavků, zkuste to za chvíli.' });
+      const b = bizBy('staff_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
+      const body = await readBody(req);
+      const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, mood: body.mood, consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
+      return json(res, r.error ? 422 : 201, r);
+    }
+
+    // ---------- zákazník ----------
+    if ((a = p.match(/^\/r\/([\w-]+)$/))) return page(res, 'rate.html');
+    if ((a = p.match(/^\/api\/r\/([\w-]+)$/)) && m === 'GET') {
+      const r = db.prepare('SELECT r.*, b.name business, s.name staff FROM requests r JOIN businesses b ON b.id=r.business_id LEFT JOIN staff s ON s.id=r.staff_id WHERE r.token=?').get(a[1]);
+      if (!r || r.status === 'erased') return json(res, 404, { error: 'Odkaz už není platný.' });
+      if (!r.opened_at) db.prepare('UPDATE requests SET opened_at=? WHERE id=?').run(now(), r.id);
+      return json(res, 200, { business: r.business, staff: r.staff, rating: r.rating, hasGoogle: !!core.googleUrl(db.prepare('SELECT place_id FROM businesses WHERE id=?').get(r.business_id)), feedbackSent: !!r.feedback });
+    }
+    if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
+      if (limited(req, 30)) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      const rating = Number((await readBody(req)).rating);
+      if (!(rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
+      const r = db.prepare('SELECT id FROM requests WHERE token=?').get(a[1]); if (!r) return json(res, 404, { error: 'Neplatný odkaz' });
+      db.prepare('UPDATE requests SET rating=?, rated_at=? WHERE id=?').run(rating, now(), r.id);
+      return json(res, 200, { ok: true, rating });
+    }
+    if ((a = p.match(/^\/api\/r\/([\w-]+)\/feedback$/)) && m === 'POST') {
+      if (limited(req, 20)) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      const text = String((await readBody(req)).text || '').trim().slice(0, 2000);
+      const r = db.prepare('SELECT r.id, b.owner_email, b.name FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
+      if (!r || !text) return json(res, 422, { error: 'Napište prosím zprávu.' });
+      db.prepare('UPDATE requests SET feedback=?, feedback_at=? WHERE id=?').run(text, now(), r.id);
+      if (r.owner_email) require('./providers').send({ channel: 'email', to: r.owner_email, subject: `Nová zpětná vazba (${r.name})`, text: `Zákazník napsal:\n\n${text}\n\nDetail najdete v administraci.`, business: {}, vars: {} }).catch(() => {});
+      return json(res, 200, { ok: true });
+    }
+    if ((a = p.match(/^\/g\/([\w-]+)$/))) { // sledovaný přesměrovávač na Google
+      const r = db.prepare('SELECT r.id, b.place_id FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
+      const url = r && core.googleUrl(r); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
+      db.prepare('UPDATE requests SET google_clicked_at=COALESCE(google_clicked_at,?) WHERE id=?').run(now(), r.id);
+      return send(res, 302, '', 'text/plain', { Location: url });
+    }
+
+    // ---------- odhlášení ----------
+    if ((a = p.match(/^\/o\/([\w-]+)$/))) {
+      if (m === 'POST') { core.optOutByToken(a[1]); return send(res, 200, '<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Hotovo ✔</h2><p>Už vám nebudeme posílat žádné zprávy s prosbou o hodnocení.</p>', 'text/html; charset=utf-8'); }
+      return send(res, 200, `<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Odhlášení ze zpráv</h2><p>Potvrďte, že už nechcete dostávat zprávy s prosbou o hodnocení.</p><form method=post><button style="padding:.8rem 1.4rem;font-size:1rem">Odhlásit</button></form>`, 'text/html; charset=utf-8');
+    }
+    // příchozí SMS/WhatsApp „STOP“ (Twilio webhook)
+    if (p === '/webhooks/inbound' && m === 'POST') {
+      const b = await readBody(req);
+      if (/^\s*(stop|konec|odhlasit|odhlásit|unsubscribe)\b/i.test(b.Body || '')) core.optOutByContact(String(b.From || '').replace('whatsapp:', ''));
+      return send(res, 200, '<Response/>', 'text/xml');
+    }
+
+    // ---------- majitel / administrace ----------
+    if ((a = p.match(/^\/a\/([\w-]+)$/))) return bizBy('admin_key', a[1]) ? page(res, 'admin.html') : send(res, 404, 'Nenalezeno', 'text/plain');
+    if ((a = p.match(/^\/api\/admin\/([\w-]+)\/(\w+)(?:\/(\d+))?$/))) {
+      const b = bizBy('admin_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
+      const [, , what, id] = a;
+      if (what === 'dashboard' && m === 'GET') {
+        const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.sent_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, s.name staff
+          FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
+        const { admin_key, staff_key, ...safe } = b;
+        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}` }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS });
+      }
+      if (what === 'settings' && m === 'POST') {
+        const s = await readBody(req);
+        const ch = ['sms', 'whatsapp', 'email'].includes(s.channel) ? s.channel : b.channel;
+        if (!core.PLANS[b.plan].channels.includes(ch)) return json(res, 422, { error: `Kanál ${ch} tarif ${core.PLANS[b.plan].label} nezahrnuje.` });
+        const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=? WHERE id=?`)
+          .run(String(s.name || b.name).slice(0, 80), (s.place_id || '').trim() || null, ch, s.fallback ? 1 : 0, clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
+            clamp(s.retention_days, 7, 365, b.retention_days), (s.sms_sender || '').slice(0, 11) || null, s.strip_diacritics ? 1 : 0, (s.owner_email || '').trim() || null, b.id);
+        return json(res, 200, { ok: true });
+      }
+      if (what === 'staff' && m === 'POST') {
+        const s = await readBody(req); const name = String(s.name || '').trim().slice(0, 60);
+        if (!name) return json(res, 422, { error: 'Zadejte jméno.' });
+        db.prepare('INSERT INTO staff (business_id, name) VALUES (?,?)').run(b.id, name); return json(res, 201, { ok: true });
+      }
+      if (what === 'staff' && id && m === 'DELETE') { db.prepare('UPDATE staff SET active=1-active WHERE id=? AND business_id=?').run(Number(id), b.id); return json(res, 200, { ok: true }); }
+      if (what === 'requests' && id && m === 'DELETE') return json(res, core.eraseRequest(b.id, Number(id)) ? 200 : 404, { ok: true });
+      if (what === 'export' && m === 'GET') {
+        const rows = db.prepare(`SELECT r.created_at, s.name staff, r.channel, r.status, r.rating, r.google_clicked_at, r.mood FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at`).all(b.id);
+        const iso = (t) => t ? new Date(t).toISOString() : '';
+        const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? ''].join(','))].join('\n');
+        return send(res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="recenzio-export.csv"' });
+      }
+    }
+    return send(res, 404, 'Nenalezeno', 'text/plain');
+  } catch (err) {
+    console.error(err);
+    return json(res, err.message === 'payload' ? 413 : 500, { error: 'Chyba serveru' });
+  }
+}
+
+function start(port = Number(process.env.PORT) || 3000) {
+  const server = http.createServer(handler);
+  const tickMs = Number(process.env.TICK_MS) || 15000;
+  let lastRetention = 0;
+  const tick = async () => {
+    try {
+      await core.processDue();
+      if (now() - lastRetention > 6 * 3600 * 1000) { lastRetention = now(); const n = core.runRetention(); if (n) console.log(`[GDPR] anonymizováno ${n} žádostí`); }
+    } catch (e) { console.error('tick', e); }
+  };
+  const timer = setInterval(tick, tickMs); timer.unref();
+  return new Promise((resolve) => server.listen(port, () => { console.log(`Recenzio běží na http://localhost:${server.address().port}`); resolve({ server, tick, close: () => { clearInterval(timer); server.close(); } }); }));
+}
+
+if (require.main === module) start();
+module.exports = { start };

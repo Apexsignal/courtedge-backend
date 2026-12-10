@@ -1,0 +1,80 @@
+'use strict';
+const { DatabaseSync } = require('node:sqlite');
+const path = require('path');
+const fs = require('fs');
+
+const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'recenzio.db');
+if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+const db = new DatabaseSync(file);
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS businesses (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  place_id TEXT,                         -- Google Place ID nebo celý odkaz na recenzi
+  channel TEXT NOT NULL DEFAULT 'sms',   -- sms | whatsapp | email  (volí majitel)
+  fallback INTEGER NOT NULL DEFAULT 1,   -- když kontakt neodpovídá kanálu, zkusit jiný
+  delay_minutes INTEGER NOT NULL DEFAULT 120,
+  reminder_days INTEGER NOT NULL DEFAULT 3,   -- 0 = bez připomínky
+  retention_days INTEGER NOT NULL DEFAULT 90, -- po kolika dnech smazat kontaktní údaje
+  sms_sender TEXT,
+  strip_diacritics INTEGER NOT NULL DEFAULT 1, -- SMS bez diakritiky = levnější (1 segment = 160 znaků)
+  owner_email TEXT,
+  plan TEXT NOT NULL DEFAULT 'start',
+  admin_key TEXT NOT NULL UNIQUE,
+  staff_key TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff (
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS requests (
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  staff_id INTEGER REFERENCES staff(id),
+  contact_name TEXT,
+  contact_type TEXT,
+  contact_value TEXT,          -- po uplynutí retence NULL
+  contact_hash TEXT,           -- po uplynutí retence NULL
+  channel TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE,
+  mood INTEGER,                -- interní dojem zaměstnance 1-5 (NEOVLIVŇUJE, komu se zpráva pošle)
+  consent_basis TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'scheduled', -- scheduled|sent|failed|cancelled|erased
+  send_at INTEGER NOT NULL,
+  sent_at INTEGER,
+  reminder_at INTEGER,
+  reminder_sent_at INTEGER,
+  opened_at INTEGER,
+  rating INTEGER,
+  rated_at INTEGER,
+  google_clicked_at INTEGER,
+  feedback TEXT,
+  feedback_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_req_due ON requests(status, send_at);
+CREATE INDEX IF NOT EXISTS idx_req_biz ON requests(business_id, created_at);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY,
+  request_id INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,          -- initial | reminder
+  channel TEXT NOT NULL,
+  status TEXT NOT NULL,        -- sent | failed
+  provider_id TEXT,
+  error TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS optouts (
+  business_id INTEGER NOT NULL,
+  contact_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (business_id, contact_hash)
+);
+`);
+
+module.exports = db;

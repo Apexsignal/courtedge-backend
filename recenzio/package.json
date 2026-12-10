@@ -1,0 +1,12 @@
+{
+  "name": "recenzio",
+  "version": "0.1.0",
+  "description": "Samostatný systém na sběr Google recenzí pro malé firmy (SMS / WhatsApp / e-mail)",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/server.js",
+    "create-business": "node scripts/create-business.js",
+    "test": "node scripts/smoke-test.js"
+  }
+}

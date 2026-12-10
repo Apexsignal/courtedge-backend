@@ -1,0 +1,33 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vaše hodnocení</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"></head><body>
+<div class="wrap" style="text-align:center">
+<div class="card"><h1 id="h">…</h1><p class="muted" id="sub"></p>
+<div class="stars" id="stars"></div>
+<div id="after" hidden>
+  <p id="thanks"><b>Děkujeme!</b></p>
+  <a id="g" class="btn full" hidden>⭐ Sdílet hodnocení i na Googlu</a>
+  <p class="muted" id="gnote" hidden>Veřejná recenze na Googlu pomáhá dalším lidem s rozhodováním.</p>
+  <div id="fb" hidden style="text-align:left;margin-top:1.2rem"><label for="txt">Chcete nám napsat přímo? Ozveme se vám.</label><textarea id="txt" maxlength="2000"></textarea><p></p><button class="full sec" id="send">Odeslat zprávu majiteli</button></div>
+</div></div>
+<p class="muted"><a href="" id="opt" style="color:inherit">Odhlásit se ze zpráv</a></p>
+</div>
+<script>
+const tok=location.pathname.split('/')[2],$=s=>document.querySelector(s);
+$('#opt').href='/o/'+tok;
+let info;
+function after(rating){
+  $('#after').hidden=false;$('#stars').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<rating));
+  $('#thanks').innerHTML=rating>=4?'<b>Děkujeme, to nás těší!</b>':'<b>Děkujeme za upřímnost.</b>';
+  if(info.hasGoogle){$('#g').hidden=false;$('#gnote').hidden=false;$('#g').href='/g/'+tok}
+  // Google odkaz dostane KAŽDÝ stejně; soukromá zpráva je jen navíc a nižším hodnocením se nic neskrývá.
+  if(rating<=3&&!info.feedbackSent)$('#fb').hidden=false;
+}
+fetch('/api/r/'+tok).then(r=>r.json()).then(d=>{
+  if(d.error){$('#h').textContent=d.error;return}
+  info=d;$('#h').textContent=d.staff?`Jak jste byli spokojeni u ${d.staff}?`:`Jak jste byli spokojeni?`;$('#sub').textContent=d.business;
+  for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.setAttribute('aria-label',i+' z 5');
+    b.onclick=async()=>{await fetch(`/api/r/${tok}/rate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:i})});after(i)};$('#stars').append(b)}
+  if(d.rating)after(d.rating);
+});
+$('#send').onclick=async()=>{const t=$('#txt').value.trim();if(!t)return;await fetch(`/api/r/${tok}/feedback`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});$('#fb').innerHTML='<p class="ok"><b>Odesláno, děkujeme.</b></p>'};
+</script></body></html>
