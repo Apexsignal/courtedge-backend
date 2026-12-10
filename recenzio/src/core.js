@@ -10,9 +10,9 @@ const now = () => Date.now();
 
 // Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
 const PLANS = {
-  start:    { label: 'Start',    price: 490,  contacts: 100, channels: ['sms', 'email'] },
-  standard: { label: 'Standard', price: 990,  contacts: 300, channels: ['sms', 'email', 'whatsapp'] },
-  pro:      { label: 'Pro',      price: 1990, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
+  start:    { label: 'Start',    price: 690,  contacts: 100, channels: ['sms', 'email'] },
+  standard: { label: 'Standard', price: 1390, contacts: 300, channels: ['sms', 'email', 'whatsapp'] },
+  pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
 };
 
 function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [] }) {

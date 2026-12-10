@@ -26,9 +26,11 @@ Tvrzení „každý to potřebuje“ je vhodné zúžit: potřebuje to každá f
 Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm, kdo nereagovali) **[předpoklad]**.
 
 ## 3. Navržené tarify (Kč/měsíc bez DPH)
+
+> Ceny zvýšeny (původně 490 / 990 / 1 990 Kč) na základě srovnání s konkurencí v USA, viz `KONKURENCE.md`. Jde o výchozí hypotézu k ověření v pilotu.
 | | **Start** | **Standard** | **Pro** |
 |---|---|---|---|
-| Cena | **490 Kč** | **990 Kč** | **1 990 Kč** |
+| Cena | **690 Kč** | **1 390 Kč** | **2 490 Kč** |
 | Kontaktů/měsíc (vč. připomínek) | 100 | 300 | 600 |
 | Kanály | SMS, e-mail | SMS, e-mail, **WhatsApp** | vše |
 | Zaměstnanci | do 3 | neomezeně | neomezeně |
@@ -40,23 +42,23 @@ Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm,
 
 **Doplňky:**
 - Nad limit: **3 Kč za kontakt** (nákladově ~1,5 Kč).
-- Další pobočka: **+390 Kč/měs.**
+- Další pobočka: **+490 Kč/měs.**
 - Jednorázové zavedení: **1 490 Kč** (nastavení Google profilu a odkazu, QR cedulka, 30minutové školení zaměstnanců). Dá se prodat jako „bez rizika: první měsíc zdarma, zavedení platíte“.
 - Integrace s rezervačním systémem (fáze 2): **+290 Kč/měs.** a jednorázové nastavení.
-- Roční platba: **2 měsíce zdarma** (10 × měsíční cena).
+- Roční platba: **2 měsíce zdarma** (10 × měsíční cena: Start 6 900 Kč, Standard 13 900 Kč, Pro 24 900 Kč).
 
 ### Marže při plném využití tarifu [výpočet z předpokladů výše]
 Nejhorší případ: všechno SMS za 1,0 Kč a 1,5 zprávy na kontakt.
 | Tarif | Cena | Náklad zpráv | Hrubý zisk | Marže |
 |---|---|---|---|---|
-| Start | 490 | 100 × 1,5 × 1,0 = 150 | 340 | **69 %** |
-| Standard | 990 | 300 × 1,5 × 1,0 = 450 | 540 | **55 %** |
-| Pro | 1 990 | 600 × 1,5 × 1,0 = 900 | 1 090 | **55 %** |
+| Start | 690 | 100 × 1,5 × 1,0 = 150 | 540 | **78 %** |
+| Standard | 1 390 | 300 × 1,5 × 1,0 = 450 | 940 | **68 %** |
+| Pro | 2 490 | 600 × 1,5 × 1,0 = 900 | 1 590 | **64 %** |
 
 Při WhatsApp a e-mailech marže roste. Firmy obvykle limit nevyčerpají.
 
 ### Scénář: 20 platících firem [předpoklad]
-8× Start + 10× Standard + 2× Pro = **17 800 Kč/měs.** (MRR). Náklady na zprávy při ~60 % využití cca 4 500 Kč, provoz ~1 000 Kč → hrubý zisk zhruba **12 000 Kč/měs.** před daněmi a platebními poplatky. Rozumné čtení: **přibližně 5 firem na Standardu pokryje provozní náklady**, plný výdělek přichází od desítek firem. Nepočítá ani prodejní práci, což je u malých firem hlavní nákladová položka.
+8× Start + 10× Standard + 2× Pro = **24 400 Kč/měs.** (MRR). Náklady na zprávy při ~60 % využití cca 4 500 Kč, provoz ~1 000 Kč → hrubý zisk zhruba **18 900 Kč/měs.** před daněmi a platebními poplatky. Provoz (~1 000–1 500 Kč) pokryjí **přibližně 2 firmy na Standardu** (každá při 60% využití nese cca 1 100 Kč po odečtení zpráv). Dřívější odhad „5 firem“ byl příliš opatrný a počítal se starými cenami. Plný výdělek přichází od desítek firem. Nepočítá se prodejní práce, což je u malých firem hlavní nákladová položka.
 
 ### Cena pro zákazníka v kontextu
 Jeden získaný zákazník (u kadeřnictví 500–1 500 Kč, u zubaře i tisíce korun) pokryje měsíční poplatek. Kalkulačka je na stránce `/roi`.
