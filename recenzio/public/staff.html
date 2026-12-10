@@ -2,7 +2,18 @@
 <title>Zadat klienta</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"></head><body>
 <div class="wrap">
 <h1 id="biz">…</h1>
+
+<div class="card" id="qrCard">
+  <h2>Nejlepší způsob: klient zadá kontakt sám</h2>
+  <p class="muted">Klient naskenuje QR kód, zadá svůj kontakt a sám zaškrtne souhlas. Firma tak má nejsilnější doklad o souhlasu.</p>
+  <p></p><button class="full" id="showQr">Ukázat QR kód klientovi</button>
+</div>
+
 <form id="f" class="card" autocomplete="off">
+  <h2 id="manualH">Nebo zadat za klienta</h2>
+  <details class="say" id="say"><summary><b>Co říct klientovi</b> (rozklikněte)</summary>
+    <p class="muted" style="margin-top:.5rem">„Můžeme vám po návštěvě <b>jednou</b> poslat SMS s prosbou o hodnocení? Číslo použijeme jen k tomu a brzy ho smažeme. Odhlásit se můžete v každé zprávě.“</p>
+    <p class="muted" id="ctext" style="margin-top:.5rem"></p></details>
   <label for="contact">Telefon nebo e-mail klienta *</label>
   <input id="contact" name="contact" type="text" inputmode="tel" placeholder="777 123 456 nebo jan@email.cz" required>
   <label for="name">Jméno klienta</label>
@@ -11,33 +22,48 @@
   <select id="staff" required></select>
   <label>Jak byl(a) spokojený(á)? <span class="muted">(váš dojem – jen pro majitele, nic to neurčuje)</span></label>
   <div class="faces" id="faces"></div>
-  <label class="check"><input type="checkbox" id="consent"><span>Klient souhlasil, že mu pošleme <b>jednu zprávu</b> s prosbou o hodnocení. Odhlásit se může kdykoli.</span></label>
+  <label class="check"><input type="checkbox" id="consent"><span>Klient byl informován a <b>souhlasil</b>, že mu pošleme jednu zprávu s prosbou o hodnocení.</span></label>
   <p></p><button class="full" id="go">Odeslat žádost o hodnocení</button>
+  <p></p><button class="full sec" type="button" id="refuse">Klient nechce zprávy</button>
   <p class="muted" id="hint"></p>
 </form>
 <p class="muted" id="today"></p>
+</div>
+
+<div id="qrModal" style="display:none;position:fixed;inset:0;background:#0b1f3a;z-index:20;padding:20px;text-align:center;color:#fff;overflow:auto">
+  <p style="margin:1rem 0 .4rem;font-size:1.2rem;font-weight:650">Naskenujte telefonem</p>
+  <p style="color:#94a3b8;font-size:.95rem;margin-bottom:1rem">Zadejte svůj kontakt a zaškrtněte souhlas.</p>
+  <div style="background:#fff;border-radius:20px;padding:14px;max-width:340px;margin:0 auto"><img id="qrImg" alt="QR kód" style="width:100%;display:block"></div>
+  <p style="margin:1.2rem 0"><button class="btn sec" id="qrClose">Zavřít</button></p>
 </div><div id="t"></div>
 <script>
-const key=location.pathname.split('/')[2];let mood=null;
+const key=location.pathname.split('/')[2];let mood=null,info=null;
 const $=s=>document.querySelector(s);
 const toast=(m,err)=>{const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;$('#t').append(d);setTimeout(()=>d.remove(),3500)};
 ['😞','😕','😐','🙂','😍'].forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{mood=mood===i+1?null:i+1;[...$('#faces').children].forEach((x,j)=>x.classList.toggle('on',mood===j+1))};$('#faces').append(b)});
+const counters=()=>fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>$('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`);
 fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>{
-  $('#biz').textContent=d.business;
+  info=d;$('#biz').textContent=d.business;
   const last=localStorage.getItem('staff_'+key);
   $('#staff').innerHTML='<option value="">— vyberte —</option>'+d.staff.map(s=>`<option value="${s.id}" ${String(s.id)===last?'selected':''}>${s.name.replace(/</g,'&lt;')}</option>`).join('');
   const h=d.delayMinutes;$('#hint').textContent=`Zpráva klientovi odejde za ${h>=60?Math.round(h/60)+' h':h+' min'}.`;
+  $('#ctext').textContent='Text souhlasu: '+d.consentText;
+  if(!d.consentStaffEntry){$('#f').style.display='none';$('#qrCard').querySelector('h2').textContent='Klient zadá kontakt sám'}
   $('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`;
 });
+$('#showQr').onclick=()=>{ $('#qrImg').src=`/qr/${info.publicKey}.svg${$('#staff').value?'?s='+$('#staff').value:''}`;$('#qrModal').style.display='block'};
+$('#qrClose').onclick=()=>{$('#qrModal').style.display='none';counters()};
+$('#refuse').onclick=async()=>{const c=$('#contact').value.trim();
+  if(c)await fetch(`/api/staff/${key}/refusal`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:c})});
+  $('#contact').value='';$('#name').value='';$('#consent').checked=false;toast(c?'Zapsáno: tomuto kontaktu už nic neposíláme.':'Klient nechce zprávy – nic se neodesílá.')};
 $('#f').onsubmit=async e=>{e.preventDefault();
-  if(!$('#consent').checked)return toast('Potvrďte souhlas klienta.',1);
+  if(!$('#consent').checked)return toast('Potvrďte, že klient souhlasil.',1);
   $('#go').disabled=true;
   const r=await fetch(`/api/staff/${key}/requests`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:$('#contact').value,name:$('#name').value,staff_id:$('#staff').value,mood,consent:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok)return toast(d.error||'Chyba',1);
   localStorage.setItem('staff_'+key,$('#staff').value);
   toast('✔ Odesláno do fronty ('+d.channel.toUpperCase()+')');
-  $('#contact').value='';$('#name').value='';mood=null;[...$('#faces').children].forEach(x=>x.classList.remove('on'));$('#consent').checked=false;$('#contact').focus();
-  fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>$('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`);
+  $('#contact').value='';$('#name').value='';mood=null;[...$('#faces').children].forEach(x=>x.classList.remove('on'));$('#consent').checked=false;$('#contact').focus();counters();
 };
 </script></body></html>

@@ -61,6 +61,46 @@ const { start } = require('../src/server');
   await fetch(U('/webhooks/inbound'), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'From=%2B420777123456&Body=STOP' });
   assert.ok(db.prepare('SELECT 1 FROM optouts WHERE business_id=?').all(b.id).length >= 2); step('odpověď „STOP“ na SMS = odhlášení');
 
+  // souhlas klienta
+  assert.ok(outbox.filter((m) => m.channel === 'sms').every((m) => /Obchodní sdělení|Obchodni sdeleni/i.test(m.text)), 'SMS označena jako obchodní sdělení');
+  assert.ok(outbox.filter((m) => m.channel === 'email' && m.to === 'anna@example.cz').every((m) => /^Obchodní sdělení/.test(m.subject) && /vašeho souhlasu/.test(m.text))); step('zprávy jsou označeny jako obchodní sdělení a odkazují na souhlas');
+  const pub = b.public_key;
+  const info = await (await fetch(U(`/api/consent/${pub}/info?s=${staffId}`))).json();
+  assert.equal(info.selected, staffId); assert.ok(info.consentText.includes('Zubní ordinace Novák') && info.consentText.includes('Souhlas mohu kdykoli odvolat')); step('stránka pro klienta ukáže text souhlasu a předvybere zaměstnance');
+  const cpost = (body) => post(`/api/consent/${pub}`, body);
+  assert.equal((await cpost({ contact: '603555111' })).status, 422); step('klient bez zaškrtnutého souhlasu: nic se nevytvoří');
+  assert.equal((await cpost({ contact: '603555111', consent: true, website: 'bot' })).status, 201);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM requests WHERE contact_value='+420603555111'").get().c, 0); step('honeypot: bot se tváří, že uspěl, ale nic se nevytvoří');
+  assert.equal((await cpost({ contact: '603 555 111', name: 'Klára', staff_id: staffId, consent: true })).status, 201);
+  const cr = db.prepare("SELECT * FROM requests WHERE contact_value='+420603555111'").get();
+  const ctext = db.prepare('SELECT * FROM consent_texts WHERE id=?').get(cr.consent_text_id);
+  assert.equal(cr.consent_method, 'client_self'); assert.ok(cr.consent_at && cr.consent_ip_hash && ctext.text === info.consentText && cr.mood === null); step('souhlas klienta se uloží: způsob, čas, hash IP, přesná verze textu');
+  // verze textu
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { name: b.name, channel: 'sms', retention_days: 30, consent_staff_entry: true, delay_minutes: 0, reminder_days: 3 })).status, 200);
+  await cpost({ contact: '603555222', consent: true });
+  const cr2 = db.prepare("SELECT consent_text_id FROM requests WHERE contact_value='+420603555222'").get();
+  assert.notEqual(cr2.consent_text_id, cr.consent_text_id); assert.equal(db.prepare('SELECT COUNT(*) c FROM consent_texts WHERE business_id=?').get(b.id).c, 2); step('změna nastavení vytvoří novou verzi textu, starý souhlas drží starou verzi');
+  const proof = await (await fetch(U(`/api/admin/${b.admin_key}/consent/${cr.id}`))).json();
+  assert.equal(proof.method, 'client_self'); assert.equal(proof.textVersion, 1); assert.ok(proof.text.includes('Souhlasím')); step('doklad o souhlasu: způsob, čas, verze a text');
+  // částečná aktualizace nastavení nesmí nic tiše vypnout
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { delay_minutes: 0 })).status, 200);
+  const keep = db.prepare('SELECT consent_staff_entry c, fallback f, strip_diacritics d, owner_email o FROM businesses WHERE id=?').get(b.id);
+  assert.deepEqual([keep.c, keep.f, keep.d, keep.o], [1, 1, 1, 'majitel@example.cz']); step('neuvedená pole v nastavení zachovají dosavadní hodnotu');
+  // ústní souhlas lze vypnout
+  db.prepare('UPDATE businesses SET consent_staff_entry=0 WHERE id=?').run(b.id);
+  const noVerbal = await mk({ contact: '604000111' }); assert.equal(noVerbal.status, 422); assert.ok((await noVerbal.json()).needsClient);
+  assert.equal((await cpost({ contact: '604000111', consent: true })).status, 201); step('majitel vypne ústní souhlas: zaměstnanec nemůže, klient přes QR ano');
+  db.prepare('UPDATE businesses SET consent_staff_entry=1 WHERE id=?').run(b.id);
+  // odmítnutí u pokladny
+  assert.equal((await post(`/api/staff/${b.staff_key}/refusal`, { contact: '605 222 333' })).status, 200);
+  assert.equal((await mk({ contact: '605222333' })).status, 422); assert.equal((await cpost({ contact: '605222333', consent: true })).status, 422); step('„klient nechce zprávy“: kontakt je zablokován pro zaměstnance i QR');
+  // QR a plakát
+  const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
+  assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');
+  const csv = await (await fetch(U(`/api/admin/${b.admin_key}/export`))).text(); assert.ok(csv.includes('zpusob_souhlasu') && csv.includes('client_self') && csv.includes('staff_verbal')); step('export obsahuje způsob a čas souhlasu');
+  for (const pg of [`/k/${pub}`, `/p/${pub}`]) assert.equal((await fetch(U(pg))).status, 200, pg);
+  assert.equal((await fetch(U('/k/neexistuje'))).status, 404); step('stránka souhlasu a plakát se načtou, neplatný odkaz = 404');
+
   // administrace
   const dash = await (await fetch(U(`/api/admin/${b.admin_key}/dashboard?days=30`))).json();
   assert.equal(dash.stats.google, 2); assert.equal(dash.stats.rated, 2); assert.ok(dash.stats.callBack.length >= 1); step('dashboard: konverze, hodnocení, koho zavolat');
@@ -81,7 +121,7 @@ const { start } = require('../src/server');
   // limit tarifu
   db.prepare('DELETE FROM requests WHERE business_id=?').run(b.id);
   for (let i = 0; i < 100; i++) core.createRequest(b, { staffId, contact: `+42077${String(1000000 + i)}`, consent: true });
-  const over = await mk({ contact: '+420700000001' }); assert.equal(over.status, 422); assert.ok((await over.json()).limit); step('měsíční limit tarifu (100 kontaktů u Start) se vynucuje');
+  const over = await mk({ contact: '+420700000001' }); const overJ = await over.json(); assert.equal(over.status, 422); assert.ok(overJ.limit, JSON.stringify(overJ)); step('měsíční limit tarifu (100 kontaktů u Start) se vynucuje');
 
   const lead = await post('/api/lead', { name: 'Test', contact: '777000111', consent: true }); assert.equal(lead.status, 201);
   assert.equal((await post('/api/lead', { contact: '777000111' })).status, 422); assert.equal(db.prepare('SELECT COUNT(*) c FROM leads').get().c, 1); step('poptávka z landing stránky (souhlas povinný)');

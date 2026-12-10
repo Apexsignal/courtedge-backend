@@ -11,7 +11,7 @@ cd recenzio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
-npm test                        # 24 kontrol celého toku
+npm test                        # 37 kontrol celého toku
 ```
 Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
 
@@ -28,7 +28,8 @@ recenzio/
 │  ├─ db.js          SQLite schéma (vč. tabulky poptávek `leads`)
 │  └─ util.js        normalizace telefonu/e-mailu, hash, tokeny
 ├─ public/           staff.html (zaměstnanec) · rate.html (klient) · admin.html (majitel)
-│                    index.html (landing) · app.html (vstup do appky) · roi.html · style.css
+│                    consent.html (souhlas klienta) · poster.html (plakát s QR) · index.html (landing) · app.html (vstup do appky) · roi.html · style.css
+├─ vendor/           qrcode.js (MIT, vložená knihovna na QR kódy)
 ├─ scripts/          create-business.js · smoke-test.js
 └─ docs/CENIK-A-STATISTIKY.md
 ```
@@ -51,7 +52,7 @@ Původní nápad „5 hvězd → Google, 1–3 → jen soukromě“ **není bezp
 ## GDPR a právní rámec (ČR/EU) – co systém dělá
 | Požadavek | Řešení v systému |
 |---|---|
-| Právní titul | Souhlas klienta při návštěvě. Zaměstnanec ho musí potvrdit zaškrtnutím, uloží se čas a základ (`consent_basis`). |
+| Právní titul | Souhlas klienta, doložitelný (viz „Souhlas klienta“ níže). |
 | Minimalizace | Povinný je jen kontakt. Jméno nepovinné. Max. 1 zpráva + 1 připomínka, další oslovení nejdřív po 30 dnech. |
 | Odhlášení | Odkaz v každé zprávě (`/o/<token>`) + odpověď „STOP“ (webhook `/webhooks/inbound`). Ukládá se jen **hash** kontaktu. |
 | Omezení uložení | Automatické smazání kontaktů po `retention_days` (výchozí 90). Anonymní statistiky zůstanou. |
@@ -63,6 +64,22 @@ Původní nápad „5 hvězd → Google, 1–3 → jen soukromě“ **není bezp
 - Podprocesoři (SMS/WhatsApp/e-mail poskytovatel, hosting): mít v EU nebo smluvní záruky.
 - **Zdravotnictví (zubaři, fyzio):** už samotná informace „je pacientem ordinace“ může spadat do zvláštní kategorie údajů. Zprávy nesmí obsahovat zákrok ani diagnózu. Pro tento obor doporučuji právní posouzení před nasazením.
 - Komerční sdělení e-mailem/SMS řeší zákon č. 480/2004 Sb. (souhlas, jasné odhlášení). Souhlas při návštěvě je nejbezpečnější cesta.
+
+## Souhlas klienta – jak to funguje
+Žádost o hodnocení bere Úřad na ochranu osobních údajů jako **obchodní sdělení** (zákon č. 480/2004 Sb.) a hodnotící dotazníky zařadil do kontrolního plánu na rok 2026 ([epravo.cz](https://www.epravo.cz/top/clanky/hodnotici-dotazniky-jako-obchodni-sdeleni-v-kontrolnim-planu-uoou-pro-rok-2026-121138.html)). Systém proto u každé žádosti ukládá doklad o souhlasu.
+
+| Způsob | Jak | Síla dokladu |
+|---|---|---|
+| **Klient sám** (`client_self`) | Klient naskenuje QR kód (plakát `/p/<klíč>`, nebo QR na telefonu zaměstnance), zadá svůj kontakt a **sám zaškrtne** nezaškrtnutý souhlas na stránce `/k/<klíč>`. | **Silný**: čas, hash IP, přesná verze textu |
+| **Ústně** (`staff_verbal`) | Zaměstnanec přečte klientovi větu („Můžeme vám jednou poslat SMS s prosbou o hodnocení…“) a potvrdí v aplikaci. | Slabší: dokládá jen zaměstnanec. Majitel to může **vypnout** v nastavení. |
+
+Dále:
+- **Text souhlasu je verzovaný.** Změní-li se název, doba uložení nebo připomínka, vznikne nová verze. Každá žádost drží odkaz na verzi, kterou klient odsouhlasil (`consent_texts`).
+- **Doklad o souhlasu** je v administraci u každé žádosti (odkaz „doklad“): způsob, čas, zaměstnanec, verze a znění. Export CSV obsahuje způsob, čas a verzi.
+- **Označení zprávy**: SMS, WhatsApp i e-mail jsou označeny „Obchodní sdělení“, uvádějí odesílatele a odhlášení a odkazují na souhlas.
+- **Klient odmítl**: tlačítko „Klient nechce zprávy“ zapíše kontakt (jen hash) do seznamu odmítnutých, aby se už neoslovil ani přes QR.
+- **Zbytkové riziko QR**: nikdo neověřuje, že zadané číslo patří tomu, kdo ho zadal. Zmírnění: stránka je určená pro klienta na místě, limit odeslání z jedné IP, honeypot, 30denní blokace duplicit a odhlášení v každé zprávě. Pokud to nestačí, další krok je ověření kódem z SMS (stojí SMS navíc).
+- **Zákaznická výjimka** (kontakt získaný při prodeji, obdobné služby, možnost odmítnout při sběru i v každé zprávě) je alternativní právní cesta, kterou systém **nevyužívá jako výchozí**. Je přísnější na splnění podmínek a úřad ji kontroluje.
 
 ## Co je hotové a co ne
 **Hotovo a otestováno (`npm test`, dry-run):** celý tok, kanály a záloha, připomínka, odhlášení, STOP, retence, výmaz, limity tarifů, dashboard, stránky.

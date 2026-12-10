@@ -1,0 +1,28 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plakát s QR kódem</title><meta name="robots" content="noindex">
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0}
+body{font:20px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;background:#e2e8f0;padding:24px}
+.sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:22mm 20mm;text-align:center;display:flex;flex-direction:column;align-items:center}
+.biz{font-size:1.1rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2563eb}
+h1{font-size:2.8rem;line-height:1.1;color:#0b1f3a;letter-spacing:-.02em;margin:.6rem 0 1.4rem}
+.qr{width:105mm;height:105mm;margin:.5rem 0 1.4rem}.qr svg{width:100%;height:100%}
+ol{text-align:left;font-size:1.25rem;display:grid;gap:.6rem;margin:0 0 1.8rem;padding-left:1.4rem}
+.fine{font-size:.78rem;color:#64748b;max-width:140mm;margin-top:auto}
+.bar{max-width:210mm;margin:0 auto 16px;display:flex;justify-content:flex-end}
+.bar button{font:inherit;font-weight:600;font-size:1rem;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:.7rem 1.3rem;cursor:pointer}
+@media print{body{background:#fff;padding:0}.bar{display:none}.sheet{width:auto;min-height:0;height:297mm}}
+</style></head><body>
+<div class="bar"><button onclick="print()">Vytisknout</button></div>
+<div class="sheet">
+<div class="biz" id="biz">…</div>
+<h1>Chcete po návštěvě dostat odkaz na hodnocení?</h1>
+<div class="qr"><img id="qr" alt="QR kód" style="width:100%;height:100%"></div>
+<ol><li>Naskenujte QR kód telefonem</li><li>Zadejte svůj telefon nebo e-mail a zaškrtněte souhlas</li><li>Po návštěvě vám pošleme zprávu s hodnocením (10 sekund)</li></ol>
+<div class="fine">Bez vašeho souhlasu vám nic neposíláme. Dostanete jednu zprávu a případně jednu připomínku. Odhlásit se můžete odkazem v každé zprávě.</div>
+</div>
+<script>
+const pub=location.pathname.split('/')[2];
+fetch(`/api/consent/${pub}/info`).then(r=>r.json()).then(d=>{document.getElementById('biz').textContent=d.business;document.title='Plakát – '+d.business});
+document.getElementById('qr').src=`/qr/${pub}.svg`;
+</script></body></html>

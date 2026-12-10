@@ -85,4 +85,28 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 `);
 
+// --- migrace: nové sloupce a tabulky (bezpečné i pro existující databáze) ---
+const { token } = require('./util');
+function addColumn(table, col, def) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('businesses', 'public_key', 'TEXT');                          // veřejný klíč pro QR plakát (není tajný)
+addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
+addColumn('requests', 'consent_method', 'TEXT');                        // client_self | staff_verbal
+addColumn('requests', 'consent_text_id', 'INTEGER');
+addColumn('requests', 'consent_at', 'INTEGER');
+addColumn('requests', 'consent_ip_hash', 'TEXT');                       // jen u souhlasu zadaného klientem (osolený hash)
+for (const b of db.prepare('SELECT id FROM businesses WHERE public_key IS NULL').all()) db.prepare('UPDATE businesses SET public_key=? WHERE id=?').run(token(8), b.id);
+db.exec(`
+CREATE UNIQUE INDEX IF NOT EXISTS idx_biz_public ON businesses(public_key);
+CREATE TABLE IF NOT EXISTS consent_texts (   -- neměnné verze textu, ke kterému klient souhlas dal
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE (business_id, version)
+);
+`);
+
 module.exports = db;

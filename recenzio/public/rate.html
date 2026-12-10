@@ -9,6 +9,7 @@
   <p class="muted" id="gnote" hidden>Veřejná recenze na Googlu pomáhá dalším lidem s rozhodováním.</p>
   <div id="fb" hidden style="text-align:left;margin-top:1.2rem"><label for="txt">Chcete nám napsat přímo? Ozveme se vám.</label><textarea id="txt" maxlength="2000"></textarea><p></p><button class="full sec" id="send">Odeslat zprávu majiteli</button></div>
 </div></div>
+<p class="muted" id="why"></p>
 <p class="muted"><a href="" id="opt" style="color:inherit">Odhlásit se ze zpráv</a></p>
 </div>
 <script>
@@ -24,7 +25,7 @@ function after(rating){
 }
 fetch('/api/r/'+tok).then(r=>r.json()).then(d=>{
   if(d.error){$('#h').textContent=d.error;return}
-  info=d;$('#h').textContent=d.staff?`Jak jste byli spokojeni u ${d.staff}?`:`Jak jste byli spokojeni?`;$('#sub').textContent=d.business;
+  info=d;if(d.consentAt)$('#why').textContent=`Tuto zprávu vám posíláme na základě vašeho souhlasu ze dne ${new Date(d.consentAt).toLocaleDateString('cs-CZ')}.`;$('#h').textContent=d.staff?`Jak jste byli spokojeni u ${d.staff}?`:`Jak jste byli spokojeni?`;$('#sub').textContent=d.business;
   for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.setAttribute('aria-label',i+' z 5');
     b.onclick=async()=>{await fetch(`/api/r/${tok}/rate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:i})});after(i)};$('#stars').append(b)}
   if(d.rating)after(d.rating);
