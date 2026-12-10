@@ -1,8 +1,298 @@
-<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Recenzio – víc Google recenzí bez práce navíc</title><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
-<h1>Recenzio</h1>
-<div class="card"><h2>Víc Google recenzí. Zaměstnanec to zvládne za 10 sekund.</h2>
-<p>Zaměstnanec při placení zadá telefon nebo e-mail klienta a vybere, u koho byl. Klient dostane po návštěvě SMS, WhatsApp nebo e-mail (podle toho, co si zvolí majitel) s odkazem na hodnocení. Odtud je to jedno kliknutí na vaši Google recenzi.</p>
-<ul><li>Majitel vidí, kolik recenzí přišlo a po kterém zaměstnanci</li><li>Nespokojený klient může napsat majiteli přímo</li><li>GDPR: souhlas, odhlášení v každé zprávě, automatické mazání kontaktů</li></ul>
-<p><a class="btn" href="/roi">Spočítat návratnost</a></p></div>
-<p class="muted">Demo vytvoříte příkazem <code>npm run create-business</code> (viz README).</p></div></body></html>
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recenzio – víc Google recenzí bez práce navíc</title>
+<meta name="description" content="Zaměstnanec zadá kontakt za 10 sekund, klient dostane SMS, WhatsApp nebo e-mail a jedním klikem napíše Google recenzi. Pro kadeřnictví, zubaře, autoservisy a další místní firmy.">
+<meta name="theme-color" content="#0b1f3a">
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#13294b; --blue:#2563eb; --blue-d:#1d4ed8; --sky:#e8f0fe;
+  --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --white:#fff; --gold:#f5b301; --ok:#0f9d6b;
+  --r:16px; --max:1120px;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--white);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+h1,h2,h3{color:var(--ink);line-height:1.15;letter-spacing:-.02em}
+h1{font-size:clamp(2.3rem,5.2vw,3.7rem);font-weight:750}
+h2{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:700}
+h3{font-size:1.1rem;font-weight:650;letter-spacing:-.01em}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:.9rem}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-weight:600;font-size:1rem;padding:.9rem 1.5rem;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:.15s}
+.btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:var(--blue-d);transform:translateY(-1px)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}.btn.ghost:hover{border-color:var(--ink)}
+.btn.light{background:#fff;color:var(--navy)}.btn.light:hover{background:var(--sky)}
+section{padding:96px 0}
+.lead{font-size:1.15rem;color:var(--muted);max-width:620px}
+h2+.lead{margin-top:1rem}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:750;font-size:1.2rem;color:var(--navy);letter-spacing:-.02em}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--navy);display:grid;place-items:center;color:var(--gold);font-style:normal;font-size:1rem}
+nav ul{display:flex;gap:2rem;list-style:none;font-size:.95rem;font-weight:500}
+nav ul a{color:var(--text)}nav ul a:hover{color:var(--blue)}
+.nav-cta{display:flex;gap:.6rem;align-items:center}
+.nav-cta .btn{padding:.6rem 1.1rem;font-size:.92rem}
+
+/* hero */
+.hero{padding:80px 0 96px;background:linear-gradient(180deg,var(--bg),#fff)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero .lead{margin:1.4rem 0 2rem}
+.cta-row{display:flex;gap:.8rem;flex-wrap:wrap}
+.trust{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:2rem;font-size:.92rem;color:var(--muted)}
+.trust span:before{content:"✓";color:var(--ok);font-weight:700;margin-right:.45rem}
+
+/* mockup */
+.stage{position:relative;height:540px}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:270px;height:520px;background:var(--navy);border-radius:38px;padding:11px;box-shadow:0 30px 60px -20px rgba(11,31,58,.45)}
+.screen{background:#fff;height:100%;border-radius:28px;padding:16px 14px;overflow:hidden;position:relative}
+.screen .bar{font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:.9rem}
+.msg{background:#eef2f7;border-radius:16px 16px 16px 4px;padding:.7rem .85rem;font-size:.78rem;line-height:1.45;color:var(--ink);margin-bottom:.6rem}
+.msg b{color:var(--navy)}.msg u{color:var(--blue);text-decoration:none;font-weight:600}
+.rate{margin-top:.9rem;border:1px solid var(--line);border-radius:16px;padding:.9rem;text-align:center}
+.rate p{font-size:.8rem;color:var(--ink);font-weight:650}.rate small{font-size:.68rem;color:var(--muted)}
+.stars{font-size:1.5rem;color:var(--gold);letter-spacing:.1rem;margin:.35rem 0}
+.gbtn{display:block;background:var(--blue);color:#fff;font-size:.74rem;font-weight:600;border-radius:10px;padding:.6rem;margin-top:.5rem}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem;box-shadow:0 18px 40px -18px rgba(11,31,58,.35);font-size:.82rem}
+.float b{display:block;font-size:1.25rem;color:var(--ink)}
+.f1{left:-24px;top:250px}.f2{right:-24px;bottom:70px}
+.f1 .form{width:140px}.f1 .form i{display:block;height:9px;border-radius:5px;background:#e9eef5;margin:.4rem 0}.f1 .form i:nth-child(2){width:70%}
+.tag{font-size:.64rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:650}
+.caption{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:.72rem;color:var(--muted)}
+
+/* kroky */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:3rem}
+.step{border:1px solid var(--line);border-radius:var(--r);padding:28px;background:#fff}
+.num{width:38px;height:38px;border-radius:50%;background:var(--sky);color:var(--blue);font-weight:700;display:grid;place-items:center;margin-bottom:1.1rem}
+.step h3{margin-bottom:.4rem}.step p{color:var(--muted);font-size:.97rem}
+
+/* tmavá sekce */
+.dark{background:var(--navy);color:#cbd5e1}
+.dark h2{color:#fff}.dark .eyebrow{color:#7aa7ff}.dark .lead{color:#94a3b8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:3rem}
+.stat{border-top:1px solid rgba(255,255,255,.18);padding-top:1.4rem}
+.stat b{display:block;font-size:3.2rem;color:#fff;letter-spacing:-.03em;line-height:1}
+.stat p{margin:.7rem 0 .4rem;color:#e2e8f0}.stat small{color:#7f93b0;font-size:.8rem}
+.note{margin-top:2.2rem;font-size:.85rem;color:#7f93b0;max-width:760px}
+.note a{color:#9db8ea;text-decoration:underline}
+
+/* přínosy */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 28px;margin-top:3rem}
+.feat div{padding-top:1.1rem;border-top:2px solid var(--navy)}
+.feat h3{margin-bottom:.35rem}.feat p{color:var(--muted);font-size:.96rem}
+
+/* kanály + soulad */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:3rem}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:32px}
+.panel h3{font-size:1.25rem;margin-bottom:.8rem}
+.panel ul{list-style:none;padding:0}.panel li{padding:.45rem 0 .45rem 1.6rem;position:relative;color:var(--text);font-size:.97rem}
+.panel li:before{content:"";position:absolute;left:0;top:.95rem;width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.chip{padding:.35rem .8rem;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:.85rem;font-weight:600;color:var(--navy)}
+
+/* ceník */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:3rem;align-items:stretch}
+.plan{border:1px solid var(--line);border-radius:var(--r);padding:32px;background:#fff;display:flex;flex-direction:column}
+.plan.hot{border:2px solid var(--blue);box-shadow:0 20px 50px -28px rgba(37,99,235,.5);position:relative}
+.plan .badge{position:absolute;top:-13px;left:32px;background:var(--blue);color:#fff;font-size:.72rem;font-weight:700;padding:.25rem .7rem;border-radius:99px;letter-spacing:.04em}
+.plan h3{font-size:1.1rem}.price{font-size:2.7rem;font-weight:750;color:var(--ink);letter-spacing:-.03em;margin:.6rem 0 0}
+.price small{font-size:.95rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.plan .sub{color:var(--muted);font-size:.9rem;margin-bottom:1.2rem}
+.plan ul{list-style:none;padding:0;margin-bottom:1.6rem;flex:1}.plan li{padding:.4rem 0 .4rem 1.5rem;position:relative;font-size:.95rem}
+.plan li:before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.plan .btn{justify-content:center}
+.fine{margin-top:1.6rem;font-size:.88rem;color:var(--muted)}
+
+/* FAQ */
+.faq{max-width:760px;margin-top:2.5rem}
+details{border-bottom:1px solid var(--line);padding:1.1rem 0}
+summary{cursor:pointer;font-weight:650;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--blue);font-size:1.4rem;line-height:1}
+details[open] summary:after{content:"–"}
+details p{margin-top:.7rem;color:var(--muted);font-size:.98rem}
+
+/* závěr */
+.final{background:var(--navy);border-radius:28px;padding:64px 56px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.final h2{color:#fff}.final p{color:#94a3b8;margin-top:1rem}
+form.lead-form{display:grid;gap:.7rem}
+.lead-form input,.lead-form textarea{width:100%;font:inherit;font-size:.97rem;padding:.85rem 1rem;border-radius:11px;border:1px solid transparent;background:#fff;color:var(--ink)}
+.lead-form input:focus{outline:2px solid var(--blue)}
+.lead-form label.c{display:flex;gap:.6rem;font-size:.8rem;color:#94a3b8;align-items:flex-start;line-height:1.4}
+.lead-form label.c input{width:18px;height:18px;margin-top:.1rem;flex:none}
+.lead-form .hp{position:absolute;left:-9999px}
+#lmsg{font-size:.9rem;min-height:1.3rem;color:#9ee6c3}#lmsg.err{color:#ffb4b4}
+
+footer{padding:40px 0 56px;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:28px}
+footer a:hover{color:var(--blue)}
+
+@media(max-width:920px){
+  nav ul{display:none}
+  .hero .wrap,.two,.final{grid-template-columns:1fr}
+  .steps,.stats,.feat,.plans{grid-template-columns:1fr}
+  .stage{height:560px;margin-top:1rem}
+  section{padding:64px 0}.final{padding:40px 26px}
+  .f1{left:0}.f2{right:0}
+}
+@media(max-width:700px){.f1{display:none}.f2{right:0}}
+@media(max-width:520px){.nav-cta .ghost{display:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="/"><i>★</i>Recenzio</a>
+  <ul><li><a href="#jak">Jak to funguje</a></li><li><a href="#proc">Proč recenze</a></li><li><a href="#cenik">Ceník</a></li><li><a href="#faq">Otázky</a></li></ul>
+  <div class="nav-cta"><a class="btn ghost" href="/app">Přihlásit se</a><a class="btn primary" href="#demo">Domluvit ukázku</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="eyebrow">Google recenze pro místní firmy</span>
+    <h1>Víc recenzí na Googlu. <em>Bez práce navíc.</em></h1>
+    <p class="lead">Zaměstnanec zadá kontakt klienta za 10 sekund. Recenzio mu pošle SMS, WhatsApp nebo e-mail a klient napíše recenzi jedním klikem. Vy jen sledujete, jak roste vaše hodnocení.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#demo">Domluvit ukázku →</a>
+      <a class="btn ghost" href="/roi">Spočítat návratnost</a>
+    </div>
+    <div class="trust"><span>Bez instalace</span><span>V souladu s GDPR</span><span>Pravidla Googlu dodržena</span></div>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <div class="phone"><div class="screen">
+      <div class="bar">Zpráva · dnes</div>
+      <div class="msg"><b>Zubní ordinace Novák:</b> Děkujeme za návštěvu! Jak jste byli spokojeni u Jany? Ohodnoťte nás (10 s): <u>recenzio.cz/r/aB3x9Q</u></div>
+      <div class="rate"><p>Jak jste byli spokojeni u Jany?</p><div class="stars">★★★★★</div><small>Zubní ordinace Novák</small>
+        <span class="gbtn">Sdílet hodnocení i na Googlu</span></div>
+    </div></div>
+    <div class="float f1"><span class="tag">Zaměstnanec</span><div class="form"><i></i><i></i><i></i></div><span style="color:var(--blue);font-weight:650;font-size:.78rem">Odeslat žádost</span></div>
+    <div class="float f2"><span class="tag">Majitel</span><b>Nové recenze ↗</b><span style="color:var(--muted)">po zaměstnancích</span></div>
+    <div class="caption">Ukázka rozhraní</div>
+  </div>
+</div></header>
+
+<section id="jak"><div class="wrap">
+  <span class="eyebrow">Jak to funguje</span>
+  <h2>Tři kroky. Žádné školení.</h2>
+  <p class="lead">Aplikace běží v mobilu zaměstnance jako jedna stránka. Bez přihlašování a bez složitého nastavování.</p>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>Zaměstnanec zadá kontakt</h3><p>Telefon nebo e-mail klienta, u koho byl a jak byl spokojený. Zabere to 10 sekund při placení.</p></div>
+    <div class="step"><div class="num">2</div><h3>Klient dostane zprávu</h3><p>Po nastavené době přijde SMS, WhatsApp nebo e-mail. Kanál si volí majitel. Připomínka odejde jen jednou.</p></div>
+    <div class="step"><div class="num">3</div><h3>Jedním klikem na Google</h3><p>Klient ohodnotí a rovnou se dostane na recenzi vaší firmy. Vy vidíte, kolik lidí kliklo a po kom.</p></div>
+  </div>
+</div></section>
+
+<section id="proc" class="dark"><div class="wrap">
+  <span class="eyebrow">Proč na recenzích záleží</span>
+  <h2>Zákazníci vás nejdřív najdou a přečtou.</h2>
+  <p class="lead">Recenze nepíšou spokojení lidé sami od sebe. Musíte se zeptat ve správný čas a udělat to jednoduché.</p>
+  <div class="stats">
+    <div class="stat"><b>97 %</b><p>lidí čte online recenze místních firem</p><small>BrightLocal, 2026</small></div>
+    <div class="stat"><b>47 %</b><p>lidí nevyužije firmu s méně než 20 recenzemi</p><small>BrightLocal, 2026</small></div>
+    <div class="stat"><b>5–9 %</b><p>růst tržeb za každou hvězdu navíc u nezávislých restaurací</p><small>Harvard Business School, 2011</small></div>
+  </div>
+  <p class="note">Harvardská studie se týká amerických restaurací na Yelpu, ne českých firem na Googlu. Berte ji jako řád velikosti, ne jako slib. Zdroje: <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">BrightLocal</a>, <a href="https://www.library.hbs.edu/working-knowledge/the-yelp-factor-are-consumer-reviews-good-for-business">HBS Working Knowledge</a>. <a href="/roi">Spočítejte si vlastní odhad →</a></p>
+</div></section>
+
+<section><div class="wrap">
+  <span class="eyebrow">Co dostanete</span>
+  <h2>Jednoduché pro tým, přehledné pro majitele.</h2>
+  <div class="feat">
+    <div><h3>10 sekund na klienta</h3><p>Jedno pole na kontakt, výběr zaměstnance a hotovo. Funguje v mobilu, bez instalace.</p></div>
+    <div><h3>Výsledky po zaměstnancích</h3><p>Vidíte, u koho kolik klientů hodnotilo a kliklo na Google. Můžete tým motivovat.</p></div>
+    <div><h3>Nespokojený klient napíše vám</h3><p>Ke každému nižšímu hodnocení vidíte kontakt a zprávu. Ozvete se dřív, než se rozčílí veřejně.</p></div>
+    <div><h3>Kanál podle vás</h3><p>SMS, WhatsApp nebo e-mail. Majitel si vybere a kdykoli změní.</p></div>
+    <div><h3>Přehled a export</h3><p>Odesláno, otevřeno, ohodnoceno, kliknuto. Data si stáhnete do tabulky.</p></div>
+    <div><h3>Bez dalšího provozu</h3><p>Nespravujete žádné servery ani integrace. Stačí odkaz od nás a Google profil firmy.</p></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">Důvěra a pravidla</span>
+  <h2>Poctivě a v souladu s pravidly.</h2>
+  <div class="two">
+    <div class="panel"><h3>Google a férovost</h3>
+      <ul><li>Odkaz na Google dostane <b>každý</b> klient stejně, nefiltrujeme jen spokojené.</li>
+      <li>Nižší hodnocení má navíc možnost napsat majiteli soukromě.</li>
+      <li>Žádné odměny za recenze a žádné falešné recenze. Google je trestá.</li></ul></div>
+    <div class="panel"><h3>GDPR v základu</h3>
+      <ul><li>Zpráva jde jen klientovi, který při návštěvě souhlasil.</li>
+      <li>Každá zpráva obsahuje odhlášení, funguje i odpověď „STOP“.</li>
+      <li>Maximálně jedna zpráva a jedna připomínka.</li>
+      <li>Kontakty se po nastavené době automaticky smažou.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="cenik" style="background:var(--bg)"><div class="wrap">
+  <span class="eyebrow">Ceník</span>
+  <h2>Měsíčně, bez závazku.</h2>
+  <p class="lead">Ceny jsou bez DPH. Zprávy jsou v ceně až do limitu tarifu.</p>
+  <div class="plans">
+    <div class="plan"><h3>Start</h3><div class="price">490 Kč<small> / měsíc</small></div><p class="sub">Pro menší provozovny</p>
+      <ul><li>100 kontaktů měsíčně</li><li>SMS a e-mail</li><li>Až 3 zaměstnanci</li><li>Přehled a export</li></ul>
+      <a class="btn ghost" href="#demo">Mám zájem</a></div>
+    <div class="plan hot"><span class="badge">NEJČASTĚJŠÍ VOLBA</span><h3>Standard</h3><div class="price">990 Kč<small> / měsíc</small></div><p class="sub">Pro většinu firem</p>
+      <ul><li>300 kontaktů měsíčně</li><li>SMS, e-mail i WhatsApp</li><li>Neomezený počet zaměstnanců</li><li>Týdenní report e-mailem</li></ul>
+      <a class="btn primary" href="#demo">Mám zájem</a></div>
+    <div class="plan"><h3>Pro</h3><div class="price">1 990 Kč<small> / měsíc</small></div><p class="sub">Pro velké ordinace a více poboček</p>
+      <ul><li>600 kontaktů měsíčně</li><li>Až 3 pobočky</li><li>Všechny kanály</li><li>Prioritní podpora</li></ul>
+      <a class="btn ghost" href="#demo">Mám zájem</a></div>
+  </div>
+  <p class="fine">Jednorázové zavedení 1 490 Kč (nastavení Google odkazu, QR cedulka, krátké školení týmu). Kontakty navíc 3 Kč. Roční platba: 2 měsíce zdarma.</p>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <span class="eyebrow">Časté otázky</span>
+  <h2>Než začnete.</h2>
+  <div class="faq">
+    <details><summary>Co když se zaměstnanci nebude chtít kontakty zadávat?</summary><p>Proto je zadání na 10 sekund a vy vidíte výsledky po zaměstnancích. Pro firmy s rezervačním systémem připravujeme napojení, které poběží bez zásahu zaměstnance.</p></details>
+    <details><summary>Smí firma sbírat recenzi jen od spokojených klientů?</summary><p>Ne. Pravidla Googlu zakazují vyzývat selektivně jen pozitivní recenze. Proto dostanou odkaz na Google všichni stejně. Soukromá zpětná vazba je jen navíc.</p></details>
+    <details><summary>Potřebuji souhlas klienta?</summary><p>Ano, doporučujeme získat ho při návštěvě. Zaměstnanec ho v aplikaci potvrdí zaškrtnutím. Každá zpráva obsahuje odhlášení. Konkrétní nastavení pro váš obor (např. zdravotnictví) doporučujeme projít s právníkem.</p></details>
+    <details><summary>Jak rychle to rozjedu?</summary><p>Potřebujeme název firmy, odkaz na Google profil a jména zaměstnanců. Nastavení trvá zpravidla jeden den.</p></details>
+    <details><summary>Vyplatí se to?</summary><p>Záleží na vaší firmě. Jeden získaný zákazník často pokryje měsíční poplatek. Vlastní odhad si spočítáte v <a href="/roi" style="color:var(--blue)">kalkulačce</a>.</p></details>
+  </div>
+</div></section>
+
+<section id="demo" style="padding-top:0"><div class="wrap">
+  <div class="final">
+    <div><h2>Ukážeme vám to na vaší firmě.</h2><p>Nechte nám kontakt. Do dvou pracovních dnů se ozveme a domluvíme krátkou ukázku bez závazku.</p></div>
+    <form class="lead-form" id="lead" novalidate>
+      <input name="name" placeholder="Jméno" autocomplete="name" maxlength="80">
+      <input name="business" placeholder="Název firmy" autocomplete="organization" maxlength="120">
+      <input name="contact" placeholder="Telefon nebo e-mail *" autocomplete="email" maxlength="120" required>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="c"><input type="checkbox" name="consent"><span>Souhlasím se zpracováním kontaktu za účelem odpovědi na poptávku.</span></label>
+      <button class="btn light" style="justify-content:center">Odeslat poptávku</button>
+      <div id="lmsg" role="status"></div>
+    </form>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>© <script>document.write(new Date().getFullYear())</script> Recenzio</span>
+  <span><a href="/roi">Kalkulačka</a> · <a href="/app">Přihlášení do aplikace</a></span>
+</div></footer>
+
+<script>
+document.getElementById('lead').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target, m = document.getElementById('lmsg'), b = f.querySelector('button');
+  const o = Object.fromEntries(new FormData(f)); o.consent = f.consent.checked;
+  b.disabled = true; m.className = ''; m.textContent = '';
+  try {
+    const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+    const d = await r.json();
+    if (!r.ok) { m.className = 'err'; m.textContent = d.error || 'Něco se nepovedlo.'; }
+    else { m.textContent = 'Děkujeme! Brzy se vám ozveme.'; f.reset(); }
+  } catch { m.className = 'err'; m.textContent = 'Spojení se nezdařilo, zkuste to prosím znovu.'; }
+  b.disabled = false;
+};
+</script>
+</body>
+</html>

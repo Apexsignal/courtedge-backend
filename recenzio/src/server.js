@@ -25,9 +25,9 @@ async function readBody(req) {
 }
 // jednoduchý limit požadavků na IP (okno 1 min)
 const hits = new Map();
-function limited(req, max) {
+function limited(req, max, bucket = 'x') {
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  const k = ip + '|' + Math.floor(now() / 60000);
+  const k = bucket + '|' + ip + '|' + Math.floor(now() / 60000);
   const n = (hits.get(k) || 0) + 1; hits.set(k, n);
   if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith('|' + Math.floor(now() / 60000))) hits.delete(key);
   return n > max;
@@ -43,7 +43,23 @@ async function handler(req, res) {
   let a;
   try {
     if (p === '/health') return json(res, 200, { ok: true });
-    if (p === '/' || p === '/roi') return page(res, p === '/' ? 'index.html' : 'roi.html');
+    if (p === '/' || p === '/roi' || p === '/app') return page(res, p === '/' ? 'index.html' : p === '/app' ? 'app.html' : 'roi.html');
+    if ((a = p.match(/^\/api\/resolve\/([\w-]+)$/)) && m === 'GET') { // vstup do appky: rozpozná odkaz zaměstnance / majitele
+      if (limited(req, 20, 'resolve')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      if (bizBy('admin_key', a[1])) return json(res, 200, { path: '/a/' + a[1] });
+      if (bizBy('staff_key', a[1])) return json(res, 200, { path: '/s/' + a[1] });
+      return json(res, 404, { error: 'Odkaz nebyl nalezen. Zkontrolujte, že jste ho zkopírovali celý.' });
+    }
+    if (p === '/api/lead' && m === 'POST') { // poptávka ukázky z landing stránky
+      if (limited(req, 5, 'lead')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      const b = await readBody(req);
+      const contact = String(b.contact || '').trim().slice(0, 120);
+      if (b.website) return json(res, 201, { ok: true }); // honeypot proti botům
+      if (!contact || !b.consent) return json(res, 422, { error: 'Vyplňte kontakt a potvrďte souhlas se zpracováním.' });
+      db.prepare('INSERT INTO leads (name, business, contact, note, created_at) VALUES (?,?,?,?,?)')
+        .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, String(b.note || '').slice(0, 500), now());
+      return json(res, 201, { ok: true });
+    }
     if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(PUB, 'style.css')), 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
 
     // ---------- zaměstnanec ----------
@@ -55,7 +71,7 @@ async function handler(req, res) {
       return json(res, 200, { business: b.name, staff: st, delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage });
     }
     if ((a = p.match(/^\/api\/staff\/([\w-]+)\/requests$/)) && m === 'POST') {
-      if (limited(req, 60)) return json(res, 429, { error: 'Příliš mnoho požadavků, zkuste to za chvíli.' });
+      if (limited(req, 60, 'staff-create')) return json(res, 429, { error: 'Příliš mnoho požadavků, zkuste to za chvíli.' });
       const b = bizBy('staff_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
       const body = await readBody(req);
       const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, mood: body.mood, consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
@@ -71,7 +87,7 @@ async function handler(req, res) {
       return json(res, 200, { business: r.business, staff: r.staff, rating: r.rating, hasGoogle: !!core.googleUrl(db.prepare('SELECT place_id FROM businesses WHERE id=?').get(r.business_id)), feedbackSent: !!r.feedback });
     }
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
-      if (limited(req, 30)) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      if (limited(req, 30, 'rate')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const rating = Number((await readBody(req)).rating);
       if (!(rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
       const r = db.prepare('SELECT id FROM requests WHERE token=?').get(a[1]); if (!r) return json(res, 404, { error: 'Neplatný odkaz' });
@@ -79,7 +95,7 @@ async function handler(req, res) {
       return json(res, 200, { ok: true, rating });
     }
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/feedback$/)) && m === 'POST') {
-      if (limited(req, 20)) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      if (limited(req, 20, 'feedback')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const text = String((await readBody(req)).text || '').trim().slice(0, 2000);
       const r = db.prepare('SELECT r.id, b.owner_email, b.name FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
       if (!r || !text) return json(res, 422, { error: 'Napište prosím zprávu.' });

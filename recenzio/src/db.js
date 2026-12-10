@@ -77,4 +77,12 @@ CREATE TABLE IF NOT EXISTS optouts (
 );
 `);
 
+db.exec(`
+CREATE TABLE IF NOT EXISTS leads (
+  id INTEGER PRIMARY KEY,
+  name TEXT, business TEXT, contact TEXT NOT NULL, note TEXT,
+  created_at INTEGER NOT NULL
+);
+`);
+
 module.exports = db;

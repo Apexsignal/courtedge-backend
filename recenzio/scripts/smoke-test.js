@@ -34,7 +34,7 @@ const { start } = require('../src/server');
   // odeslání
   await core.processDue();
   const sms = outbox.find((m) => m.channel === 'sms' && m.to === '+420777123456');
-  assert.ok(sms && /\/r\/\w+/.test(sms.text) && /\/o\/\w+/.test(sms.text)); assert.ok(!/[ěščřžýáíéúůťďň]/i.test(sms.text), 'bez diakritiky'); step('SMS odešla (odkaz na hodnocení + odhlášení, bez diakritiky)');
+  assert.ok(sms && /\/r\/[\w-]+/.test(sms.text) && /\/o\/[\w-]+/.test(sms.text)); assert.ok(!/[ěščřžýáíéúůťďň]/i.test(sms.text), 'bez diakritiky'); step('SMS odešla (odkaz na hodnocení + odhlášení, bez diakritiky)');
   assert.equal(outbox.filter((m) => m.channel === 'email' && m.to === 'anna@example.cz').length, 1); step('e-mail odešel');
 
   // zákazník
@@ -83,6 +83,11 @@ const { start } = require('../src/server');
   for (let i = 0; i < 100; i++) core.createRequest(b, { staffId, contact: `+42077${String(1000000 + i)}`, consent: true });
   const over = await mk({ contact: '+420700000001' }); assert.equal(over.status, 422); assert.ok((await over.json()).limit); step('měsíční limit tarifu (100 kontaktů u Start) se vynucuje');
 
-  for (const pg of ['/', '/roi', `/s/${b.staff_key}`, `/a/${b.admin_key}`, '/r/' + tok, '/style.css']) assert.equal((await fetch(U(pg))).status, 200, pg); step('všechny stránky se načtou');
+  const lead = await post('/api/lead', { name: 'Test', contact: '777000111', consent: true }); assert.equal(lead.status, 201);
+  assert.equal((await post('/api/lead', { contact: '777000111' })).status, 422); assert.equal(db.prepare('SELECT COUNT(*) c FROM leads').get().c, 1); step('poptávka z landing stránky (souhlas povinný)');
+  assert.equal((await (await fetch(U('/api/resolve/' + b.admin_key))).json()).path, '/a/' + b.admin_key);
+  assert.equal((await (await fetch(U('/api/resolve/' + b.staff_key))).json()).path, '/s/' + b.staff_key);
+  assert.equal((await fetch(U('/api/resolve/nesmyslnyklic1234567890'))).status, 404); step('vstup do appky rozpozná odkaz majitele i zaměstnance');
+  for (const pg of ['/', '/app', '/roi', `/s/${b.staff_key}`, `/a/${b.admin_key}`, '/r/' + tok, '/style.css']) assert.equal((await fetch(U(pg))).status, 200, pg); step('všechny stránky se načtou');
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);
 })().catch((e) => { console.log = log; console.error('SELHALO:', e); process.exit(1); });

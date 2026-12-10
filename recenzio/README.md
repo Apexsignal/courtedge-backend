@@ -11,7 +11,7 @@ cd recenzio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
-npm test                        # 22 kontrol celého toku
+npm test                        # 24 kontrol celého toku
 ```
 Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
 
@@ -25,10 +25,10 @@ recenzio/
 │  │                 retence, výmaz, odhlášení, statistiky, tarify a limity
 │  ├─ providers.js   odesílání: dry-run | Twilio (SMS, WhatsApp) | Resend (e-mail)
 │  ├─ templates.js   české texty zpráv (SMS bez diakritiky = 160 znaků místo 70)
-│  ├─ db.js          SQLite schéma
+│  ├─ db.js          SQLite schéma (vč. tabulky poptávek `leads`)
 │  └─ util.js        normalizace telefonu/e-mailu, hash, tokeny
 ├─ public/           staff.html (zaměstnanec) · rate.html (klient) · admin.html (majitel)
-│                    index.html · roi.html (statistiky + kalkulačka) · style.css
+│                    index.html (landing) · app.html (vstup do appky) · roi.html · style.css
 ├─ scripts/          create-business.js · smoke-test.js
 └─ docs/CENIK-A-STATISTIKY.md
 ```
