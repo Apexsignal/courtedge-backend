@@ -1,0 +1,51 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Hodnocení</title>
+<style>
+:root{--accent:#2563eb;--bg:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#f8fafc;--gold:#f5b301}
+body.dark{--bg:#0f172a;--ink:#f1f5f9;--muted:#94a3b8;--line:#1e293b;--card:#1e293b}
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:transparent}
+.w{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.score{font-size:2.3rem;font-weight:750;letter-spacing:-.03em;line-height:1}
+.stars{--p:100%;font-size:1.25rem;letter-spacing:2px;line-height:1;background:linear-gradient(90deg,var(--gold) var(--p),#cbd5e1 var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.meta{font-size:.82rem;color:var(--muted)}
+.btn{margin-left:auto;display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:.88rem;padding:.6rem 1rem;border-radius:10px}
+.btn:hover{filter:brightness(.92)}
+.src{font-size:.7rem;color:var(--muted);margin-top:.9rem}.src a{color:inherit}
+.sec{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}.sec h4{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650;margin-bottom:.6rem}
+.rev{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px}.rev .stars{font-size:.95rem}.rev p{margin:.35rem 0;font-size:.9rem}.rev .by{font-size:.78rem;color:var(--muted)}
+.bar{display:grid;grid-template-columns:28px 1fr 28px;gap:8px;align-items:center;font-size:.78rem;color:var(--muted);margin:3px 0}.bar i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bar i b{display:block;height:100%;background:var(--gold)}
+.badge .head{gap:12px}.badge .score{font-size:1.8rem}
+</style></head><body><div id="root"></div>
+<script>
+const key=location.pathname.split('/')[2],qs=new URLSearchParams(location.search);
+const layout=qs.get('layout')==='badge'?'badge':'list';
+const accent=/^#[0-9a-fA-F]{6}$/.test(qs.get('accent')||'')?qs.get('accent'):null;
+if(accent)document.documentElement.style.setProperty('--accent',accent);
+if(qs.get('theme')==='dark')document.body.classList.add('dark');
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>String(n).replace('.',',');
+const stars=(v,cls='')=>`<span class="stars ${cls}" style="--p:${Math.max(0,Math.min(100,v/5*100))}%" aria-label="${num(v)} z 5">★★★★★</span>`;
+const resize=()=>parent.postMessage({type:'recenzio-height',key,h:document.documentElement.scrollHeight},'*');
+fetch('/api/widget/'+key).then(r=>r.json()).then(d=>{
+  const root=document.getElementById('root');
+  if(!d.enabled||(!d.own&&!d.google&&!d.writeUrl)){root.innerHTML='';resize();return}
+  const main=d.google||d.own;           // Google má přednost, jinak vlastní souhrn
+  const mainScore=d.google?d.google.rating:d.own?.avg;
+  const mainCount=d.google?d.google.count:d.own?.count;
+  let h=`<div class="w ${layout}">`;
+  if(main){h+=`<div class="head"><span class="score">${num(mainScore)}</span><div>${stars(mainScore)}<div class="meta">${mainCount} ${d.google?'hodnocení na Googlu':'hodnocení klientů'}</div></div>`;
+    if(d.writeUrl)h+=`<a class="btn" href="${e(d.writeUrl)}" target="_blank" rel="noopener">Napsat recenzi</a>`;h+='</div>';}
+  else if(d.writeUrl){h+=`<div class="head"><div><b>${e(d.name)}</b><div class="meta">Spokojeni? Pomozte ostatním.</div></div><a class="btn" href="${e(d.writeUrl)}" target="_blank" rel="noopener">Napsat recenzi na Googlu</a></div>`}
+  if(layout==='list'){
+    if(d.google?.reviews?.length){h+='<div class="sec"><h4>Nejnovější recenze na Googlu</h4>'+d.google.reviews.filter(v=>v.text).map(v=>`<div class="rev">${stars(v.rating)}<p>${e(v.text)}</p><div class="by">${e(v.author)}${v.when?' · '+e(v.when):''}</div></div>`).join('')+'</div>'}
+    if(d.own&&d.google){h+=`<div class="sec"><h4>Hodnocení klientů přes Recenzio · ${d.own.count}×, průměr ${num(d.own.avg)}</h4>`+barsHtml(d.own)+'</div>'}
+    else if(d.own&&!d.google){h+='<div class="sec"><h4>Rozložení hodnocení</h4>'+barsHtml(d.own)+'</div>'}
+  }
+  const src=d.google?`Zdroj: Google${d.google.url?` · <a href="${e(d.google.url)}" target="_blank" rel="noopener">zobrazit na Mapách</a>`:''}`:d.own?'Souhrn všech hodnocení klientů sesbíraných přes Recenzio (bez jmen a bez výběru).':'';
+  if(src)h+=`<div class="src">${src}</div>`;
+  root.innerHTML=h+'</div>';resize();
+}).catch(()=>{document.getElementById('root').innerHTML='';resize()});
+function barsHtml(o){const mx=Math.max(1,...o.dist);return [5,4,3,2,1].map(n=>`<div class="bar"><span>${n} ★</span><i><b style="width:${100*o.dist[n-1]/mx}%"></b></i><span>${o.dist[n-1]}</span></div>`).join('')}
+addEventListener('load',resize);addEventListener('resize',resize);
+</script></body></html>

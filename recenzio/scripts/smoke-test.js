@@ -118,6 +118,54 @@ const { start } = require('../src/server');
   assert.equal(db.prepare("SELECT COUNT(*) c FROM requests WHERE contact_value IS NOT NULL").get().c, 0); step('retence 90 dní: kontakty anonymizovány, statistiky zůstaly');
   assert.equal(core.stats(b.id, 365).rated, 2);
 
+  // registrace a zkušební doba
+  const signup = (body) => post('/api/signup', body);
+  assert.equal((await signup({ name: 'Salon Jana', email: 'jana@salon.cz' })).status, 422); step('registrace bez prohlášení o souhlasu klientů se odmítne');
+  assert.equal((await signup({ name: 'Salon Jana', email: 'neni-email', agree: true })).status, 422);
+  const sg = await signup({ name: 'Salon Jana', email: 'Jana@Salon.cz', staff: 'Jana\nEva, Petr', agree: true }); assert.equal(sg.status, 201);
+  const sgj = await sg.json(); assert.ok(sgj.devLinks.admin.includes('/a/') && sgj.devLinks.staff.includes('/s/'));
+  const tb = db.prepare("SELECT * FROM businesses WHERE owner_email='jana@salon.cz'").get();
+  assert.equal(tb.plan, 'trial'); assert.ok(Math.abs(tb.trial_ends_at - Date.now() - 14 * 86400000) < 60000); assert.equal(db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=?').get(tb.id).c, 3);
+  assert.ok(outbox.some((m) => m.to === 'jana@salon.cz' && m.text.includes(tb.admin_key) && m.text.includes(tb.staff_key) && m.text.includes('souhlasili'))); step('registrace založí zkušební firmu na 14 dní, zaměstnance a pošle e-mail s odkazy');
+  const bizBefore = db.prepare('SELECT COUNT(*) c FROM businesses').get().c, mails = outbox.length;
+  assert.equal((await signup({ name: 'Jiný název', email: 'jana@salon.cz', agree: true })).status, 201);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM businesses').get().c, bizBefore); assert.equal(outbox.length, mails + 1); step('stejný e-mail podruhé: nevznikne nová zkouška, jen se znovu pošlou odkazy');
+  assert.equal((await signup({ website: 'bot', name: 'x', email: 'bot@x.cz', agree: true })).status, 201); assert.equal(db.prepare("SELECT COUNT(*) c FROM businesses WHERE owner_email='bot@x.cz'").get().c, 0); step('registrace: honeypot');
+  assert.equal((await signup({ name: 'Další', email: 'dalsi@x.cz', agree: true })).status, 429); step('registrace: limit 5 za hodinu z jedné adresy');
+  const tstaff = db.prepare('SELECT id FROM staff WHERE business_id=? LIMIT 1').get(tb.id).id;
+  const tpost = (c) => post(`/api/staff/${tb.staff_key}/requests`, { staff_id: tstaff, consent: true, contact: c });
+  for (let i = 0; i < 30; i++) assert.equal((await tpost(`+42077${String(3000000 + i)}`)).status, 201);
+  const t31 = await tpost('+420773999999'); assert.equal(t31.status, 422); assert.ok((await t31.json()).limit); step('zkušební doba: limit 30 kontaktů');
+  assert.equal((await post(`/api/admin/${tb.admin_key}/settings`, { name: tb.name, channel: 'whatsapp' })).status, 422); step('zkušební tarif nezahrnuje WhatsApp');
+  const tdash = await (await fetch(U(`/api/admin/${tb.admin_key}/dashboard`))).json(); assert.equal(tdash.stats.usage.trial, true); assert.equal(tdash.stats.usage.used, 30);
+  db.prepare('UPDATE businesses SET trial_ends_at=? WHERE id=?').run(Date.now() - 1000, tb.id);
+  const tex = await tpost('+420773888888'); assert.equal(tex.status, 422); assert.ok((await tex.json()).trialEnded); step('po skončení zkoušky se nové žádosti odmítnou');
+
+  // widget
+  const wb = core.createBusiness({ name: 'Autoservis Rychlý', place_id: 'ChIJwidget1234567', plan: 'standard', staff: ['Karel'] });
+  const wget = async () => (await fetch(U(`/api/widget/${wb.public_key}`))).json();
+  assert.equal((await wget()).enabled, false); assert.equal((await fetch(U('/api/widget/neexistuje'))).status, 404); step('widget je ve výchozím stavu vypnutý');
+  assert.equal((await post(`/api/admin/${wb.admin_key}/settings`, { name: wb.name, widget_enabled: true })).status, 200);
+  assert.equal(db.prepare('SELECT widget_enabled w FROM businesses WHERE id=?').get(wb.id).w, 1);
+  let wd = await wget(); assert.equal(wd.enabled, true); assert.equal(wd.own, null); step('widget zapnutý: do 5 hodnocení se vlastní souhrn neukazuje');
+  const wstaff = db.prepare('SELECT id FROM staff WHERE business_id=?').get(wb.id).id;
+  const marks = [5, 5, 4, 1, 3];
+  marks.forEach((r, i) => { const res = core.createRequest(wb, { staffId: wstaff, contact: `+42060${String(1000000 + i)}`, consent: true }); db.prepare('UPDATE requests SET rating=? WHERE id=?').run(r, res.id); });
+  wd = await wget(); assert.equal(wd.own.count, 5); assert.equal(wd.own.avg, 3.6); assert.deepEqual(wd.own.dist, [1, 0, 1, 1, 2]); step('vlastní souhrn od 5 hodnocení zahrnuje VŠECHNA, i nejnižší (žádný výběr)');
+  assert.equal((await post(`/api/admin/${wb.admin_key}/settings`, { delay_minutes: 5 })).status, 200); assert.equal((await wget()).enabled, true); step('částečná aktualizace nastavení widget nevypne');
+  let calls = 0;
+  core.setGoogleFetcher(async () => { calls++; return { rating: 4.7, userRatingCount: 120, googleMapsUri: 'https://maps.google.com/?cid=1', reviews: [{ rating: 5, text: { text: 'Super servis' }, authorAttribution: { displayName: 'Jan N.' }, relativePublishTimeDescription: 'před týdnem' }] }; });
+  db.prepare("UPDATE businesses SET place_id='ChIJwidget1234567' WHERE id=?").run(wb.id);
+  wd = await wget(); await wget(); assert.equal(wd.google.rating, 4.7); assert.equal(wd.google.count, 120); assert.equal(wd.google.reviews[0].author, 'Jan N.'); assert.equal(calls, 1); assert.ok(wd.own && wd.writeUrl.includes('placeid=ChIJwidget1234567')); step('Google: rating, počet a recenze s autorem; krátká cache chrání kvótu');
+  core.setGoogleFetcher(async () => { throw new Error('quota'); });
+  wd = await wget(); assert.equal(wd.google, null); assert.equal(wd.own.count, 5); step('výpadek Googlu: widget dál ukazuje vlastní souhrn');
+  db.prepare("UPDATE businesses SET place_id='https://g.page/r/abc/review' WHERE id=?").run(wb.id);
+  core.setGoogleFetcher(async () => { calls += 100; return { rating: 5 }; }); wd = await wget(); assert.equal(wd.google, null); assert.equal(calls, 1); step('odkaz místo Place ID: Google se nevolá');
+  const wr = await fetch(U(`/api/widget/${wb.public_key}`)); assert.equal(wr.headers.get('access-control-allow-origin'), '*');
+  const wjs = await fetch(U('/widget.js')); assert.ok((await wjs.text()).includes('recenzio-height')); assert.ok(wjs.headers.get('content-type').includes('javascript'));
+  assert.equal((await fetch(U(`/w/${wb.public_key}`))).status, 200); assert.equal((await fetch(U('/registrace'))).status, 200); step('widget.js, stránka widgetu a registrace se načtou; API má CORS');
+  const wdash = await (await fetch(U(`/api/admin/${wb.admin_key}/dashboard`))).json(); assert.ok(wdash.widget.embed.includes(`data-key="${wb.public_key}"`) && wdash.widget.embed.includes('/widget.js')); step('administrace nabídne kód k vložení');
+
   // limit tarifu
   db.prepare('DELETE FROM requests WHERE business_id=?').run(b.id);
   for (let i = 0; i < 100; i++) core.createRequest(b, { staffId, contact: `+42077${String(1000000 + i)}`, consent: true });

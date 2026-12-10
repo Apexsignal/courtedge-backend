@@ -1,0 +1,46 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vyzkoušet zdarma – Recenzio</title><meta name="theme-color" content="#0b1f3a">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100vh;background:#0b1f3a;font:17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;padding:20px;display:grid;place-items:center}
+.box{background:#fff;border-radius:22px;padding:34px 30px;width:100%;max-width:500px}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:750;font-size:1.2rem;color:#0b1f3a;margin-bottom:1.4rem;text-decoration:none}.logo i{width:30px;height:30px;border-radius:9px;background:#0b1f3a;color:#f5b301;display:grid;place-items:center;font-style:normal}
+h1{font-size:1.6rem;color:#0f172a;letter-spacing:-.02em;line-height:1.2;margin-bottom:.5rem}p.sub{color:#64748b;font-size:.96rem;margin-bottom:1rem}
+.perks{display:flex;gap:.4rem 1rem;flex-wrap:wrap;font-size:.86rem;color:#0f9d6b;margin-bottom:.4rem}.perks span:before{content:"✓ ";font-weight:700}
+label{display:block;font-weight:600;font-size:.9rem;margin:1rem 0 .25rem;color:#0f172a}label small{font-weight:400;color:#64748b}
+input[type=text],input[type=email],textarea{width:100%;font:inherit;padding:.85rem 1rem;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{outline:2px solid #2563eb;border-color:transparent}
+.agree{display:flex;gap:.7rem;margin-top:1.1rem;padding:.9rem;background:#f1f5f9;border-radius:12px;font-size:.84rem;line-height:1.45;font-weight:400;align-items:flex-start}.agree input{width:22px;height:22px;flex:none;margin-top:.1rem}
+button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#2563eb;color:#fff;border:0;border-radius:12px;padding:.95rem;cursor:pointer}button:hover{background:#1d4ed8}button:disabled{opacity:.5}
+.err{color:#b42318;font-size:.9rem;margin-top:.7rem;min-height:1.2rem}.hp{position:absolute;left:-9999px}
+.done{text-align:center}.tick{width:64px;height:64px;border-radius:50%;background:#e7f6ef;color:#0f9d6b;font-size:2rem;display:grid;place-items:center;margin:0 auto 1rem}
+.dev{text-align:left;margin-top:1.2rem;padding:1rem;border:1px dashed #94a3b8;border-radius:12px;font-size:.85rem;word-break:break-all}.dev b{display:block;margin-top:.5rem}
+.back{display:block;text-align:center;margin-top:1.2rem;font-size:.9rem;color:#64748b;text-decoration:none}
+</style></head><body><div class="box">
+<a class="logo" href="/"><i>★</i>Recenzio</a>
+<div id="form">
+<h1>Vyzkoušejte 14 dní zdarma</h1>
+<p class="sub">Zadejte pár údajů a hned dostanete odkazy do aplikace. Bez platební karty.</p>
+<div class="perks"><span>30 kontaktů zdarma</span><span>SMS a e-mail</span><span>Bez závazku</span></div>
+<form id="f" novalidate>
+<label for="n">Název firmy *</label><input id="n" type="text" maxlength="80" autocomplete="organization" placeholder="např. Kadeřnictví Jana">
+<label for="e">E-mail *</label><input id="e" type="email" autocomplete="email" placeholder="majitel@firma.cz">
+<label for="s">Zaměstnanci <small>(jméno na řádek, nepovinné)</small></label><textarea id="s" placeholder="Jana&#10;Petra&#10;Eva"></textarea>
+<label for="g">Odkaz na Google recenzi nebo Place ID <small>(můžete doplnit později)</small></label><input id="g" type="text" maxlength="300" placeholder="https://g.page/r/…/review">
+<input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="agree"><input type="checkbox" id="a"><span>Potvrzuji, že jednám za firmu a že zprávy s prosbou o hodnocení budu posílat <b>jen klientům, kteří s tím souhlasili</b> (aplikace k tomu poskytuje QR a doklad o souhlasu).</span></label>
+<button id="go">Založit zkušební účet</button><div class="err" id="er" role="alert"></div>
+</form></div>
+<div id="done" class="done" hidden><div class="tick">✓</div><h1>Hotovo</h1><p class="sub" id="msg"></p><p class="sub">Nic nepřišlo? Zkontrolujte nevyžádanou poštu.</p>
+<div class="dev" id="dev" hidden><b style="margin:0">Ukázkový režim: odkazy zobrazeny rovnou</b><b>Administrace:</b><a id="l1"></a><b>Pro zaměstnance:</b><a id="l2"></a><b>Plakát:</b><a id="l3"></a></div></div>
+<a class="back" href="/">← Zpět na úvodní stránku</a></div>
+<script>
+const $=s=>document.querySelector(s);
+$('#f').onsubmit=async ev=>{ev.preventDefault();$('#er').textContent='';
+  if(!$('#a').checked){$('#er').textContent='Potvrďte prosím prohlášení o souhlasu klientů.';return}
+  $('#go').disabled=true;
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#n').value,email:$('#e').value,staff:$('#s').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
+  const d=await r.json();$('#go').disabled=false;
+  if(!r.ok){$('#er').textContent=d.error||'Něco se nepovedlo.';return}
+  $('#form').hidden=true;$('#done').hidden=false;$('#msg').textContent=d.message||'Hotovo.';
+  if(d.devLinks){$('#dev').hidden=false;for(const [i,k] of [['l1','admin'],['l2','staff'],['l3','poster']]){const a=$('#'+i);a.href=a.textContent=d.devLinks[k]}}};
+</script></body></html>

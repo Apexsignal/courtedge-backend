@@ -26,11 +26,12 @@ async function readBody(req) {
 }
 // jednoduchý limit požadavků na IP (okno 1 min)
 const hits = new Map();
-function limited(req, max, bucket = 'x') {
+function limited(req, max, bucket = 'x', windowMs = 60000) {
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  const k = bucket + '|' + ip + '|' + Math.floor(now() / 60000);
+  const win = Math.floor(now() / windowMs);
+  const k = bucket + '|' + ip + '|' + win;
   const n = (hits.get(k) || 0) + 1; hits.set(k, n);
-  if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith('|' + Math.floor(now() / 60000))) hits.delete(key);
+  if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith('|' + win)) hits.delete(key);
   return n > max;
 }
 const ipOf = (req) => req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
@@ -46,13 +47,41 @@ async function handler(req, res) {
   let a;
   try {
     if (p === '/health') return json(res, 200, { ok: true });
-    if (p === '/' || p === '/roi' || p === '/app') return page(res, p === '/' ? 'index.html' : p === '/app' ? 'app.html' : 'roi.html');
+    if (p === '/' || p === '/roi' || p === '/app' || p === '/registrace') return page(res, { '/': 'index.html', '/app': 'app.html', '/roi': 'roi.html', '/registrace': 'signup.html' }[p]);
     if ((a = p.match(/^\/api\/resolve\/([\w-]+)$/)) && m === 'GET') { // vstup do appky: rozpozná odkaz zaměstnance / majitele
       if (limited(req, 20, 'resolve')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       if (bizBy('admin_key', a[1])) return json(res, 200, { path: '/a/' + a[1] });
       if (bizBy('staff_key', a[1])) return json(res, 200, { path: '/s/' + a[1] });
       return json(res, 404, { error: 'Odkaz nebyl nalezen. Zkontrolujte, že jste ho zkopírovali celý.' });
     }
+    // ---------- registrace (zkušební doba 14 dní) ----------
+    if (p === '/api/signup' && m === 'POST') {
+      if (limited(req, 5, 'signup', 3600_000)) return json(res, 429, { error: 'Příliš mnoho registrací z této adresy. Zkuste to později.' });
+      const b = await readBody(req);
+      if (b.website) return json(res, 201, { ok: true }); // honeypot
+      if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id });
+      if (r.error) return json(res, 422, { error: r.error });
+      const biz = r.business || r.existing;
+      const mail = core.welcomeEmail(biz);
+      require('./providers').send({ channel: 'email', to: biz.owner_email, subject: mail.subject, text: mail.text, business: biz, vars: {} }).catch((e) => console.error('welcome mail', e.message));
+      const out = { ok: true, message: 'Poslali jsme vám e-mail s odkazy do aplikace.' };
+      // v neostrém režimu (dry-run) ukážeme odkazy rovnou, aby šla registrace vyzkoušet bez e-mailu
+      if ((process.env.PROVIDER_MODE || 'dry-run') !== 'live') out.devLinks = { admin: `${core.BASE_URL()}/a/${biz.admin_key}`, staff: `${core.BASE_URL()}/s/${biz.staff_key}`, poster: `${core.BASE_URL()}/p/${biz.public_key}` };
+      return json(res, 201, out);
+    }
+
+    // ---------- widget pro web firmy ----------
+    if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
+    if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
+    if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {
+      if (limited(req, 240, 'widget')) return json(res, 429, { error: 'Příliš mnoho požadavků.' });
+      const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný klíč' });
+      const d = await core.widgetData(b);
+      res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'public, max-age=60');
+      return json(res, 200, d);
+    }
+
     if (p === '/api/lead' && m === 'POST') { // poptávka ukázky z landing stránky
       if (limited(req, 5, 'lead')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const b = await readBody(req);
@@ -165,7 +194,7 @@ async function handler(req, res) {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.sent_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, ...safe } = b;
-        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS });
+        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!b.place_id && !/^https?:\/\//.test(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS });
       }
       if (what === 'settings' && m === 'POST') {
         const s = await readBody(req);
@@ -174,9 +203,9 @@ async function handler(req, res) {
         // neuvedené pole ponechá dosavadní hodnotu (částečná aktualizace nesmí nic tiše vypnout)
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=? WHERE id=?`)
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, widget_enabled=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), s.place_id === undefined ? b.place_id : ((s.place_id || '').trim() || null), ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), b.id);
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.widget_enabled, b.widget_enabled), b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'staff' && m === 'POST') {

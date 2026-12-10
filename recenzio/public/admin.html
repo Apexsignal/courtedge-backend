@@ -4,6 +4,8 @@
 <div class="row" style="align-items:center"><h1 id="biz" style="flex:3">…</h1>
 <select id="days" style="flex:1"><option value="7">7 dní</option><option value="30" selected>30 dní</option><option value="90">90 dní</option><option value="365">rok</option></select></div>
 
+<div class="card" id="trial" hidden style="border-color:#2563eb;background:#eef4ff"><h2 id="trialH"></h2><p class="muted" id="trialP"></p><p><a class="btn" href="/#demo">Chci pokračovat – vybrat tarif</a></p></div>
+
 <div class="card"><h2>Odkaz pro zaměstnance</h2>
 <p class="muted">Pošlete zaměstnancům tento odkaz a nechte ho uložit na plochu telefonu. Bez hesla, na jedné stránce.</p>
 <div class="row"><input type="text" id="slink" readonly><button class="sec" id="copy" style="flex:0">Kopírovat</button></div></div>
@@ -13,6 +15,17 @@
 <div class="row" style="align-items:center"><a id="poster" class="btn" target="_blank" style="flex:0">Otevřít plakát (tisk)</a><input type="text" id="clink" readonly></div>
 <details style="margin-top:.8rem"><summary><b>Text, který klient odsouhlasí</b> <span class="muted" id="cver"></span></summary><p class="muted" id="ctext" style="margin-top:.5rem"></p>
 <p class="muted">Při změně názvu, doby uložení nebo připomínky vznikne nová verze. U každého klienta se ukládá, kterou verzi odsouhlasil.</p></details></div>
+
+<div class="card"><h2>Widget s hodnocením na váš web</h2>
+<label class="check" style="margin-top:0"><input type="checkbox" id="wOn"><span>Zobrazit widget (vložíte jedním řádkem kódu na svůj web)</span></label>
+<div id="wBox" hidden>
+<p class="muted" style="margin-top:.6rem">Zkopírujte tento řádek na stránku svého webu. V dalších možnostech lze doplnit <code>data-layout="badge"</code> (kompaktní), <code>data-accent="#2563eb"</code> (barva tlačítka) nebo <code>data-theme="dark"</code>.</p>
+<div class="row"><input type="text" id="wCode" readonly><button class="sec" id="wCopy" style="flex:0">Kopírovat</button></div>
+<p style="margin-top:.6rem"><a id="wPrev" target="_blank" class="btn sec">Náhled widgetu</a></p>
+<ul class="muted" style="margin-top:.8rem">
+<li id="wOwn"></li><li id="wGoogle"></li>
+<li>Widget ukazuje <b>všechna</b> hodnocení bez výběru. Záporná hodnocení vypnout nelze, a to je záměr (výběr jen pozitivních je klamavý).</li>
+<li>Do webu se <b>nevkládá</b> strukturovaný zápis hodnocení pro vyhledávače (schema.org). U „vlastního“ hodnocení firmy se to nedoporučuje, a proto to widget nedělá.</li></ul></div></div>
 
 <div class="grid" id="kpis"></div><p></p>
 <div class="row">
@@ -33,6 +46,7 @@
 <div><label>E-mail majitele (upozornění na zpětnou vazbu)</label><input type="email" name="owner_email"></div></div>
 <label class="check"><input type="checkbox" name="fallback"><span>Když kontakt neodpovídá kanálu (např. e-mail při SMS), použít vhodný jiný kanál</span></label>
 <label class="check"><input type="checkbox" name="consent_staff_entry"><span>Povolit zaměstnanci potvrdit <b>ústní</b> souhlas klienta (slabší doklad). Vypnuto = klient vždy zadá kontakt sám přes QR (doporučeno)</span></label>
+<label class="check"><input type="checkbox" name="widget_enabled" id="wSet"><span>Zapnout widget s hodnocením pro web (viz výše)</span></label>
 <label class="check"><input type="checkbox" name="strip_diacritics"><span>SMS bez diakritiky (levnější – 160 znaků místo 70 na jednu SMS)</span></label>
 <p><button>Uložit nastavení</button> <span id="plan" class="muted"></span></p></form></div>
 
@@ -71,9 +85,17 @@ async function load(){
   $('#staffList').innerHTML=d.staff.map(x=>`<span class="pill" style="margin:.2rem;${x.active?'':'opacity:.5'}">${e(x.name)} <a href="#" data-st="${x.id}">${x.active?'vypnout':'zapnout'}</a></span>`).join('');
   document.querySelectorAll('[data-st]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();await fetch(api('staff/'+a.dataset.st),{method:'DELETE'});load()});
   $('#csv').href=api('export');
+  const u=s.usage;$('#trial').hidden=!u.trial;
+  if(u.trial){$('#trialH').textContent=u.trialEnded?'Zkušební doba skončila':'Zkušební doba do '+new Date(u.trialEndsAt).toLocaleDateString('cs-CZ');
+    $('#trialP').textContent=u.trialEnded?'Nové žádosti už nelze zadávat. Vyberte si tarif a pokračujte. Dosavadní data zůstávají.':`Využito ${u.used} z ${u.limit} kontaktů zdarma. Po skončení zkoušky nebo vyčerpání kontaktů zvolíte tarif.`}
+  const wd=d.widget;$('#wOn').checked=!!b.widget_enabled;$('#wBox').hidden=!b.widget_enabled;$('#wCode').value=wd.embed;$('#wPrev').href=wd.previewUrl;
+  $('#wOwn').textContent=`Vlastní souhrn: zobrazí se od ${wd.minOwn} hodnocení (teď ${s.rated}).`;
+  $('#wGoogle').textContent=wd.googleConfigured?(wd.hasPlaceId?'Google: živé čtení recenzí je zapnuté (Place ID nastaveno).':'Google: server má klíč, ale u firmy chybí Place ID (odkaz na recenzi nestačí).'):'Google: živé čtení není zapnuté (provozovatel musí nastavit klíč Google Places API). Tlačítko „Napsat recenzi“ funguje i tak.';
   $('#poster').href=d.links.poster;$('#clink').value=d.links.consent;$('#ctext').textContent=d.consentText.text;$('#cver').textContent='(verze '+d.consentText.version+')';
 }
 $('#days').onchange=load;
+$('#wOn').onchange=()=>{$('#wSet').checked=$('#wOn').checked;$('#set').requestSubmit()};
+$('#wCopy').onclick=()=>{navigator.clipboard?.writeText($('#wCode').value);toast('Zkopírováno')};
 $('#copy').onclick=()=>{navigator.clipboard?.writeText($('#slink').value);toast('Zkopírováno')};
 $('#set').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,o={};for(const el of f.elements){if(!el.name)continue;o[el.name]=el.type==='checkbox'?el.checked:el.value}
   const r=await fetch(api('settings'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const d=await r.json();r.ok?(toast('Uloženo'),load()):toast(d.error,1)};

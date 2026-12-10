@@ -26,7 +26,7 @@ Společné rysy: **dvě tlačítka v úvodu** (vyzkoušet + ukázka), **důkaz h
 
 **Do landing stránky (rychlé):**
 1. **Důkaz pod nadpisem.** Dnes ho nemáme a nesmíme si ho vymýšlet. Po pilotu doplnit skutečná čísla („+X recenzí za Y týdnů u N firem“) a první citace se souhlasem firmy.
-2. **Druhé tlačítko „Vyzkoušet zdarma“** vedle „Domluvit ukázku“. Konkurence má start zdarma, my jen poptávku. To vyžaduje samoobslužnou registraci.
+2. **Druhé tlačítko „Vyzkoušet zdarma“** *(hotovo: `/registrace`, 14 dní a 30 kontaktů)* vedle „Domluvit ukázku“. Konkurence má start zdarma, my jen poptávku. To vyžaduje samoobslužnou registraci.
 3. **Stránky podle oboru** (kadeřnictví, zubaři, autoservisy, fyzio…) s vlastním nadpisem a příkladem zprávy. Podium to dělá a pomáhá to i ve vyhledávání. Bez vyskakovacího okna, které návštěvníky zdržuje.
 4. **Skutečné snímky aplikace** místo nakresleného telefonu a pár českých fotografií lidí z provozoven.
 5. **Slogan typu „Bez smluv. Zrušíte kdykoli.“** (jen pokud to tak opravdu bude) a štítek „Nejčastější volba“ (už máme).
@@ -34,7 +34,7 @@ Společné rysy: **dvě tlačítka v úvodu** (vyzkoušet + ukázka), **důkaz h
 7. **AI vyhledávání jako argument.** BrightLocal uvádí, že nástroje s AI jsou třetím nejpoužívanějším zdrojem doporučení ([BrightLocal](https://www.brightlocal.com/research/local-consumer-review-survey/)). Do landingu patří jedna věta, ne celá strategie.
 
 **Do produktu (pořadí podle poměru přínos / práce):**
-1. **Widget s recenzemi na web firmy.** Hned ho má NiceJob i Podium, je levný a viditelný, firma vidí hodnotu každý den.
+1. **Widget s recenzemi na web firmy.** *(hotovo, viz README)* Hned ho má NiceJob i Podium, je levný a viditelný, firma vidí hodnotu každý den.
 2. **Návrh odpovědi na recenzi** (AI) pro majitele, který ji upraví a vloží na Google. Vyžaduje Google Business Profile API.
 3. **Napojení na rezervační systémy a Zapier.** NiceJob to zdůrazňuje („9 000+ aplikací“). Odstraňuje největší problém, tedy že zaměstnanci kontakty nezadávají.
 4. **Žebříček zaměstnanců** (NiceJob ho má v tarifu Starter). **Už ho máme**, v landingu ho zdůraznit.

@@ -10,6 +10,7 @@ const now = () => Date.now();
 
 // Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
 const PLANS = {
+  trial:    { label: 'Zkušební (14 dní)', price: 0, contacts: 30, channels: ['sms', 'email'], total: true },
   start:    { label: 'Start',    price: 690,  contacts: 100, channels: ['sms', 'email'] },
   standard: { label: 'Standard', price: 1390, contacts: 300, channels: ['sms', 'email', 'whatsapp'] },
   pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
@@ -39,6 +40,10 @@ const googleUrl = (b) => !b.place_id ? null : /^https?:\/\//.test(b.place_id) ? 
 
 function monthStart() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
 const usedThisMonth = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>=?').get(bid, monthStart()).c;
+const usedTotal = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(bid).c;
+// Zkušební tarif má limit na celou zkoušku, ostatní na kalendářní měsíc.
+const usedFor = (bid, plan) => (plan.total ? usedTotal(bid) : usedThisMonth(bid));
+const trialEnded = (b) => b.plan === 'trial' && b.trial_ends_at && b.trial_ends_at < now();
 
 // Zvolí kanál: preferuje nastavení firmy; pokud kontakt neodpovídá (e-mail vs telefon), použije záložní.
 function pickChannel(b, contactType) {
@@ -66,8 +71,9 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
     return { error: 'Tento kontakt si zprávy nepřeje (odhlášen). Nic se neodešle.', optedOut: true };
   const recent = db.prepare('SELECT 1 FROM requests WHERE business_id=? AND contact_hash=? AND created_at>?').get(b.id, hash, now() - 30 * DAY);
   if (recent) return { error: 'Tomuto kontaktu jsme žádost v posledních 30 dnech už poslali.' };
+  if (trialEnded(b)) return { error: 'Zkušební doba skončila. Vyberte si tarif a pokračujte.', trialEnded: true };
   const plan = PLANS[b.plan] || PLANS.start;
-  if (usedThisMonth(b.id) >= plan.contacts) return { error: `Měsíční limit tarifu ${plan.label} (${plan.contacts} kontaktů) je vyčerpán.`, limit: true };
+  if (usedFor(b.id, plan) >= plan.contacts) return { error: plan.total ? `Limit zkušební doby (${plan.contacts} kontaktů) je vyčerpán. Vyberte si tarif a pokračujte.` : `Měsíční limit tarifu ${plan.label} (${plan.contacts} kontaktů) je vyčerpán.`, limit: true };
   const channel = pickChannel(b, c.type);
   if (!channel) return { error: 'Pro tento typ kontaktu nemá firma zapnutý vhodný kanál.' };
   const m = method === 'staff_verbal' && mood ? Math.min(5, Math.max(1, Number(mood))) : null;
@@ -194,10 +200,85 @@ function stats(bid, days = 30) {
   const callBack = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.rating, r.mood, r.feedback, s.name staff FROM requests r LEFT JOIN staff s ON s.id=r.staff_id
       WHERE r.business_id=? AND r.created_at>=? AND r.contact_value IS NOT NULL AND ((r.rating IS NOT NULL AND r.rating<=3) OR (r.mood IS NOT NULL AND r.mood<=2))
       ORDER BY r.created_at DESC LIMIT 20`).all(bid, since);
-  const b = db.prepare('SELECT plan FROM businesses WHERE id=?').get(bid);
+  const b = db.prepare('SELECT plan, trial_ends_at FROM businesses WHERE id=?').get(bid);
   const plan = PLANS[b.plan] || PLANS.start;
   return { days, total, sent, failed, opened, rated, google, feedback: fb, avg: avg ? Math.round(avg * 100) / 100 : null, dist, byStaff, callBack,
-    usage: { used: usedThisMonth(bid), limit: plan.contacts, plan: plan.label } };
+    usage: { used: usedFor(bid, plan), limit: plan.contacts, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
 }
 
 module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };
+
+// ---------- registrace (zkušební doba) ----------
+const TRIAL_DAYS = 14;
+function signup({ name, email, staff = [], place_id = null }) {
+  const n = String(name || '').trim().slice(0, 80);
+  const c = normalizeContact(email);
+  if (!n) return { error: 'Zadejte název firmy.' };
+  if (!c || c.type !== 'email') return { error: 'Zadejte platný e-mail.' };
+  const names = [...new Set(String(Array.isArray(staff) ? staff.join('\n') : staff || '').split(/[\n,;]+/).map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 15);
+  const existing = db.prepare('SELECT * FROM businesses WHERE lower(owner_email)=?').get(c.value);
+  if (existing) return { existing };           // jedna zkouška na e-mail; vlastníkovi se jen znovu pošlou odkazy
+  const b = createBusiness({ name: n, place_id: String(place_id || '').trim() || null, channel: 'sms', plan: 'trial', owner_email: c.value, staff: names.length ? names : [n] });
+  db.prepare('UPDATE businesses SET trial_ends_at=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, b.id);
+  return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
+}
+function welcomeEmail(b) {
+  const base = BASE_URL();
+  const ends = b.trial_ends_at ? new Date(b.trial_ends_at).toLocaleDateString('cs-CZ') : null;
+  return { subject: `Recenzio: vaše odkazy – ${b.name}`,
+    text: `Dobrý den,\n\nvaše firma ${b.name} je v Recenziu založena${ends ? ` (zkušební doba do ${ends}, ${PLANS.trial.contacts} kontaktů zdarma)` : ''}.\n\n` +
+      `ADMINISTRACE (jen pro vás, neposílejte dál):\n${base}/a/${b.admin_key}\n\n` +
+      `ODKAZ PRO ZAMĚSTNANCE (uložte na plochu telefonu):\n${base}/s/${b.staff_key}\n\n` +
+      `PLAKÁT S QR KÓDEM pro klienty (vytiskněte):\n${base}/p/${b.public_key}\n\n` +
+      `Jak začít: 1) v administraci doplňte odkaz na Google recenzi, 2) vytiskněte plakát, 3) nechte klienty naskenovat QR a udělit souhlas.\n` +
+      `Pamatujte: zprávy smíte posílat jen klientům, kteří s tím souhlasili.\n\nTým Recenzio` };
+}
+module.exports.signup = signup;
+module.exports.welcomeEmail = welcomeEmail;
+module.exports.TRIAL_DAYS = TRIAL_DAYS;
+module.exports.trialEnded = trialEnded;
+
+// ---------- widget s hodnocením pro web firmy ----------
+// Zdroje:
+//  1) VLASTNÍ: souhrn VŠECH hodnocení sesbíraných přes Recenzio (nic se nevybírá ani nefiltruje), zobrazí se od 5 hodnocení.
+//  2) GOOGLE (volitelně): živé čtení přes Google Places API (New), vyžaduje GOOGLE_PLACES_API_KEY a Place ID.
+//     Podmínky Google (atribuce, zákaz dlouhého ukládání) je třeba ověřit; proto jen krátká paměťová cache.
+const WIDGET_MIN_OWN = 5;
+let googleFetcher = async (placeId) => {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key) return null;
+  const r = await fetch(`${process.env.GOOGLE_PLACES_BASE || 'https://places.googleapis.com'}/v1/places/${encodeURIComponent(placeId)}?languageCode=cs`, {
+    headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'rating,userRatingCount,reviews,googleMapsUri' } });
+  if (!r.ok) throw new Error('Places ' + r.status);
+  return r.json();
+};
+function setGoogleFetcher(fn) { googleFetcher = fn; googleCache.clear(); }
+const googleConfigured = () => !!process.env.GOOGLE_PLACES_API_KEY;
+const googleCache = new Map(); // placeId -> { t, data }  (60 s, jen ochrana kvóty)
+
+async function googleData(b) {
+  if (!b.place_id || /^https?:\/\//.test(b.place_id)) return null;
+  const hit = googleCache.get(b.place_id);
+  if (hit && now() - hit.t < 60_000) return hit.data;
+  let data = null;
+  try {
+    const g = await googleFetcher(b.place_id);
+    if (g && typeof g.rating === 'number') {
+      data = { rating: g.rating, count: g.userRatingCount || 0, url: g.googleMapsUri || null,
+        reviews: (g.reviews || []).slice(0, 5).map((v) => ({ rating: v.rating, text: String(v.text?.text || v.originalText?.text || '').slice(0, 400),
+          author: v.authorAttribution?.displayName || 'Uživatel Googlu', when: v.relativePublishTimeDescription || '' })) };
+    }
+  } catch { data = null; }
+  googleCache.set(b.place_id, { t: now(), data });
+  return data;
+}
+
+async function widgetData(b) {
+  if (!b.widget_enabled) return { enabled: false };
+  const rows = db.prepare('SELECT rating, COUNT(*) c FROM requests WHERE business_id=? AND rating IS NOT NULL GROUP BY rating').all(b.id);
+  const dist = [1, 2, 3, 4, 5].map((n) => rows.find((r) => r.rating === n)?.c || 0);
+  const count = dist.reduce((a, x) => a + x, 0);
+  const own = count >= WIDGET_MIN_OWN ? { count, avg: Math.round(dist.reduce((a, x, i) => a + x * (i + 1), 0) / count * 10) / 10, dist } : null;
+  return { enabled: true, name: b.name, own, google: await googleData(b), writeUrl: googleUrl(b) };
+}
+Object.assign(module.exports, { widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });

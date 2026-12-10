@@ -11,7 +11,7 @@ cd recenzio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
-npm test                        # 37 kontrol celého toku
+npm test                        # 54 kontrol celého toku
 ```
 Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
 
@@ -30,7 +30,7 @@ recenzio/
 ├─ public/           staff.html (zaměstnanec) · rate.html (klient) · admin.html (majitel)
 │                    consent.html (souhlas klienta) · poster.html (plakát s QR) · index.html (landing) · app.html (vstup do appky) · roi.html · style.css
 ├─ vendor/           qrcode.js (MIT, vložená knihovna na QR kódy)
-├─ scripts/          create-business.js · smoke-test.js
+├─ scripts/          create-business.js · set-plan.js · smoke-test.js
 └─ docs/CENIK-A-STATISTIKY.md
 ```
 
@@ -64,6 +64,19 @@ Původní nápad „5 hvězd → Google, 1–3 → jen soukromě“ **není bezp
 - Podprocesoři (SMS/WhatsApp/e-mail poskytovatel, hosting): mít v EU nebo smluvní záruky.
 - **Zdravotnictví (zubaři, fyzio):** už samotná informace „je pacientem ordinace“ může spadat do zvláštní kategorie údajů. Zprávy nesmí obsahovat zákrok ani diagnózu. Pro tento obor doporučuji právní posouzení před nasazením.
 - Komerční sdělení e-mailem/SMS řeší zákon č. 480/2004 Sb. (souhlas, jasné odhlášení). Souhlas při návštěvě je nejbezpečnější cesta.
+
+## Registrace a zkušební doba
+`/registrace`: firma zadá název, e-mail, zaměstnance (a volitelně odkaz na Google recenzi) a potvrdí, že zprávy bude posílat jen se souhlasem klientů. Vznikne **zkušební firma na 14 dní a 30 kontaktů** (SMS a e-mail) a na e-mail přijdou odkazy (administrace, zaměstnanci, plakát). Jeden e-mail = jedna zkouška (při opakování se jen znovu pošlou odkazy). Chráněno limitem 5 registrací za hodinu z jedné adresy a honeypotem. V neostrém režimu (`PROVIDER_MODE=dry-run`) se odkazy ukážou i na obrazovce, v ostrém jen e-mailem.
+Po skončení zkoušky nebo vyčerpání 30 kontaktů se nové žádosti odmítnou. Přechod na placený tarif zatím ručně: `node scripts/set-plan.js majitel@firma.cz standard`. **Fakturace a platby chybí.**
+
+## Widget s hodnocením pro web firmy
+Majitel ho zapne v administraci a vloží na web jeden řádek: `<script async src="…/widget.js" data-key="KLÍČ"></script>` (volitelně `data-layout="badge"`, `data-accent="#2563eb"`, `data-theme="dark"`). Loader vloží `iframe` (žádný konflikt stylů) a sám nastaví jeho výšku.
+Zdroje dat:
+- **Vlastní souhrn** všech hodnocení sesbíraných přes Recenzio. Ukáže se od 5 hodnocení, **bez výběru** (nejnižší hodnocení nejdou skrýt) a bez jmen.
+- **Google** (volitelné): živé čtení přes Google Places API (New), pokud je nastaven `GOOGLE_PLACES_API_KEY` a firma má **Place ID** (odkaz na recenzi nestačí). Zobrazí hodnocení, počet a až 5 recenzí s autorem a atribucí „Zdroj: Google“. Data se neukládají, jen 60 s v paměti.
+- Tlačítko „Napsat recenzi“ vede na Google a funguje vždy, když je nastaven odkaz.
+Záměrně **chybí** strukturovaný zápis hodnocení (schema.org) pro vyhledávače.
+**K ověření před ostrým provozem:** podmínky Google Maps Platform pro zobrazení recenzí z Places API (atribuce, zákaz delšího ukládání, cena volání) a formát odpovědi API proti skutečnému klíči. Kód jsem testoval jen proti simulované odpovědi.
 
 ## Souhlas klienta – jak to funguje
 Žádost o hodnocení bere Úřad na ochranu osobních údajů jako **obchodní sdělení** (zákon č. 480/2004 Sb.) a hodnotící dotazníky zařadil do kontrolního plánu na rok 2026 ([epravo.cz](https://www.epravo.cz/top/clanky/hodnotici-dotazniky-jako-obchodni-sdeleni-v-kontrolnim-planu-uoou-pro-rok-2026-121138.html)). Systém proto u každé žádosti ukládá doklad o souhlasu.

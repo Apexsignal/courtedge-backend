@@ -92,6 +92,8 @@ function addColumn(table, col, def) {
 }
 addColumn('businesses', 'public_key', 'TEXT');                          // veřejný klíč pro QR plakát (není tajný)
 addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
+addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec zkušební doby (jen plan='trial')
+addColumn('businesses', 'widget_enabled', 'INTEGER NOT NULL DEFAULT 0'); // widget s hodnocením na webu firmy (výchozí vypnuto)
 addColumn('requests', 'consent_method', 'TEXT');                        // client_self | staff_verbal
 addColumn('requests', 'consent_text_id', 'INTEGER');
 addColumn('requests', 'consent_at', 'INTEGER');
