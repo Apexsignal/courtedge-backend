@@ -41,12 +41,13 @@ nav ul a{color:var(--text)}nav ul a:hover{color:var(--blue)}
 .nav-cta .btn{padding:.6rem 1.1rem;font-size:.92rem}
 
 /* hero */
-.hero{padding:80px 0 96px;background:linear-gradient(180deg,var(--bg),#fff)}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.hero{padding:64px 0 80px;background:linear-gradient(180deg,var(--bg),#fff)}
+.hero .wrap{display:block}
+.hcopy{text-align:center;max-width:780px;margin:0 auto}.hcopy .lead{margin:1.2rem auto 1.8rem}.hcopy .cta-row{justify-content:center}
 .hero h1 em{font-style:normal;color:var(--blue)}
 .hero .lead{margin:1.4rem 0 2rem}
 .cta-row{display:flex;gap:.8rem;flex-wrap:wrap}
-.trust{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:2rem;font-size:.92rem;color:var(--muted)}
+.trust{display:flex;gap:1.6rem;flex-wrap:wrap;justify-content:center;margin-top:2rem;font-size:.92rem;color:var(--muted)}
 .trust span:before{content:"✓";color:var(--ok);font-weight:700;margin-right:.45rem}
 
 /* mockup */
@@ -98,17 +99,12 @@ nav ul a{color:var(--text)}nav ul a:hover{color:var(--blue)}
 .chip{padding:.35rem .8rem;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:.85rem;font-weight:600;color:var(--navy)}
 
 
-.collage{position:relative;height:560px}
-.ph{margin:0;position:absolute;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px -28px rgba(11,31,58,.5);background:var(--sky)}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph.big{left:0;top:0;width:62%;height:78%}
-.ph.sm1{right:0;top:6%;width:34%;height:34%}
-.ph.sm2{right:6%;top:46%;width:34%;height:34%}
-.rcard{position:absolute;background:#fff;border:1px solid var(--line);border-radius:16px;padding:.9rem 1.1rem;box-shadow:0 20px 44px -20px rgba(11,31,58,.4);font-size:.85rem;max-width:250px}
-.rcard .st{color:#f5b301;letter-spacing:.1em;font-size:1rem}.rcard p{margin:.3rem 0;color:var(--ink);line-height:1.4}.rcard small{color:var(--muted);font-size:.72rem}
-.rcard.c1{left:6%;bottom:6%}
-.rcard.c2{right:0;bottom:8%;display:flex;gap:.7rem;align-items:center}.rcard.c2 b{font-size:.95rem;color:var(--ink);display:block}
-.gdot{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;color:#4285f4}
+.reviews{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:3rem}
+.rv{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 22px 44px -28px rgba(11,31,58,.45);display:flex;flex-direction:column}
+.rv .pic{aspect-ratio:4/3;overflow:hidden;background:var(--sky)}.rv .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.rv .tx{padding:1rem 1.1rem 1.1rem}.rv .top{display:flex;justify-content:space-between;align-items:center}
+.rv .st{color:#f5b301;letter-spacing:.12em;font-size:1.05rem}.rv p{margin:.45rem 0;color:var(--ink);font-weight:550;line-height:1.4;font-size:.98rem}.rv small{color:var(--muted);font-size:.78rem}
+.gdot{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#4285f4}
 .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:2.6rem}
 .ind{border-radius:22px;overflow:hidden;position:relative;aspect-ratio:4/5;background:var(--navy)}
 .ind img{width:100%;height:100%;object-fit:cover;display:block}
@@ -117,7 +113,8 @@ nav ul a{color:var(--text)}nav ul a:hover{color:var(--blue)}
 .ind .t b{display:block;font-size:1.15rem}.ind .t span{font-size:.88rem;color:#cbd5e1}
 .ind .st{color:#f5b301;letter-spacing:.1em;margin-bottom:.3rem}
 .ilnote{font-size:.78rem;color:var(--muted);margin-top:1rem}
-@media(max-width:920px){.collage{height:480px}.cards3{grid-template-columns:1fr}.ind{aspect-ratio:16/10}}
+@media(max-width:1000px){.reviews{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.hero{padding:32px 0 48px}.hcopy .btn.ghost{display:none}.hcopy .lead{font-size:1rem;margin:.9rem auto 1.2rem}.reviews{margin-top:1.8rem}.reviews{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:.6rem;margin-right:-24px;padding-right:24px}.rv{flex:0 0 78%;scroll-snap-align:start;min-width:0}}
 
 /* ceník */
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:3rem;align-items:stretch}
@@ -163,7 +160,7 @@ footer a:hover{color:var(--blue)}
   section{padding:64px 0}.final{padding:40px 26px}
   .f1{left:0}.f2{right:0}
 }
-@media(max-width:700px){.f1{display:none}.f2{right:0}.rcard.c2{display:none}.rcard.c1{left:4%;right:4%;max-width:none;bottom:2%}.ph.big{height:70%}.collage{height:460px}.ph.sm2{top:44%}}
+@media(max-width:700px){.f1{display:none}.f2{right:0}}
 @media(max-width:520px){.nav-cta .ghost{display:none}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
@@ -176,37 +173,23 @@ footer a:hover{color:var(--blue)}
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div>
+  <div class="hcopy">
     <span class="eyebrow">Google recenze pro místní firmy</span>
     <h1>Víc recenzí na Googlu. <em>Bez práce navíc.</em></h1>
-    <p class="lead">Zaměstnanec zadá kontakt klienta za 10 sekund. Plausio mu pošle SMS, WhatsApp nebo e-mail a klient napíše recenzi jedním klikem. Vy jen sledujete, jak roste vaše hodnocení.</p>
+    <p class="lead">Zaměstnanec zadá kontakt za 10 sekund. Plausio pošle SMS, WhatsApp nebo e-mail a klient napíše recenzi jedním klikem.</p>
     <div class="cta-row">
       <a class="btn primary" href="/registrace">Vyzkoušet 14 dní zdarma →</a>
       <a class="btn ghost" href="#demo">Domluvit ukázku</a>
     </div>
-    <div class="trust"><span>Bez platební karty</span><span>Bez instalace</span><span>V souladu s GDPR</span><span>Pravidla Googlu dodržena</span></div>
   </div>
-  <div class="collage">
-    <figure class="ph big"><img src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" loading="eager"></figure>
-    <figure class="ph sm1"><img src="/img/p3881161.jpg" alt="Usmívající se pacientka v zubní ordinaci" loading="eager"></figure>
-    <figure class="ph sm2"><img src="/img/p6870303.jpg" alt="Usměvavý automechanik" loading="lazy"></figure>
-    <div class="rcard c1"><div class="st">★★★★★</div><p>„Skvělá obsluha, všechno vysvětlili a cítila jsem se tu fajn.“</p><small>Ukázková recenze</small></div>
-    <div class="rcard c2"><span class="gdot">G</span><div><b>+12 nových recenzí</b><small>tento měsíc · ukázka</small></div></div>
-    <div class="caption">Ilustrační fotografie a ukázkové texty</div>
+  <div class="reviews">
+    <article class="rv"><div class="pic"><img src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" style="object-position:30% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Přesně, jak jsem chtěla. Odcházím s úsměvem.“</p><small>Kadeřnictví · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p5622001.jpg" alt="Usmívající se pacientka u zubařky" style="object-position:72% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Žádný stres, všechno mi vysvětlili.“</p><small>Zubní ordinace · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p6870303.jpg" alt="Usměvavý automechanik" style="object-position:68% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Hotovo v termínu a za slíbenou cenu.“</p><small>Autoservis · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p3881161.jpg" alt="Usmívající se klientka v ordinaci" style="object-position:55% 35%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Příjemný personál a objednání bez čekání.“</p><small>Ordinace · ukázka</small></div></article>
   </div>
+  <div class="trust"><span>Bez platební karty</span><span>Bez instalace</span><span>V souladu s GDPR</span><span>Pravidla Googlu dodržena</span></div>
 </div></header>
-
-<section style="padding-top:0"><div class="wrap">
-  <span class="eyebrow">Pro každý obor</span>
-  <h2>Spokojení klienti. Vaše recenze.</h2>
-  <p class="lead">Kadeřnictví, ordinace, autoservis, kosmetika. Všude, kde se klient vrací a doporučuje dál.</p>
-  <div class="cards3">
-    <div class="ind"><img src="/img/p7755223.jpg" alt="Kadeřnictví" loading="lazy"><div class="t"><div class="st">★★★★★</div><b>Kadeřnictví a salony</b><span>„Přesně jak jsem chtěla.“ · ukázka</span></div></div>
-    <div class="ind"><img src="/img/p5622001.jpg" alt="Zubní ordinace" loading="lazy"><div class="t"><div class="st">★★★★★</div><b>Ordinace a kliniky</b><span>„Žádný stres, vše vysvětleno.“ · ukázka</span></div></div>
-    <div class="ind"><img src="/img/p7144232.jpg" alt="Autoservis" loading="lazy"><div class="t"><div class="st">★★★★★</div><b>Autoservisy a prodejci</b><span>„Hotovo v termínu.“ · ukázka</span></div></div>
-  </div>
-  <p class="ilnote">Fotografie jsou ilustrační (Pexels), texty jsou ukázkové, nejde o skutečné recenze zákazníků.</p>
-</div></section>
 
 <section id="jak"><div class="wrap">
   <span class="eyebrow">Jak to funguje</span>
