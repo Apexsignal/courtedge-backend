@@ -1,4 +1,4 @@
-/* Recenzio widget – vložení: <script async src="https://…/widget.js" data-key="KLÍČ"></script>
+/* Plausio widget – vložení: <script async src="https://…/widget.js" data-key="KLÍČ"></script>
    Volitelně: data-layout="badge|list" (výchozí list), data-accent="#2563eb", data-theme="light|dark". */
 (function () {
   var s = document.currentScript || document.querySelector('script[data-key][src*="widget.js"]');
@@ -16,7 +16,7 @@
   f.setAttribute('scrolling', 'no');
   s.parentNode.insertBefore(f, s.nextSibling);
   window.addEventListener('message', function (e) {
-    if (e.source !== f.contentWindow || !e.data || e.data.type !== 'recenzio-height') return;
+    if (e.source !== f.contentWindow || !e.data || e.data.type !== 'plausio-height') return;
     f.style.height = Math.max(0, Math.min(2000, Number(e.data.h) || 0)) + 'px';
   });
 })();

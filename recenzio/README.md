@@ -1,4 +1,4 @@
-# Recenzio – samostatný systém na sběr Google recenzí
+# Plausio – samostatný systém na sběr Google recenzí
 
 Zaměstnanec otevře jednu stránku v telefonu, napíše **kontakt klienta**, vybere **u koho byl** a (volitelně) **jak byl spokojený**. Systém po nastavené době pošle klientovi **SMS, WhatsApp nebo e-mail** (kanál volí majitel) s odkazem na hodnocení. Odtud vede jedno kliknutí na **Google recenzi firmy**. Majitel vidí výsledky po zaměstnancích a po nespokojených klientech se může ozvat.
 
@@ -7,7 +7,7 @@ Samostatný projekt: Node.js ≥ 22.13, **žádné externí závislosti** (vesta
 ## Rychlý start
 
 ```bash
-cd recenzio
+cd plausio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
@@ -18,7 +18,7 @@ Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telef
 ## Struktura
 
 ```
-recenzio/
+plausio/
 ├─ src/
 │  ├─ server.js      HTTP server, routy, scheduler (tick každých 15 s)
 │  ├─ core.js        logika: vytvoření žádosti, výběr kanálu, odeslání, připomínka,
@@ -72,7 +72,7 @@ Po skončení zkoušky nebo vyčerpání 30 kontaktů se nové žádosti odmítn
 ## Widget s hodnocením pro web firmy
 Majitel ho zapne v administraci a vloží na web jeden řádek: `<script async src="…/widget.js" data-key="KLÍČ"></script>` (volitelně `data-layout="badge"`, `data-accent="#2563eb"`, `data-theme="dark"`). Loader vloží `iframe` (žádný konflikt stylů) a sám nastaví jeho výšku.
 Zdroje dat:
-- **Vlastní souhrn** všech hodnocení sesbíraných přes Recenzio. Ukáže se od 5 hodnocení, **bez výběru** (nejnižší hodnocení nejdou skrýt) a bez jmen.
+- **Vlastní souhrn** všech hodnocení sesbíraných přes Plausio. Ukáže se od 5 hodnocení, **bez výběru** (nejnižší hodnocení nejdou skrýt) a bez jmen.
 - **Google** (volitelné): živé čtení přes Google Places API (New), pokud je nastaven `GOOGLE_PLACES_API_KEY` a firma má **Place ID** (odkaz na recenzi nestačí). Zobrazí hodnocení, počet a až 5 recenzí s autorem a atribucí „Zdroj: Google“. Data se neukládají, jen 60 s v paměti.
 - Tlačítko „Napsat recenzi“ vede na Google a funguje vždy, když je nastaven odkaz.
 Záměrně **chybí** strukturovaný zápis hodnocení (schema.org) pro vyhledávače.

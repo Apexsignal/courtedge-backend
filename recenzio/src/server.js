@@ -92,7 +92,7 @@ async function handler(req, res) {
         .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, String(b.note || '').slice(0, 500), now());
       return json(res, 201, { ok: true });
     }
-    if ((a = p.match(/^\/img\/(p\d+\.jpg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
+    if ((a = p.match(/^\/img\/(p\d+\.jpg|[\w-]+\.svg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), a[1].endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
     if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(PUB, 'style.css')), 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
 
     // ---------- zaměstnanec ----------
@@ -239,7 +239,7 @@ async function handler(req, res) {
         const rows = db.prepare(`SELECT r.created_at, s.name staff, r.channel, r.status, r.rating, r.google_clicked_at, r.mood, r.consent_method, r.consent_at, r.google_target, t.version cv FROM requests r LEFT JOIN staff s ON s.id=r.staff_id LEFT JOIN consent_texts t ON t.id=r.consent_text_id WHERE r.business_id=? ORDER BY r.created_at`).all(b.id);
         const iso = (t) => t ? new Date(t).toISOString() : '';
         const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance,zpusob_souhlasu,souhlas_cas,verze_textu_souhlasu,klik_cil', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? '', r.consent_method || '', iso(r.consent_at), r.cv ?? '', r.google_target || ''].join(','))].join('\n');
-        return send(res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="recenzio-export.csv"' });
+        return send(res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="plausio-export.csv"' });
       }
     }
     return send(res, 404, 'Nenalezeno', 'text/plain');
@@ -260,7 +260,7 @@ function start(port = Number(process.env.PORT) || 3000) {
     } catch (e) { console.error('tick', e); }
   };
   const timer = setInterval(tick, tickMs); timer.unref();
-  return new Promise((resolve) => server.listen(port, () => { console.log(`Recenzio běží na http://localhost:${server.address().port}`); resolve({ server, tick, close: () => { clearInterval(timer); server.close(); } }); }));
+  return new Promise((resolve) => server.listen(port, () => { console.log(`Plausio běží na http://localhost:${server.address().port}`); resolve({ server, tick, close: () => { clearInterval(timer); server.close(); } }); }));
 }
 
 if (require.main === module) start();

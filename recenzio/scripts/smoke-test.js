@@ -162,7 +162,7 @@ const { start } = require('../src/server');
   db.prepare("UPDATE businesses SET place_id='https://g.page/r/abc/review' WHERE id=?").run(wb.id);
   core.setGoogleFetcher(async () => { calls += 100; return { rating: 5 }; }); wd = await wget(); assert.equal(wd.google, null); assert.equal(calls, 1); step('odkaz místo Place ID: Google se nevolá');
   const wr = await fetch(U(`/api/widget/${wb.public_key}`)); assert.equal(wr.headers.get('access-control-allow-origin'), '*');
-  const wjs = await fetch(U('/widget.js')); assert.ok((await wjs.text()).includes('recenzio-height')); assert.ok(wjs.headers.get('content-type').includes('javascript'));
+  const wjs = await fetch(U('/widget.js')); assert.ok((await wjs.text()).includes('plausio-height')); assert.ok(wjs.headers.get('content-type').includes('javascript'));
   assert.equal((await fetch(U(`/w/${wb.public_key}`))).status, 200); assert.equal((await fetch(U('/registrace'))).status, 200); step('widget.js, stránka widgetu a registrace se načtou; API má CORS');
   const wdash = await (await fetch(U(`/api/admin/${wb.admin_key}/dashboard`))).json(); assert.ok(wdash.widget.embed.includes(`data-key="${wb.public_key}"`) && wdash.widget.embed.includes('/widget.js')); step('administrace nabídne kód k vložení');
 

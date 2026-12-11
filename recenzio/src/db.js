@@ -3,7 +3,7 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 const fs = require('fs');
 
-const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'recenzio.db');
+const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'plausio.db');
 if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');

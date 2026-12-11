@@ -231,7 +231,8 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   if (existing) return { existing };           // jedna zkouška na e-mail; vlastníkovi se jen znovu pošlou odkazy
   const gt = parseGoogleTarget(place_id); if (gt.error) return { error: gt.error };
   const people = []; // řádek „Jméno | odkaz na Google“ (odkaz nepovinný)
-  for (const line of String(Array.isArray(staff) ? staff.join('\n') : staff || '').split(/\n+/)) {
+  const rows = String(Array.isArray(staff) ? staff.join('\n') : staff || '').split(/\n+/).flatMap((l) => (l.includes('|') ? [l] : l.split(',')));
+  for (const line of rows) {
     const [nm, link] = line.split('|').map((x) => (x || '').trim());
     if (!nm) continue;
     const pt = parseGoogleTarget(link); if (pt.error) return { error: `U zaměstnance „${nm.slice(0, 40)}“: ${pt.error}` };
@@ -245,13 +246,13 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
 function welcomeEmail(b) {
   const base = BASE_URL();
   const ends = b.trial_ends_at ? new Date(b.trial_ends_at).toLocaleDateString('cs-CZ') : null;
-  return { subject: `Recenzio: vaše odkazy – ${b.name}`,
+  return { subject: `Plausio: vaše odkazy – ${b.name}`,
     text: `Dobrý den,\n\nvaše firma ${b.name} je v Recenziu založena${ends ? ` (zkušební doba do ${ends}, ${PLANS.trial.contacts} kontaktů zdarma)` : ''}.\n\n` +
       `ADMINISTRACE (jen pro vás, neposílejte dál):\n${base}/a/${b.admin_key}\n\n` +
       `ODKAZ PRO ZAMĚSTNANCE (uložte na plochu telefonu):\n${base}/s/${b.staff_key}\n\n` +
       `PLAKÁT S QR KÓDEM pro klienty (vytiskněte):\n${base}/p/${b.public_key}\n\n` +
       `Jak začít: 1) v administraci doplňte odkaz na Google recenzi, 2) vytiskněte plakát, 3) nechte klienty naskenovat QR a udělit souhlas.\n` +
-      `Pamatujte: zprávy smíte posílat jen klientům, kteří s tím souhlasili.\n\nTým Recenzio` };
+      `Pamatujte: zprávy smíte posílat jen klientům, kteří s tím souhlasili.\n\nTým Plausio` };
 }
 module.exports.signup = signup;
 module.exports.welcomeEmail = welcomeEmail;
@@ -260,7 +261,7 @@ module.exports.trialEnded = trialEnded;
 
 // ---------- widget s hodnocením pro web firmy ----------
 // Zdroje:
-//  1) VLASTNÍ: souhrn VŠECH hodnocení sesbíraných přes Recenzio (nic se nevybírá ani nefiltruje), zobrazí se od 5 hodnocení.
+//  1) VLASTNÍ: souhrn VŠECH hodnocení sesbíraných přes Plausio (nic se nevybírá ani nefiltruje), zobrazí se od 5 hodnocení.
 //  2) GOOGLE (volitelně): živé čtení přes Google Places API (New), vyžaduje GOOGLE_PLACES_API_KEY a Place ID.
 //     Podmínky Google (atribuce, zákaz dlouhého ukládání) je třeba ověřit; proto jen krátká paměťová cache.
 const WIDGET_MIN_OWN = 5;

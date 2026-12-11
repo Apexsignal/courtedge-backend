@@ -6,7 +6,7 @@ function consentText(b) {
   const msgs = b.reminder_days > 0 ? 'nejvýše jednu zprávu a jednu připomínku' : 'jednu zprávu';
   return `Souhlasím, že mi ${b.name} pošle na uvedený kontakt (SMS, WhatsApp nebo e-mail) ${msgs} s prosbou o hodnocení svých služeb. Jde o obchodní sdělení. ` +
     `Kontakt použije jen k tomuto účelu a nejpozději za ${b.retention_days} dní ho smaže. Souhlas mohu kdykoli odvolat odkazem v každé zprávě. ` +
-    `Správcem osobních údajů je ${b.name}; zprávu technicky odesílá služba Recenzio jako zpracovatel.`;
+    `Správcem osobních údajů je ${b.name}; zprávu technicky odesílá služba Plausio jako zpracovatel.`;
 }
 
 // Texty jsou záměrně neutrální: každý zákazník dostane stejnou zprávu bez ohledu na dojem zaměstnance.

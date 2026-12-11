@@ -1,5 +1,5 @@
 {
-  "name": "recenzio",
+  "name": "plausio",
   "version": "0.1.0",
   "description": "Samostatný systém na sběr Google recenzí pro malé firmy (SMS / WhatsApp / e-mail)",
   "private": true,

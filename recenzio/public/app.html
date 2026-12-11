@@ -1,5 +1,5 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vstup do aplikace – Recenzio</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1f3a">
+<title>Vstup do aplikace – Plausio</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0b1f3a">
 <style>
 *{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font:17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;padding:20px}
 .box{background:#fff;border-radius:22px;padding:36px 30px;width:100%;max-width:440px}
@@ -8,18 +8,18 @@ h1{font-size:1.5rem;color:#0f172a;letter-spacing:-.02em;margin-bottom:.4rem}p{co
 input{width:100%;font:inherit;padding:.9rem 1rem;border:1px solid #cbd5e1;border-radius:12px}input:focus{outline:2px solid #2563eb;border-color:transparent}
 button{width:100%;margin-top:.8rem;font:inherit;font-weight:600;background:#2563eb;color:#fff;border:0;border-radius:12px;padding:.9rem;cursor:pointer}button:hover{background:#1d4ed8}
 .err{color:#b42318;font-size:.9rem;margin-top:.7rem;min-height:1.2rem}.back{display:block;text-align:center;margin-top:1.2rem;font-size:.9rem;color:#64748b;text-decoration:none}
-</style></head><body><div class="box">
-<div class="logo"><i>★</i>Recenzio</div>
+</style><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body><div class="box">
+<div class="logo"><img src="/img/plausio.svg" alt="Plausio" height="34" style="display:block"></div>
 <h1>Vstup do aplikace</h1>
 <p>Vložte přístupový odkaz nebo kód, který jste dostali od nás. Zaměstnanci i majitel mají každý svůj.</p>
 <form id="f"><input id="k" placeholder="https://… nebo přístupový kód" autocomplete="off" autofocus><button>Pokračovat</button><div class="err" id="e"></div></form>
 <a class="back" href="/">← Zpět na úvodní stránku</a></div>
 <script>
-const stored=localStorage.getItem('recenzio_path');if(stored&&location.search!=='?new')location.replace(stored);
+const stored=localStorage.getItem('plausio_path');if(stored&&location.search!=='?new')location.replace(stored);
 document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();
   let v=document.getElementById('k').value.trim();const m=v.match(/\/(?:s|a)\/([\w-]+)/);if(m)v=m[1];
   if(!/^[\w-]{20,}$/.test(v)){document.getElementById('e').textContent='Kód vypadá neúplně.';return}
   const r=await fetch('/api/resolve/'+v);const d=await r.json();
   if(!r.ok){document.getElementById('e').textContent=d.error;return}
-  localStorage.setItem('recenzio_path',d.path);location.href=d.path};
+  localStorage.setItem('plausio_path',d.path);location.href=d.path};
 </script></body></html>
