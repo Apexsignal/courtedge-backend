@@ -1,0 +1,28 @@
+# Fly.io: fly launch --no-deploy --copy-config; fly volumes create plausio_data --size 1 --region fra; fly secrets set ...; fly deploy
+app = "plausio"          # změňte na unikátní název
+primary_region = "fra"   # Frankfurt (EU)
+
+[build]
+
+[env]
+  PORT = "8080"
+  DB_FILE = "/data/plausio.db"
+  TRUST_PROXY = "1"
+  PROVIDER_MODE = "dry-run"          # na live přepněte až po nastavení Twilio/Resend a secretů
+  BASE_URL = "https://plausio.example"   # veřejná adresa (https)
+
+[mounts]
+  source = "plausio_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"      # scheduler odesílá zprávy na pozadí, stroj musí běžet
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "3s"
+    path = "/healthz"

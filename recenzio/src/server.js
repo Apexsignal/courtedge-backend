@@ -27,14 +27,18 @@ async function readBody(req) {
 // jednoduchý limit požadavků na IP (okno 1 min)
 const hits = new Map();
 function limited(req, max, bucket = 'x', windowMs = 60000) {
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+  const ip = ipOf(req);
   const win = Math.floor(now() / windowMs);
   const k = bucket + '|' + ip + '|' + win;
   const n = (hits.get(k) || 0) + 1; hits.set(k, n);
   if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith('|' + win)) hits.delete(key);
   return n > max;
 }
-const ipOf = (req) => req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
+// Za reverzní proxy (TRUST_PROXY=1) bereme POSLEDNÍ adresu z X-Forwarded-For, tu přidala důvěryhodná proxy. První hodnotu si klient může podvrhnout.
+function ipOf(req) {
+  if (process.env.TRUST_PROXY === '1') { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); if (xs.length) return xs[xs.length - 1]; }
+  return req.socket.remoteAddress || '';
+}
 const staffOf = (b) => db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
 const bizBy = (col, key) => db.prepare(`SELECT * FROM businesses WHERE ${col}=?`).get(key);
 
@@ -43,6 +47,7 @@ const sinceOf = (u) => Math.min(365, Math.max(1, Number(u.searchParams.get('days
 async function handler(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
+  if (p === '/healthz') { try { db.prepare('SELECT 1').get(); return send(res, 200, 'ok', 'text/plain'); } catch { return send(res, 503, 'db', 'text/plain'); } }
   const m = req.method;
   let a;
   try {
@@ -263,5 +268,18 @@ function start(port = Number(process.env.PORT) || 3000) {
   return new Promise((resolve) => server.listen(port, () => { console.log(`Plausio běží na http://localhost:${server.address().port}`); resolve({ server, tick, close: () => { clearInterval(timer); server.close(); } }); }));
 }
 
-if (require.main === module) start();
+function assertProductionConfig() {
+  if ((process.env.PROVIDER_MODE || 'dry-run') !== 'live') return;
+  const bad = [];
+  if (!process.env.HASH_SALT || process.env.HASH_SALT === 'zmente-me' || process.env.HASH_SALT.length < 16) bad.push('HASH_SALT (min. 16 náhodných znaků)');
+  if (!/^https:\/\//.test(process.env.BASE_URL || '')) bad.push('BASE_URL (musí začínat https://)');
+  if (bad.length) { console.error('Neplatná konfigurace pro PROVIDER_MODE=live: ' + bad.join(', ')); process.exit(1); }
+}
+if (require.main === module) {
+  assertProductionConfig();
+  start().then((app) => {
+    const stop = () => { app.close(); setTimeout(() => process.exit(0), 200).unref(); };
+    process.on('SIGTERM', stop); process.on('SIGINT', stop);
+  });
+}
 module.exports = { start };
