@@ -1,16 +1,17 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zadat klienta</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body>
+<div class="appbar"><div class="in"><img src="/img/plausio.svg" alt="Plausio"><span class="who" id="biz">…</span></div></div>
 <div class="wrap">
-<h1 id="biz">…</h1>
+<h1>Zadat klienta</h1>
 
 <div class="card" id="qrCard">
-  <h2>Nejlepší způsob: klient zadá kontakt sám</h2>
+  <h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-qr"/></svg></span><span>Nejlepší způsob: klient zadá kontakt sám</span></h2>
   <p class="muted">Klient naskenuje QR kód, zadá svůj kontakt a sám zaškrtne souhlas. Firma tak má nejsilnější doklad o souhlasu.</p>
   <p></p><button class="full" id="showQr">Ukázat QR kód klientovi</button>
 </div>
 
 <form id="f" class="card" autocomplete="off">
-  <h2 id="manualH">Nebo zadat za klienta</h2>
+  <h2 id="manualH"><span class="tile c-green"><svg class="ic"><use href="/img/icons.svg#i-send"/></svg></span><span>Nebo zadat za klienta</span></h2>
   <details class="say" id="say"><summary><b>Co říct klientovi</b> (rozklikněte)</summary>
     <p class="muted" style="margin-top:.5rem">„Můžeme vám po návštěvě <b>jednou</b> poslat SMS s prosbou o hodnocení? Číslo použijeme jen k tomu a brzy ho smažeme. Odhlásit se můžete v každé zprávě.“</p>
     <p class="muted" id="ctext" style="margin-top:.5rem"></p></details>

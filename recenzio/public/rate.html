@@ -1,5 +1,5 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vaše hodnocení</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body>
+<title>Vaše hodnocení</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body class="client">
 <div class="wrap" style="text-align:center">
 <div class="card"><h1 id="h">…</h1><p class="muted" id="sub"></p>
 <div class="stars" id="stars"></div>
@@ -11,7 +11,8 @@
 </div></div>
 <p class="muted" id="why"></p>
 <p class="muted" style="font-size:.8rem">Souhrn všech hodnocení (bez jmen) může firma zobrazit na svém webu.</p>
-<p class="muted"><a href="" id="opt" style="color:inherit">Odhlásit se ze zpráv</a></p>
+<p class="muted" style="text-align:center"><a href="" id="opt" style="color:inherit">Odhlásit se ze zpráv</a></p>
+<div class="brandfoot"><img src="/img/plausio-light.svg" alt="Plausio"></div>
 </div>
 <script>
 const tok=location.pathname.split('/')[2],$=s=>document.querySelector(s);

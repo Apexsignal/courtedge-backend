@@ -1,27 +1,70 @@
-:root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--muted:#667085;--line:#e4e7ec;--brand:#1a73e8;--ok:#12805c;--warn:#b54708;--bad:#b42318}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:16px}.wide{max-width:1100px}
-h1{font-size:1.4rem;margin:.2rem 0 .8rem}h2{font-size:1.1rem;margin:0 0 .6rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-label{display:block;font-weight:600;margin:.8rem 0 .25rem;font-size:.92rem}
-input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{width:100%;padding:.8rem;font-size:1rem;border:1px solid #cdd2da;border-radius:10px;background:#fff}
+/* Plausio – sdílený vzhled aplikace (shodný s webem: navy / modrá / zlatá, Inter, zaoblené karty) */
+:root{--bg:#f3f6fb;--card:#fff;--ink:#0f172a;--navy:#0b1f3a;--text:#334155;--muted:#64748b;--line:#e2e8f0;--brand:#2563eb;--brand-d:#1d4ed8;--sky:#e8f0fe;--gold:#f5b301;--ok:#0f9d6b;--warn:#b7791f;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+/* horní lišta */
+.appbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbar .in{max-width:1100px;margin:0 auto;padding:0 16px;height:58px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.appbar img{height:28px;display:block}.appbar .who{font-weight:650;color:var(--ink);font-size:.95rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 40px}.wide{max-width:1100px}
+h1{font-size:1.5rem;margin:.2rem 0 1rem;color:var(--ink);letter-spacing:-.015em;font-weight:750}
+h2{font-size:1.1rem;margin:0 0 .7rem;color:var(--ink);letter-spacing:-.01em;font-weight:700;display:flex;align-items:center;gap:.7rem}
+h2 .tile{width:36px;height:36px;border-radius:11px}h2 .tile .ic{width:19px;height:19px}
+.card{background:var(--card);border:0;border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 14px 34px -26px rgba(11,31,58,.45),0 0 0 1px rgba(226,232,240,.8)}
+/* ikony a dlaždice */
+.ic{width:22px;height:22px;display:block;flex:none}
+.tile{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}
+.c-blue{background:#e4edff;color:#2563eb}.c-green{background:#dff5ea;color:#0f9d6b}.c-amber{background:#fff0c9;color:#b7791f}
+.c-violet{background:#ece6ff;color:#6d4aff}.c-rose{background:#ffe3ea;color:#e11d48}.c-teal{background:#d9f3f8;color:#0891b2}
+/* formuláře */
+label{display:block;font-weight:600;margin:1rem 0 .3rem;font-size:.92rem;color:var(--ink)}
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{width:100%;padding:.8rem .95rem;font:inherit;font-size:1rem;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+input[readonly]{background:#f8fafc;color:var(--text)}
 textarea{min-height:100px}
-button,.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:.85rem 1.2rem;font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none}
-button.sec,.btn.sec{background:#eef2f7;color:var(--ink)}button.full,.btn.full{width:100%;text-align:center}button:disabled{opacity:.5}
-.muted{color:var(--muted);font-size:.9rem}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
-.faces{display:flex;gap:8px}.faces button{flex:1;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:1.6rem;padding:.5rem}
-.faces button.on{border-color:var(--brand);background:#eaf2fe}
-.stars{display:flex;justify-content:center;gap:6px;margin:1rem 0}.stars button{background:none;color:#cbd2dc;font-size:2.6rem;padding:0 .1rem;line-height:1}
-.stars button.on{color:#f5b301}
-.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:1rem}.check input{margin-top:.3rem;width:20px;height:20px}
-table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{font-size:1.6rem;display:block}
-.bar{height:10px;background:#eef2f7;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
-.pill{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-size:.78rem;background:#eef2f7}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14213d;color:#fff;padding:.8rem 1.2rem;border-radius:12px;max-width:90%;z-index:9}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--brand);color:#fff;border:1px solid transparent;border-radius:12px;padding:.8rem 1.25rem;font:inherit;font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none;transition:.15s}
+button:hover,.btn:hover{background:var(--brand-d)}
+button.sec,.btn.sec{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:0 1px 0 rgba(15,23,42,.04)}
+button.sec:hover,.btn.sec:hover{background:#f8fafc;border-color:#94a3b8}
+button.full,.btn.full{width:100%}button:disabled{opacity:.5;cursor:default}
+.muted{color:var(--muted);font-size:.92rem}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+small.muted{display:block;margin-top:.3rem}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.check{display:flex;gap:.7rem;align-items:flex-start;font-weight:400;margin-top:.9rem;padding:.8rem .9rem;background:#f8fafc;border-radius:12px;font-size:.93rem;color:var(--text)}.check input{margin-top:.2rem;width:20px;height:20px;flex:none}
+/* dojem zaměstnance, hodnocení */
+.faces{display:flex;gap:8px}.faces button{flex:1;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:1.6rem;padding:.5rem;border-radius:14px}
+.faces button:hover{border-color:#94a3b8;background:#fff}.faces button.on{border-color:var(--brand);background:var(--sky)}
+.stars{display:flex;justify-content:center;gap:6px;margin:1.1rem 0}.stars button{background:none;border:0;color:#d5dbe5;font-size:2.7rem;padding:0 .1rem;line-height:1}
+.stars button:hover{background:none}.stars button.on{color:var(--gold)}
+/* tabulky */
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}
+tbody tr:hover td,table tr:hover td{background:#fafcff}
+/* přehled */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 14px 34px -26px rgba(11,31,58,.45),0 0 0 1px rgba(226,232,240,.8)}
+.kpi .tile{width:40px;height:40px;margin-bottom:.7rem}.kpi .tile .ic{width:20px;height:20px}.kpi b{font-size:1.8rem;line-height:1.1;color:var(--ink);display:block;letter-spacing:-.02em;margin:.1rem 0}
+.kpi .muted{font-size:.8rem;display:block}.kpi>.muted:first-of-type{font-size:.84rem;font-weight:600;color:var(--text)}
+.bar{height:10px;background:#eef2f7;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#2563eb);border-radius:6px}
+.pill{display:inline-block;padding:.12rem .6rem;border-radius:99px;font-size:.76rem;font-weight:600;background:#eef2f7;color:#475569}
+.pill.sent,.pill.ok{background:#dff5ea;color:#0b7a53}.pill.failed{background:#ffe3e0;color:#b42318}.pill.scheduled{background:#fff0c9;color:#8a5a00}.pill.erased,.pill.cancelled{background:#eef2f7;color:#64748b}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:.8rem 1.3rem;border-radius:14px;max-width:90%;z-index:99;box-shadow:0 18px 40px -16px rgba(11,31,58,.6)}
 .toast.err{background:var(--bad)}
-.steps3{list-style:none;padding:0;margin:.4rem 0 0;display:grid;gap:.5rem}
-.steps3 li{padding:.7rem .9rem;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
-.steps3 li.done{border-color:#0f9d6b;background:#f1fbf6;opacity:.8}
-.steps3 li.done b{color:#0f9d6b}
+/* začínáme */
+.steps3{list-style:none;padding:0;margin:.4rem 0 0;display:grid;gap:.6rem;counter-reset:s}
+.steps3 li{counter-increment:s;padding:.8rem 1rem .8rem 3.2rem;border:1px solid var(--line);border-radius:14px;background:#fff;position:relative}
+.steps3 li:before{content:counter(s);position:absolute;left:.9rem;top:.8rem;width:28px;height:28px;border-radius:50%;background:var(--sky);color:var(--brand);font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.steps3 li.done{border-color:#bfe6d3;background:#f1fbf6}.steps3 li.done:before{content:"✓";background:var(--ok);color:#fff}.steps3 li.done b{color:var(--ok)}
+/* zaměstnanci v nastavení */
+.srow{padding:.45rem 0;border-bottom:1px solid var(--line);gap:.6rem}.srow:last-child{border-bottom:0}
+details summary{cursor:pointer}details.say{background:#f8fafc;border-radius:12px;padding:.8rem .95rem;margin:.4rem 0}
+code{background:#eef2f7;border-radius:6px;padding:.1rem .35rem;font-size:.85em}
+/* stránka klienta (stejný vzhled jako souhlas na webu) */
+body.client{min-height:100vh;background:var(--navy);display:grid;place-items:center;padding:20px}
+body.client .wrap{width:100%;max-width:460px;padding:0}
+body.client .card{border-radius:22px;padding:30px 24px;box-shadow:none}
+body.client h1{font-size:1.4rem;text-align:center}
+body.client .muted{color:#9fb0c8}body.client .card .muted{color:var(--muted)}
+.brandfoot{display:flex;justify-content:center;margin-top:1.4rem;opacity:.75}.brandfoot img{height:22px}
+@media(max-width:560px){.wrap{padding:14px 12px 32px}.card{padding:18px;border-radius:18px}.appbar .who{max-width:55%}}
