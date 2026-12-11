@@ -86,7 +86,7 @@ nav ul a{color:var(--text)}nav ul a:hover{color:var(--blue)}
 
 /* přínosy */
 .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 28px;margin-top:3rem}
-.feat div{padding-top:1.1rem;border-top:2px solid var(--navy)}
+.feat>div{padding-top:1.1rem;border-top:2px solid var(--navy)}
 .feat h3{margin-bottom:.35rem}.feat p{color:var(--muted);font-size:.96rem}
 
 /* kanály + soulad */
@@ -162,9 +162,47 @@ footer a:hover{color:var(--blue)}
 }
 @media(max-width:700px){.f1{display:none}.f2{right:0}}
 @media(max-width:520px){.nav-cta .ghost{display:none}}
+
+/* ===== přepracované sekce ===== */
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tile{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;flex:none}
+.c-blue{background:#e4edff;color:#2563eb}.c-green{background:#dff5ea;color:#0f9d6b}.c-amber{background:#fff0c9;color:#b7791f}
+.c-violet{background:#ece6ff;color:#6d4aff}.c-rose{background:#ffe3ea;color:#e11d48}.c-teal{background:#d9f3f8;color:#0891b2}
+h2{letter-spacing:-.01em}
+.sec-head{max-width:640px;margin-bottom:2.4rem}.sec-head h2+.lead{margin-top:.8rem}
+.bg-soft{background:linear-gradient(180deg,#eef4ff,#f8fbff)}.bg-green{background:#f0faf5}.bg-grey{background:var(--bg)}
+section{padding:80px 0}
+/* kroky */
+.steps{margin-top:0;gap:22px;position:relative}
+.step{border:0;border-radius:22px;padding:28px 26px;box-shadow:0 18px 40px -26px rgba(11,31,58,.35);position:relative}
+.step .tile{margin-bottom:1.1rem}.step .num{position:absolute;top:22px;right:24px;width:34px;height:34px;margin:0;background:var(--navy);color:#fff;font-size:.95rem}
+.step h3{font-size:1.2rem;margin-bottom:.35rem}.step p{font-size:.97rem}
+/* proč */
+.stats{gap:18px;margin-top:0}
+.stat{border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:26px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02))}
+.stat .tile{margin-bottom:1rem;background:rgba(122,167,255,.16);color:#9db8ff}
+.stat b{font-size:2.8rem}.stat p{font-size:.98rem}
+.note{font-size:.8rem}
+/* přínosy */
+.dash{font-weight:300;opacity:.55;margin:0 .06em}
+.feat{gap:18px;margin-top:0}
+.feat>div{border:1px solid var(--line);border-top:1px solid var(--line);border-radius:20px;padding:24px;background:#fff;display:block}
+.feat .tile{margin-bottom:1rem}.feat h3{margin-bottom:.25rem}.feat p{font-size:.95rem}
+/* důvěra */
+.two{margin-top:0;gap:18px}
+.panel{background:#fff;border:1px solid #cfe9dc;border-radius:22px;padding:30px}
+.panel .ph-h{display:flex;align-items:center;gap:.9rem;margin-bottom:1rem}.panel .ph-h h3{margin:0;font-size:1.25rem}
+.panel li:before{background:var(--ok)}
+/* ceník */
+.plan{border-radius:22px;border-top:5px solid var(--line)}.plan.hot{border-top:5px solid var(--blue)}
+/* hero karty: bez posuvníku */
+.reviews{scrollbar-width:none}.reviews::-webkit-scrollbar{display:none}
+@media(max-width:920px){.steps,.stats,.feat,.two{grid-template-columns:1fr}}
+@media(max-width:560px){section{padding:56px 0}h2{font-size:1.65rem}.sec-head{margin-bottom:1.6rem}.step{padding:22px}.stat b{font-size:2.4rem}.feat>div{padding:20px;display:grid;grid-template-columns:54px 1fr;gap:0 1rem}.feat .tile{grid-row:span 2;margin:0}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol></defs></svg>
 
 <nav><div class="wrap">
   <a class="logo" href="/"><img src="/img/plausio.svg" alt="Plausio" height="34" style="display:block"></a>
@@ -191,59 +229,52 @@ footer a:hover{color:var(--blue)}
   <div class="trust"><span>Bez platební karty</span><span>Bez instalace</span><span>V souladu s GDPR</span><span>Pravidla Googlu dodržena</span></div>
 </div></header>
 
-<section id="jak"><div class="wrap">
-  <span class="eyebrow">Jak to funguje</span>
-  <h2>Tři kroky. Žádné školení.</h2>
-  <p class="lead">Aplikace běží v mobilu zaměstnance jako jedna stránka. Bez přihlašování a bez složitého nastavování.</p>
+<section id="jak" class="bg-soft"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Jak to funguje</span><h2>Tři kroky. Žádné školení.</h2></div>
   <div class="steps">
-    <div class="step"><div class="num">1</div><h3>Zaměstnanec zadá kontakt</h3><p>Telefon nebo e-mail klienta, u koho byl a jak byl spokojený. Zabere to 10 sekund při placení.</p></div>
-    <div class="step"><div class="num">2</div><h3>Klient dostane zprávu</h3><p>Po nastavené době přijde SMS, WhatsApp nebo e-mail. Kanál si volí majitel. Připomínka odejde jen jednou.</p></div>
-    <div class="step"><div class="num">3</div><h3>Jedním klikem na Google</h3><p>Klient ohodnotí a rovnou se dostane na Google recenzi. Podle vašeho nastavení hodnotí firmu, konkrétního člověka (lékař, trenér, kadeřnice), nebo si vybere sám. Vy vidíte, kolik lidí kliklo a po kom.</p></div>
+    <div class="step"><span class="num">1</span><div class="tile c-blue"><svg class="ic"><use href="#i-phone"/></svg></div><h3>Zadá kontakt</h3><p>Telefon nebo e-mail klienta. Zabere 10 sekund při placení.</p></div>
+    <div class="step"><span class="num">2</span><div class="tile c-green"><svg class="ic"><use href="#i-msg"/></svg></div><h3>Klient dostane zprávu</h3><p>SMS, WhatsApp nebo e-mail. Kanál si volíte vy.</p></div>
+    <div class="step"><span class="num">3</span><div class="tile c-amber"><svg class="ic"><use href="#i-star"/></svg></div><h3>Napíše recenzi</h3><p>Jedním klikem na Google. Firmě, nebo konkrétnímu člověku.</p></div>
   </div>
 </div></section>
 
 <section id="proc" class="dark"><div class="wrap">
-  <span class="eyebrow">Proč na recenzích záleží</span>
-  <h2>Zákazníci vás nejdřív najdou a přečtou.</h2>
-  <p class="lead">Recenze nepíšou spokojení lidé sami od sebe. Musíte se zeptat ve správný čas a udělat to jednoduché.</p>
+  <div class="sec-head"><span class="eyebrow">Proč na recenzích záleží</span><h2>Zákazníci vás nejdřív najdou a přečtou.</h2></div>
   <div class="stats">
-    <div class="stat"><b>97 %</b><p>lidí čte online recenze místních firem</p><small>BrightLocal, 2026</small></div>
-    <div class="stat"><b>47 %</b><p>lidí nevyužije firmu s méně než 20 recenzemi</p><small>BrightLocal, 2026</small></div>
-    <div class="stat"><b>5–9 %</b><p>růst tržeb za každou hvězdu navíc u nezávislých restaurací</p><small>Harvard Business School, 2011</small></div>
+    <div class="stat"><div class="tile c-blue"><svg class="ic"><use href="#i-eye"/></svg></div><b>97 %</b><p>lidí čte online recenze místních firem</p><small>BrightLocal, 2026</small></div>
+    <div class="stat"><div class="tile c-blue"><svg class="ic"><use href="#i-users"/></svg></div><b>47 %</b><p>lidí nevyužije firmu s méně než 20 recenzemi</p><small>BrightLocal, 2026</small></div>
+    <div class="stat"><div class="tile c-blue"><svg class="ic"><use href="#i-trend"/></svg></div><b>5<span class="dash">–</span>9 %</b><p>růst tržeb za každou hvězdu navíc (restaurace v USA)</p><small>Harvard Business School, 2011</small></div>
   </div>
-  <p class="note">Harvardská studie se týká amerických restaurací na Yelpu, ne českých firem na Googlu. Berte ji jako řád velikosti, ne jako slib. Zdroje: <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">BrightLocal</a>, <a href="https://www.library.hbs.edu/working-knowledge/the-yelp-factor-are-consumer-reviews-good-for-business">HBS Working Knowledge</a>. <a href="/roi">Spočítejte si vlastní odhad →</a></p>
+  <p class="note">Harvardská studie se týká amerických restaurací na Yelpu. Berte ji jako řád velikosti, ne jako slib. Zdroje: <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">BrightLocal</a>, <a href="https://www.library.hbs.edu/working-knowledge/the-yelp-factor-are-consumer-reviews-good-for-business">HBS</a>. <a href="/roi">Spočítejte si vlastní odhad →</a></p>
 </div></section>
 
 <section><div class="wrap">
-  <span class="eyebrow">Co dostanete</span>
-  <h2>Jednoduché pro tým, přehledné pro majitele.</h2>
+  <div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Jednoduché pro tým, přehledné pro majitele.</h2></div>
   <div class="feat">
-    <div><h3>10 sekund na klienta</h3><p>Jedno pole na kontakt, výběr zaměstnance a hotovo. Funguje v mobilu, bez instalace.</p></div>
-    <div><h3>Výsledky po zaměstnancích</h3><p>Vidíte, u koho kolik klientů hodnotilo a kliklo na Google. Můžete tým motivovat.</p></div>
-    <div><h3>Nespokojený klient napíše vám</h3><p>Ke každému nižšímu hodnocení vidíte kontakt a zprávu. Ozvete se dřív, než se rozčílí veřejně.</p></div>
-    <div><h3>Kanál podle vás</h3><p>SMS, WhatsApp nebo e-mail. Majitel si vybere a kdykoli změní.</p></div>
-    <div><h3>Přehled a export</h3><p>Odesláno, otevřeno, ohodnoceno, kliknuto. Data si stáhnete do tabulky.</p></div>
-    <div><h3>Hodnocení na vašem webu</h3><p>Widget s hodnocením vložíte na web jedním řádkem kódu. Ukazuje všechna hodnocení, ne jen vybraná.</p></div>
+    <div><div class="tile c-amber"><svg class="ic"><use href="#i-zap"/></svg></div><h3>10 sekund na klienta</h3><p>Jedno pole, mobil, bez instalace.</p></div>
+    <div><div class="tile c-blue"><svg class="ic"><use href="#i-chart"/></svg></div><h3>Výsledky po lidech</h3><p>Kdo kolik klientů získal.</p></div>
+    <div><div class="tile c-rose"><svg class="ic"><use href="#i-bell"/></svg></div><h3>Nespokojený? Napíše vám</h3><p>Ozvete se dřív než veřejně.</p></div>
+    <div><div class="tile c-green"><svg class="ic"><use href="#i-mail"/></svg></div><h3>Kanál podle vás</h3><p>SMS, WhatsApp nebo e-mail.</p></div>
+    <div><div class="tile c-violet"><svg class="ic"><use href="#i-down"/></svg></div><h3>Přehled a export</h3><p>Odesláno, otevřeno, ohodnoceno.</p></div>
+    <div><div class="tile c-teal"><svg class="ic"><use href="#i-code"/></svg></div><h3>Widget na váš web</h3><p>Hodnocení jedním řádkem kódu.</p></div>
   </div>
 </div></section>
 
-<section style="padding-top:0"><div class="wrap">
-  <span class="eyebrow">Důvěra a pravidla</span>
-  <h2>Poctivě a v souladu s pravidly.</h2>
+<section class="bg-green"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Důvěra a pravidla</span><h2>Poctivě a v souladu s pravidly.</h2></div>
   <div class="two">
-    <div class="panel"><h3>Google a férovost</h3>
-      <ul><li>Odkaz na Google dostane <b>každý</b> klient stejně, nefiltrujeme jen spokojené.</li>
-      <li>Nižší hodnocení má navíc možnost napsat majiteli soukromě.</li>
-      <li>Žádné odměny za recenze a žádné falešné recenze. Google je trestá.</li></ul></div>
-    <div class="panel"><h3>GDPR v základu</h3>
-      <ul><li>Zpráva jde jen klientovi, který souhlasil. Nejlépe sám přes QR kód, s uloženým dokladem.</li>
-      <li>Každá zpráva obsahuje odhlášení, funguje i odpověď „STOP“.</li>
-      <li>Maximálně jedna zpráva a jedna připomínka.</li>
-      <li>Kontakty se po nastavené době automaticky smažou.</li></ul></div>
+    <div class="panel"><div class="ph-h"><div class="tile c-green"><svg class="ic"><use href="#i-shield"/></svg></div><h3>Férově vůči Googlu</h3></div>
+      <ul><li>Odkaz dostane <b>každý</b> klient stejně, nefiltrujeme jen spokojené.</li>
+      <li>Nižší hodnocení může navíc napsat soukromě vám.</li>
+      <li>Žádné odměny ani falešné recenze.</li></ul></div>
+    <div class="panel"><div class="ph-h"><div class="tile c-green"><svg class="ic"><use href="#i-lock"/></svg></div><h3>GDPR v základu</h3></div>
+      <ul><li>Zpráva jen klientovi se souhlasem, nejlépe přes QR kód.</li>
+      <li>Odhlášení v každé zprávě i odpovědí „STOP“.</li>
+      <li>Kontakty se po nastavené době samy smažou.</li></ul></div>
   </div>
 </div></section>
 
-<section id="cenik" style="background:var(--bg)"><div class="wrap">
+<section id="cenik" class="bg-grey"><div class="wrap">
   <span class="eyebrow">Ceník</span>
   <h2>Měsíčně, bez závazku.</h2>
   <p class="lead">Ceny jsou bez DPH. Zprávy jsou v ceně až do limitu tarifu.</p>
