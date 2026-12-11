@@ -28,7 +28,7 @@ button{width:100%;margin-top:1rem;font:inherit;font-weight:600;background:#2563e
 <button id="go">Souhlasím a odeslat</button><div class="err" id="e" role="alert"></div>
 </form>
 <p class="fine">Souhlas se nezaškrtává předem. Odeslat lze jen s vaším zaškrtnutím.</p></div>
-<div id="done" class="done" hidden><div class="tick">✓</div><h1>Hotovo, děkujeme</h1><p class="sub" id="dmsg"></p></div>
+<div id="done" class="done" hidden><div class="tick">✓</div><h1>Hotovo, děkujeme</h1><p class="sub" id="dmsg"></p><div id="now" style="margin-top:1.2rem"><p style="font-weight:600;color:#0b1f3a;margin-bottom:.6rem">Chcete nás ohodnotit hned?</p><a id="rateNow" class="btn" style="display:block;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;padding:.95rem;border-radius:12px">Ohodnotit teď</a><p class="sub" style="margin-top:.7rem">Když ohodnotíte teď, zprávu už nepošleme.</p></div></div>
 </div>
 <script>
 const pub=location.pathname.split('/')[2],$=s=>document.querySelector(s);
@@ -44,6 +44,7 @@ $('#f').onsubmit=async e=>{e.preventDefault();$('#e').textContent='';
   const r=await fetch('/api/consent/'+pub,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:$('#c').value,name:$('#n').value,staff_id:$('#s').value,website:$('#w').value,consent:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#e').textContent=d.error||'Něco se nepovedlo.';return}
+  if(d.rateUrl)$('#rateNow').href=d.rateUrl;else $('#now').hidden=true;
   const h=_d.delayMinutes;$('#form').hidden=true;$('#done').hidden=false;
-  $('#dmsg').textContent=`Zpráva vám přijde zhruba za ${h>=60?Math.round(h/60)+' h':h+' min'}. Odhlásit se můžete odkazem v každé zprávě.`};
+  $('#dmsg').textContent=`Pokud nehodnotíte teď, zpráva vám přijde zhruba za ${h>=60?Math.round(h/60)+' h':h+' min'}. Odhlásit se můžete odkazem v každé zprávě.`};
 </script></body></html>

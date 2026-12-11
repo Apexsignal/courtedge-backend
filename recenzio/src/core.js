@@ -106,7 +106,7 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
       text: `Zaměstnanec ${staff?.name || ''} zadal klienta ${contactName || '(bez jména)'} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s prosbou o hodnocení odejde všem klientům stejně.`,
       business: b, vars: {} }).catch(() => {});
   }
-  return { id, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
+  return { id, token: tok, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
 }
 
 async function deliver(req, kind) {
@@ -132,6 +132,7 @@ async function processDue() {
   const due = db.prepare("SELECT * FROM requests WHERE status='scheduled' AND send_at<=? LIMIT 50").all(t);
   for (const r of due) {
     if (isOptedOut(r)) { db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id); continue; }
+    if (r.rating != null || r.google_clicked_at) { db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id); continue; } // klient už ohodnotil na místě, zprávu neposíláme
     const ok = await deliver(r, 'initial');
     db.prepare('UPDATE requests SET status=?, sent_at=? WHERE id=?').run(ok ? 'sent' : 'failed', ok ? now() : null, r.id);
   }

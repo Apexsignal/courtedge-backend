@@ -71,7 +71,7 @@ const { start } = require('../src/server');
   assert.equal((await cpost({ contact: '603555111' })).status, 422); step('klient bez zaškrtnutého souhlasu: nic se nevytvoří');
   assert.equal((await cpost({ contact: '603555111', consent: true, website: 'bot' })).status, 201);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM requests WHERE contact_value='+420603555111'").get().c, 0); step('honeypot: bot se tváří, že uspěl, ale nic se nevytvoří');
-  assert.equal((await cpost({ contact: '603 555 111', name: 'Klára', staff_id: staffId, consent: true })).status, 201);
+  const crs = await cpost({ contact: '603 555 111', name: 'Klára', staff_id: staffId, consent: true }); assert.equal(crs.status, 201); assert.ok(/^\/r\/[\w-]+$/.test((await crs.json()).rateUrl));
   const cr = db.prepare("SELECT * FROM requests WHERE contact_value='+420603555111'").get();
   const ctext = db.prepare('SELECT * FROM consent_texts WHERE id=?').get(cr.consent_text_id);
   assert.equal(cr.consent_method, 'client_self'); assert.ok(cr.consent_at && cr.consent_ip_hash && ctext.text === info.consentText && cr.mood === null); step('souhlas klienta se uloží: způsob, čas, hash IP, přesná verze textu');
@@ -107,6 +107,11 @@ const { start } = require('../src/server');
   assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');
   const vr = await fetch(U('/video/plausio-demo.mp4'), { headers: { Range: 'bytes=0-99' } }); assert.equal(vr.status, 206); assert.equal((await vr.arrayBuffer()).byteLength, 100);
   assert.equal((await fetch(U('/img/demo-poster.jpg'))).status, 200); step('video na hlavní stránce se přehrává (Range) a má náhled');
+  // souhlas přes QR + hodnocení hned na místě: zpráva se pak už neposílá
+  const ob = core.createRequest(b, { staffId, contactName: 'Na místě', contact: '606111222', consent: true, method: 'client_self' }); assert.ok(ob.token);
+  const orow = db.prepare('SELECT * FROM requests WHERE token=?').get(ob.token); assert.ok(orow);
+  db.prepare('UPDATE requests SET google_clicked_at=?, send_at=? WHERE id=?').run(Date.now(), Date.now() - 1000, orow.id);
+  await core.processDue(); assert.equal(db.prepare('SELECT status FROM requests WHERE id=?').get(orow.id).status, 'cancelled'); db.prepare('UPDATE requests SET google_clicked_at=NULL WHERE id=?').run(orow.id); step('klient ohodnotí hned po souhlasu přes QR: odkaz hodnocení se vrátí a zpráva se už neodešle');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');

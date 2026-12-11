@@ -149,7 +149,7 @@ async function handler(req, res) {
       const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, method: 'client_self',
         ipHash: hashContact('ip|' + ipOf(req)), consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
       if (r.error) return json(res, 422, { error: r.error });
-      return json(res, 201, { ok: true, delayMinutes: b.delay_minutes });
+      return json(res, 201, { ok: true, delayMinutes: b.delay_minutes, rateUrl: `/r/${r.token}` });
     }
     if ((a = p.match(/^\/qr\/([\w-]+)\.svg$/))) { // QR kód odkazu pro klienta; ?s=<id zaměstnance> předvybere zaměstnance
       const b = bizBy('public_key', a[1]); if (!b) return send(res, 404, 'Nenalezeno', 'text/plain');
