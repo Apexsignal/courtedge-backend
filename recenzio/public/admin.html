@@ -20,6 +20,14 @@
 <details style="margin-top:.8rem"><summary><b>Text, který klient odsouhlasí</b> <span class="muted" id="cver"></span></summary><p class="muted" id="ctext" style="margin-top:.5rem"></p>
 <p class="muted">Při změně názvu, doby uložení nebo připomínky vznikne nová verze. U každého klienta se ukládá, kterou verzi odsouhlasil.</p></details></div>
 
+<div class="card" id="quickCard"><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-zap"/></svg></span><span>Rychlé hodnocení: QR rovnou na Google</span></h2>
+<p class="muted">Klient naskenuje QR kód a hned se mu otevře formulář Google recenze vaší firmy. Nezadává kontakt a nepotřebuje souhlas. Kód zůstane stejný i když později změníte odkaz na Google, nemusíte nic tisknout znovu.</p>
+<label for="qLink">Váš odkaz na Google recenzi <a href="#" id="qTest" class="muted" style="font-weight:400">vyzkoušet odkaz</a></label>
+<div class="row"><input type="text" id="qLink" placeholder="https://g.page/r/…/review nebo Place ID (ChIJ…)"><button class="sec" id="qSave" style="flex:0">Uložit</button></div>
+<small class="muted">Najdete ho v Google Profilu firmy: „Získat více recenzí“. Odkaz z Map nestačí.</small>
+<div class="quickRow"><img id="qImg" alt="QR kód" width="150" height="150"><div><p><b id="qScans">0</b> <span class="muted">skenů za 30 dní (počítáme jen počet, nikoli kdo)</span></p>
+<p><a id="qPrint" class="btn" target="_blank">Tisk: plakát s rychlým QR</a></p><p class="muted" id="qUrl" style="word-break:break-all;font-size:.82rem"></p></div></div></div>
+
 <div class="card"><h2><span class="tile c-teal"><svg class="ic"><use href="/img/icons.svg#i-code"/></svg></span><span>Widget s hodnocením na váš web</span></h2>
 <label class="check" style="margin-top:0"><input type="checkbox" id="wOn"><span>Zobrazit widget (vložíte jedním řádkem kódu na svůj web)</span></label>
 <div id="wBox" hidden>
@@ -107,10 +115,13 @@ async function load(){
   const wd=d.widget;window._prev=wd.previewUrl;$('#wOn').checked=!!b.widget_enabled;$('#wBox').hidden=!b.widget_enabled;embedUpdate();
   $('#wOwn').textContent=`Vlastní souhrn: zobrazí se od ${wd.minOwn} hodnocení (teď ${s.rated}).`;
   $('#wGoogle').textContent=wd.googleConfigured?(wd.hasPlaceId?'Google: živé čtení recenzí je zapnuté (Place ID nastaveno).':'Google: server má klíč, ale u firmy chybí Place ID (odkaz na recenzi nestačí).'):'Google: živé čtení není zapnuté (provozovatel musí nastavit klíč Google Places API). Tlačítko „Napsat recenzi“ funguje i tak.';
+  $('#qLink').value=b.place_id||'';$('#qImg').src=`/qr/${d.links.poster.split('/p/')[1]}.svg?quick=1`;$('#qScans').textContent=d.quick.scans;$('#qUrl').textContent=d.quick.url;$('#qPrint').href=d.links.poster+'?tab=quick';
   $('#poster').href=d.links.poster;$('#clink').value=d.links.consent;$('#ctext').textContent=d.consentText.text;$('#cver').textContent='(verze '+d.consentText.version+')';
 }
 function embedUpdate(){const wd=window._embed||'',id=$('#wWho').value;$('#wCode').value=id?wd.replace('data-key=',`data-staff="${id}" data-key=`):wd;const pu=window._prev||'';$('#wPrev').href=pu+(id?'?staff='+id:'')}
 $('#wWho').onchange=embedUpdate;
+$('#qTest').onclick=ev=>{ev.preventDefault();const v=$('#qLink').value.trim();if(!v)return toast('Nejdřív vložte odkaz',1);window.open(/^https?:/.test(v)?v:'https://search.google.com/local/writereview?placeid='+encodeURIComponent(v),'_blank')};
+$('#qSave').onclick=async()=>{const r=await fetch(api('settings'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place_id:$('#qLink').value})});const d=await r.json();r.ok?(toast('Uloženo'),load()):toast(d.error,1)};
 $('#testG').onclick=ev=>{ev.preventDefault();const v=$('#set').elements.place_id.value.trim();if(!v)return toast('Nejdřív vložte odkaz',1);window.open(/^https?:/.test(v)?v:'https://search.google.com/local/writereview?placeid='+encodeURIComponent(v),'_blank','noopener')};
 $('#days').onchange=load;
 $('#wOn').onchange=()=>{$('#wSet').checked=$('#wOn').checked;$('#set').requestSubmit()};

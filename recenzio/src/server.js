@@ -143,8 +143,26 @@ async function handler(req, res) {
     if ((a = p.match(/^\/qr\/([\w-]+)\.svg$/))) { // QR kód odkazu pro klienta; ?s=<id zaměstnance> předvybere zaměstnance
       const b = bizBy('public_key', a[1]); if (!b) return send(res, 404, 'Nenalezeno', 'text/plain');
       const sel = Number(u.searchParams.get('s')) || null;
-      const q = qrcode(0, 'M'); q.addData(`${core.BASE_URL()}/k/${b.public_key}${sel ? '?s=' + sel : ''}`); q.make();
+      const q = qrcode(0, 'M'); q.addData(`${core.BASE_URL()}/${u.searchParams.get('quick') ? 'q' : 'k'}/${b.public_key}${sel ? '?s=' + sel : ''}`); q.make();
       return send(res, 200, q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }), 'image/svg+xml', { 'Cache-Control': 'public, max-age=3600' });
+    }
+
+    // ---------- rychlé hodnocení: QR rovnou na Google, bez kontaktu a bez souhlasu ----------
+    if ((a = p.match(/^\/q\/([\w-]+)$/))) {
+      const b = bizBy('public_key', a[1]); if (!b) return send(res, 404, 'Nenalezeno', 'text/plain');
+      const stf = Number(u.searchParams.get('s')) ? db.prepare('SELECT * FROM staff WHERE id=? AND business_id=? AND active=1').get(Number(u.searchParams.get('s')), b.id) : null;
+      const targets = core.reviewTargets(b, stf);
+      const esc = (x) => String(x).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+      const want = u.searchParams.get('t');
+      if (!targets.length) return send(res, 404, 'Odkaz na Google zatím není nastaven.', 'text/plain');
+      let t = targets.find((x) => x.id === want);
+      if (!t && targets.length > 1) { // firma nechala klienta vybrat: firma nebo člověk
+        const base = `/q/${b.public_key}?s=${stf.id}`;
+        return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ohodnotit</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="${base}&t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
+      }
+      t = t || targets[0];
+      db.prepare('INSERT INTO quick_scans (business_id, staff_id, target, at) VALUES (?,?,?,?)').run(b.id, stf?.id ?? null, t.id, now());
+      return send(res, 302, '', 'text/plain', { Location: core.targetUrl(b, stf, t.id) });
     }
 
     // ---------- zákazník ----------
@@ -208,7 +226,7 @@ async function handler(req, res) {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.sent_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, ...safe } = b;
-        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS,
+        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
           setup: { google: !!core.googleUrl(b), staff: db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {

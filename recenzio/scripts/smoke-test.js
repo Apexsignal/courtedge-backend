@@ -100,6 +100,11 @@ const { start } = require('../src/server');
   // odmítnutí u pokladny
   assert.equal((await post(`/api/staff/${b.staff_key}/refusal`, { contact: '605 222 333' })).status, 200);
   assert.equal((await mk({ contact: '605222333' })).status, 422); assert.equal((await cpost({ contact: '605222333', consent: true })).status, 422); step('„klient nechce zprávy“: kontakt je zablokován pro zaměstnance i QR');
+  // rychlé QR: rovnou na Google, bez souhlasu, anonymní počítadlo
+  const qr = await fetch(U(`/q/${pub}`), { redirect: 'manual' }); assert.equal(qr.status, 302); assert.ok(qr.headers.get('location').includes('google'));
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=?').get(b.id).c, 1);
+  assert.equal((await fetch(U('/q/neexistuje'), { redirect: 'manual' })).status, 404);
+  assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');

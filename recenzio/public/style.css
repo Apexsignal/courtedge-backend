@@ -70,3 +70,4 @@ body.client .muted{color:#9fb0c8}body.client .card .muted{color:var(--muted)}
 @media(max-width:560px){.wrap{padding:14px 12px 32px}.card{padding:18px;border-radius:18px}.appbar .who{max-width:55%}}
 
 .how{display:grid;gap:8px;margin:.2rem 0 .6rem}.opt{display:flex;align-items:center;gap:10px;background:#f1f5f9;border:1.5px solid transparent;border-radius:12px;padding:.7rem .9rem;font-weight:600;margin:0;cursor:pointer}.opt input{width:auto;margin:0}.opt:has(input:checked){background:#e8f0fe;border-color:#2563eb}
+.quickRow{display:flex;gap:18px;align-items:center;margin-top:1rem;flex-wrap:wrap}.quickRow img{border:1px solid #e2e8f0;border-radius:14px;padding:6px;background:#fff}.quickRow b{font-size:1.8rem;color:#0b1f3a}

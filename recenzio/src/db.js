@@ -105,6 +105,14 @@ addColumn('requests', 'consent_ip_hash', 'TEXT');                       // jen u
 for (const b of db.prepare('SELECT id FROM businesses WHERE public_key IS NULL').all()) db.prepare('UPDATE businesses SET public_key=? WHERE id=?').run(token(8), b.id);
 db.exec(`
 CREATE UNIQUE INDEX IF NOT EXISTS idx_biz_public ON businesses(public_key);
+CREATE TABLE IF NOT EXISTS quick_scans (    -- anonymní počítadlo skenů „rychlého QR“ (žádné osobní údaje)
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  staff_id INTEGER,
+  target TEXT,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_qs_biz ON quick_scans(business_id, at);
 CREATE TABLE IF NOT EXISTS consent_texts (   -- neměnné verze textu, ke kterému klient souhlas dal
   id INTEGER PRIMARY KEY,
   business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
