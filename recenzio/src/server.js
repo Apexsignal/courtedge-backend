@@ -97,7 +97,7 @@ async function handler(req, res) {
         .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, String(b.note || '').slice(0, 500), now());
       return json(res, 201, { ok: true });
     }
-    if ((a = p.match(/^\/img\/(p\d+\.jpg|[\w-]+\.svg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), a[1].endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
+    if ((a = p.match(/^\/img\/(p\d+\.jpg|app-\w+\.jpg|[\w-]+\.svg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), a[1].endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
     if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(PUB, 'style.css')), 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
 
     // ---------- zaměstnanec ----------

@@ -29,7 +29,7 @@ function after(rating){
 }
 fetch('/api/r/'+tok).then(r=>r.json()).then(d=>{
   if(d.error){$('#h').textContent=d.error;return}
-  info=d;if(d.consentAt)$('#why').textContent=`Tuto zprávu vám posíláme na základě vašeho souhlasu ze dne ${new Date(d.consentAt).toLocaleDateString('cs-CZ')}.`;$('#h').textContent=d.staff?`Jak jste byli spokojeni u ${d.staff}?`:`Jak jste byli spokojeni?`;$('#sub').textContent=d.business;
+  info=d;if(d.consentAt)$('#why').textContent=`Tuto zprávu vám posíláme na základě vašeho souhlasu ze dne ${new Date(d.consentAt).toLocaleDateString('cs-CZ')}.`;$('#h').textContent='Jak jste byli spokojeni s návštěvou?';$('#sub').textContent=d.staff?`${d.business} · ${d.staff}`:d.business;
   for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.setAttribute('aria-label',i+' z 5');
     b.onclick=async()=>{await fetch(`/api/r/${tok}/rate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:i})});after(i)};$('#stars').append(b)}
   if(d.rating)after(d.rating);

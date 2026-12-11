@@ -199,6 +199,17 @@ section{padding:80px 0}
 .reviews{scrollbar-width:none}.reviews::-webkit-scrollbar{display:none}
 @media(max-width:920px){.steps,.stats,.feat,.two{grid-template-columns:1fr}}
 @media(max-width:560px){section{padding:56px 0}h2{font-size:1.65rem}.sec-head{margin-bottom:1.6rem}.step{padding:22px}.stat b{font-size:2.4rem}.feat>div{padding:20px;display:grid;grid-template-columns:54px 1fr;gap:0 1rem}.feat .tile{grid-row:span 2;margin:0}}
+
+/* ukázka aplikace */
+.shots{display:grid;grid-template-columns:260px 260px 1fr;gap:28px;align-items:end;margin-top:0}
+.shot figcaption{margin-top:1rem;font-size:.95rem;color:var(--muted)}.shot figcaption b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:.15rem}
+.phone2{border:9px solid var(--navy);border-radius:36px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -28px rgba(11,31,58,.55);height:470px}
+.phone2 img{width:100%;display:block}
+.browser{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -28px rgba(11,31,58,.45)}
+.browser .bar{display:flex;gap:6px;padding:10px 14px;background:#eef2f7;border-bottom:1px solid var(--line)}.browser .bar i{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.browser .scr{max-height:470px;overflow:hidden}.browser img{width:100%;display:block}
+@media(max-width:920px){.shots{grid-template-columns:1fr 1fr;gap:22px}.shot.wide{grid-column:1/-1}}
+@media(max-width:560px){.shots{grid-template-columns:1fr}.phone2{height:auto;max-width:300px;margin:0 auto}.shot figcaption{text-align:center}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -249,7 +260,16 @@ section{padding:80px 0}
 </div></section>
 
 <section><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Jednoduché pro tým, přehledné pro majitele.</h2></div>
+  <div class="sec-head"><span class="eyebrow">Takhle to vypadá</span><h2>Jednoduché pro tým, přehledné pro majitele.</h2></div>
+  <div class="shots">
+    <figure class="shot"><div class="phone2"><img src="/img/app-staff.jpg" alt="Obrazovka zaměstnance: zadání kontaktu klienta" loading="lazy"></div><figcaption><b>Zaměstnanec</b>Zadá kontakt za 10 sekund.</figcaption></figure>
+    <figure class="shot"><div class="phone2"><img src="/img/app-client.jpg" alt="Obrazovka klienta: hodnocení a odkaz na Google" loading="lazy"></div><figcaption><b>Klient</b>Ohodnotí a jedním klikem na Google.</figcaption></figure>
+    <figure class="shot wide"><div class="browser"><div class="bar"><i></i><i></i><i></i></div><div class="scr"><img src="/img/app-admin.jpg" alt="Přehled majitele: statistiky a výsledky zaměstnanců" loading="lazy"></div></div><figcaption><b>Majitel</b>Kolik lidí hodnotilo, kolik kliklo na Google a po kom. Ukázková data.</figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Co všechno dostanete.</h2></div>
   <div class="feat">
     <div><div class="tile c-amber"><svg class="ic"><use href="#i-zap"/></svg></div><h3>10 sekund na klienta</h3><p>Jedno pole, mobil, bez instalace.</p></div>
     <div><div class="tile c-blue"><svg class="ic"><use href="#i-chart"/></svg></div><h3>Výsledky po lidech</h3><p>Kdo kolik klientů získal.</p></div>
