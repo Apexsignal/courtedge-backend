@@ -211,6 +211,35 @@ section{padding:80px 0}
 .browser .scr{max-height:470px;overflow:hidden}.browser img{width:100%;display:block}
 @media(max-width:920px){.shots{grid-template-columns:1fr 1fr;gap:22px}.shot.wide{grid-column:1/-1}}
 @media(max-width:560px){.shots{grid-template-columns:1fr}.phone2{height:auto;max-width:300px;margin:0 auto}.shot figcaption{text-align:center}}
+
+/* srovnání profilů */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:860px;margin:0 auto}
+.prof{background:#fff;border-radius:20px;padding:20px 22px;box-shadow:0 14px 34px -26px rgba(11,31,58,.45),0 0 0 1px var(--line);position:relative}
+.prof.top{box-shadow:0 18px 40px -24px rgba(37,99,235,.55),0 0 0 2px var(--blue)}
+.prof .tag{position:absolute;top:-12px;left:18px;background:var(--blue);color:#fff;font-size:.78rem;font-weight:650;padding:.2rem .7rem;border-radius:99px}
+.prof .nm{font-weight:700;color:var(--ink);font-size:1.15rem}.prof .rt{display:flex;align-items:center;gap:.5rem;margin:.35rem 0;color:var(--ink);font-weight:650}
+.prof .st{color:var(--gold);letter-spacing:2px}.prof .ct{color:var(--muted);font-weight:400}.prof .ln{height:9px;border-radius:5px;background:#eef2f7;margin:.55rem 0}
+.prof .ln.s{width:70%}.prof .ph{height:86px;border-radius:12px;background:linear-gradient(135deg,#e8f0fe,#f1f5f9);margin-bottom:.8rem}
+.vsnote{text-align:center;color:var(--muted);font-size:.85rem;margin-top:1.1rem}
+/* kalkulačka */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:960px;margin:0 auto;background:#fff;border-radius:24px;padding:30px;box-shadow:0 20px 50px -30px rgba(11,31,58,.45),0 0 0 1px var(--line)}
+.calc label{display:block;font-weight:600;font-size:.9rem;color:var(--ink);margin:.9rem 0 .3rem}.calc label:first-child{margin-top:0}
+.calc input,.calc select{width:100%;font:inherit;padding:.7rem .9rem;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
+.calc .res{background:linear-gradient(160deg,var(--navy),#16345f);color:#fff;border-radius:18px;padding:24px;display:flex;flex-direction:column;justify-content:center}
+.calc .res small{color:#9db4d6}.calc .big{font-size:2.5rem;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin:.2rem 0}.calc .res p{margin:.4rem 0;color:#c5d4ee}
+/* interaktivní ukázka */
+.try{display:grid;grid-template-columns:1fr 330px;gap:40px;align-items:center;max-width:900px;margin:0 auto}
+.try ol{list-style:none;padding:0;display:grid;gap:12px}.try li{display:flex;gap:12px;align-items:center;font-weight:600;color:#94a3b8;transition:.3s}.try li i{width:32px;height:32px;border-radius:50%;border:2px solid #cbd5e1;display:grid;place-items:center;font-style:normal;font-size:.9rem;flex:none}
+.try li.on{color:var(--ink)}.try li.on i{background:var(--blue);border-color:var(--blue);color:#fff}.try li.done{color:var(--ok)}.try li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.tph{width:310px;height:560px;margin:0 auto;border-radius:42px;border:10px solid #050d1a;background:#f2f2f7;overflow:hidden;box-shadow:0 30px 60px -25px rgba(11,31,58,.6);position:relative}
+.tph .scr{position:absolute;inset:0;padding:42px 16px 16px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .35s}.tph .scr.on{opacity:1;pointer-events:auto}
+.tph .bub{background:#e5e5ea;border-radius:18px;padding:12px 14px;font-size:.92rem;line-height:1.45;color:#111;margin-top:.8rem}.tph .bub a{color:#0a60ff;text-decoration:underline;cursor:pointer;word-break:break-all}
+.tph .hint{margin-top:auto;text-align:center;font-size:.82rem;color:#64748b}
+.tph .rcard{background:#fff;border-radius:20px;padding:18px;text-align:center;margin-top:10px}.tph .rcard h4{font-size:1.05rem;color:var(--ink);margin-bottom:.5rem}
+.tph .stars button{background:none;border:0;font-size:2rem;color:#d3dbe6;cursor:pointer;padding:0 2px;transition:.15s}.tph .stars button.on{color:var(--gold)}
+.tph .gbtn{display:block;margin-top:14px;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:.8rem;font:inherit;font-weight:600;width:100%;cursor:pointer}
+.tph .gm{margin:auto;text-align:center;color:#334155}.tph .gm b{display:block;font-size:2rem;margin-bottom:.3rem}
+@media(max-width:820px){.vs,.calc,.try{grid-template-columns:1fr}.try .tph{order:-1}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -260,6 +289,32 @@ section{padding:80px 0}
   <p class="note">Harvardská studie se týká amerických restaurací na Yelpu. Berte ji jako řád velikosti, ne jako slib. Zdroje: <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">BrightLocal</a>, <a href="https://www.library.hbs.edu/working-knowledge/the-yelp-factor-are-consumer-reviews-good-for-business">HBS</a>. <a href="/roi">Spočítejte si vlastní odhad →</a></p>
 </div></section>
 
+<section id="srovnani"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Kam klikne zákazník</span><h2>Když hledá služby ve vašem okolí.</h2><p class="lead">Dvě firmy se stejnou službou. Koho si vybere ten, kdo vás nezná?</p></div>
+  <div class="vs">
+    <div class="prof"><div class="ph"></div><div class="nm">Kadeřnictví A</div><div class="rt"><span>4,3</span><span class="st">★★★★☆</span><span class="ct">(18)</span></div><div class="ln"></div><div class="ln s"></div></div>
+    <div class="prof top"><span class="tag">Zákazníci klikají sem</span><div class="ph"></div><div class="nm">Kadeřnictví B</div><div class="rt"><span>4,8</span><span class="st">★★★★★</span><span class="ct">(240)</span></div><div class="ln"></div><div class="ln s"></div></div>
+  </div>
+  <p class="vsnote">Ilustrační příklad s vymyšlenými firmami a čísly. Podle průzkumu BrightLocal 47 % lidí nevyužije firmu s méně než 20 recenzemi. Počet recenzí patří také mezi hlavní faktory pořadí v mapách (průzkum Whitespark).</p>
+  <p style="text-align:center;margin-top:1.4rem"><a class="btn primary" href="/registrace">Chci víc recenzí</a></p>
+</div></section>
+
+<section class="bg-soft" id="vyzkouset"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Vyzkoušejte si to</span><h2>Takhle to zažije váš klient.</h2><p class="lead">Klikejte v telefonu. Trvá to 20 sekund.</p></div>
+  <div class="try">
+    <ol id="tsteps"><li class="on"><i>1</i>Klient dostane SMS s odkazem</li><li><i>2</i>Ohodnotí jedním klepnutím</li><li><i>3</i>Jedním klikem je na Googlu</li></ol>
+    <div class="tph" aria-label="Ukázka na telefonu">
+      <div class="scr on" id="t1"><div style="text-align:center;font-weight:600;font-size:.95rem">Zprávy<div style="font-weight:400;color:#777;font-size:.78rem">Kadeřnictví Jana</div></div>
+        <div class="bub">Dobrý den, děkujeme za návštěvu Kadeřnictví Jana. Ohodnotíte nás prosím? Zabere to 10 sekund: <a id="tlink">plausio.cz/r/Xk3p9</a><br><small style="color:#777">Odhlásit: plausio.cz/o/Xk3p9</small></div>
+        <div class="hint">Klepněte na odkaz ↑</div></div>
+      <div class="scr" id="t2"><div class="rcard"><h4>Jak jste byli spokojeni s návštěvou?</h4><div class="muted" style="font-size:.82rem;margin-bottom:.6rem">Kadeřnictví Jana · Jana</div><div class="stars" id="tstars"><button>★</button><button>★</button><button>★</button><button>★</button><button>★</button></div>
+        <div id="tthx" style="display:none"><p style="font-weight:600;color:var(--ink);margin-top:.6rem">Děkujeme, to nás těší!</p><button class="gbtn" id="tgo">⭐ Sdílet hodnocení i na Googlu</button></div></div>
+        <div class="hint">Klepněte na hvězdičky ↑</div></div>
+      <div class="scr" id="t3"><div class="gm"><b>⭐⭐⭐⭐⭐</b><p style="font-weight:600;color:var(--ink)">Tady se otevře formulář Google recenze.</p><p style="font-size:.85rem;margin-top:.5rem">Ukázka. V provozu je to Google profil vaší firmy.</p><button class="gbtn" id="tagain" style="background:#fff;color:var(--ink);border:1px solid #cbd5e1;margin-top:18px">Zkusit znovu</button></div></div>
+    </div>
+  </div>
+</div></section>
+
 <section class="bg-soft" id="video"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Ukázka · 46 s</span><h2>Podívejte se, jak to funguje.</h2></div>
   <div class="vid"><video controls playsinline preload="none" poster="/img/demo-poster.jpg"><source src="/video/plausio-demo.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
@@ -298,6 +353,18 @@ section{padding:80px 0}
       <ul><li>Zpráva jen klientovi se souhlasem, nejlépe přes QR kód.</li>
       <li>Odhlášení v každé zprávě i odpovědí „STOP“.</li>
       <li>Kontakty se po nastavené době samy smažou.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="kalkulacka"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Zadejte svá čísla. Výsledek je odhad podle vašich předpokladů, ne slib.</p></div>
+  <div class="calc">
+    <div><label for="cn">Noví zákazníci za měsíc</label><input id="cn" type="number" min="0" value="40">
+      <label for="cv">Průměrná hodnota zákazníka (Kč)</label><input id="cv" type="number" min="0" value="1500">
+      <label for="cu">Odhad nárůstu nových zákazníků z lepšího hodnocení (%)</label><input id="cu" type="number" min="0" max="50" value="5">
+      <label for="cp">Tarif</label><select id="cp"><option value="690">Start, 690 Kč</option><option value="1390" selected>Standard, 1 390 Kč</option><option value="2490">Pro, 2 490 Kč</option></select></div>
+    <div class="res"><small>Navíc za měsíc</small><div class="big" id="cr1">0 Kč</div><p id="cr2"></p><p id="cr3" style="font-weight:600;color:#fff"></p><p style="font-size:.82rem;color:#9db4d6">Výchozích 5 % je opatrný pracovní předpoklad pod údaji z amerických studií, není to měření pro vaši firmu. Změňte podle svého názoru.</p>
+      <p style="margin-top:.8rem"><a class="btn" style="background:#fff;color:var(--navy)" href="/registrace">Vyzkoušet 14 dní zdarma</a></p></div>
   </div>
 </div></section>
 
@@ -355,6 +422,20 @@ section{padding:80px 0}
 <script>
 /* utm z odkazu reklamy se přenese do odkazů na registraci (jen v URL, nic neukládáme) */
 (function(){var q=location.search;if(/utm_/.test(q))document.querySelectorAll('a[href^="/registrace"]').forEach(function(a){a.href='/registrace'+q})})();
+
+/* kalkulačka */
+(function(){var $=function(x){return document.getElementById(x)},f=function(n){return Math.round(n).toLocaleString('cs-CZ')};
+function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v;
+$('cr1').textContent=f(x)+' Kč';$('cr2').textContent='To je asi '+(n*u).toFixed(1).replace('.',',')+' zákazníků navíc měsíčně. Služba stojí '+f(p)+' Kč.';
+$('cr3').textContent=p&&x?'Návratnost asi '+(x/p).toFixed(1).replace('.',',')+'× (tržby navíc oproti ceně služby)':''}
+['cn','cv','cu','cp'].forEach(function(i){$(i).oninput=c});c()})();
+/* interaktivní ukázka */
+(function(){var $=function(x){return document.getElementById(x)},li=document.querySelectorAll('#tsteps li');
+function go(n){['t1','t2','t3'].forEach(function(id,i){$(id).classList.toggle('on',i===n)});li.forEach(function(l,i){l.className=i<n?'done':i===n?'on':''})}
+$('tlink').onclick=function(){go(1)};
+var st=document.querySelectorAll('#tstars button');st.forEach(function(b,i){b.onclick=function(){st.forEach(function(x,j){x.classList.toggle('on',j<=i)});$('tthx').style.display='block'}});
+$('tgo').onclick=function(){go(2)};
+$('tagain').onclick=function(){st.forEach(function(x){x.classList.remove('on')});$('tthx').style.display='none';go(0)}})();
 document.getElementById('lead').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, m = document.getElementById('lmsg'), b = f.querySelector('button');
