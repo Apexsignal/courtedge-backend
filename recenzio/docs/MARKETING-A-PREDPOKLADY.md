@@ -46,3 +46,26 @@ Trh není omezení: v řádu desítek tisíc vhodných provozoven v CZ/SK stač�
 - Kolik z 14denních zkoušek přejde na placený tarif.
 - Odliv po prvních třech měsících.
 - Skutečná cena SMS u zvoleného poskytovatele (vliv na marži).
+
+## Velikost trhu a kolik firem je reálně k získání (odhad)
+Jisté ukotvení z veřejných zdrojů: v EU bylo v roce 2022 asi 1,96 mil. firem v ubytování a stravování, z toho 79 % jsou restaurace a bary ([Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php/Businesses_in_the_accommodation_and_food_services_sector)). V roce 2019 pracovalo v EU 1,7 mil. kadeřníků a kosmetiček ([Eurostat](https://ec.europa.eu/eurostat/en/web/products-eurostat-news/-/DDN-20200612-1)). Ostatní čísla jsou **moje hrubé odhady** a je nutné je ověřit v databázi Eurostat (kódy NACE 96.02 kadeřnictví, 86.23 zubaři, 45.20 autoservisy, 93.13 fitness, 75 veterináři).
+
+| Úroveň | Odhad firem | Jak vzniklo |
+|---|---|---|
+| Všechny místní firmy se Google profilem v EU | 5–8 mil. | restaurace ~1,5 mil. + služby, obchody, řemeslníci |
+| Vhodné pro Plausio (služby s návštěvou a známým klientem: salony, zubaři a lékaři, autoservisy, fitness, veterináři, fyzioterapie) | 1,5–2 mil. | zejména kadeřnictví a kosmetika ~0,6–0,8 mil. (z 1,7 mil. zaměstnanců, při ~2,5 osobách na salon) |
+| Tamtéž v CZ + SK + PL + DE + AT (~150 mil. obyvatel, ~1/3 EU) | 500–650 tis. | podle počtu obyvatel |
+| Tamtéž jen v CZ + SK (~16 mil. obyvatel) | 55–75 tis. | podle počtu obyvatel |
+| Ochotné platit za takový nástroj | 10–15 % z toho | řada firem Google recenze neřeší vůbec |
+| **Reálně získatelné za 24 měsíců** | **300–1 000 firem** | viz scénáře |
+
+Závěr: trh je mnohonásobně větší než to, co stihneme obsloužit. Omezení je rozpočet a čas na prodej, ne počet firem.
+
+## Peníze (24 měsíců)
+Kurz ~25 Kč/€. ARPU 1 205 Kč.
+| Scénář | Klientů po 24 měs. | Obrat/měsíc (MRR) | Roční obrat (ARR) |
+|---|---|---|---|
+| Opatrný (jen CZ/SK) | ~70 | ~86 tis. Kč (~3 400 €) | ~1,0 mil. Kč |
+| Realistický (CZ/SK + začátek PL/DE) | ~355 až 700 | ~430 až 840 tis. Kč (~17 až 34 tis. €) | ~5 až 10 mil. Kč |
+| Ambiciózní (několik zemí, vysoký rozpočet) | ~1 080 | ~1,3 mil. Kč (~52 tis. €) | ~15,6 mil. Kč |
+Hrubý zisk je ~72 % obratu, čistý zisk je výrazně nižší (marketing, podpora, plat, daně).
