@@ -249,7 +249,7 @@ function welcomeEmail(b) {
   const base = BASE_URL();
   const ends = b.trial_ends_at ? new Date(b.trial_ends_at).toLocaleDateString('cs-CZ') : null;
   return { subject: `Plausio: vaše odkazy – ${b.name}`,
-    text: `Dobrý den,\n\nvaše firma ${b.name} je v Recenziu založena${ends ? ` (zkušební doba do ${ends}, ${PLANS.trial.contacts} kontaktů zdarma)` : ''}.\n\n` +
+    text: `Dobrý den,\n\nvaše firma ${b.name} je v Plausiu založena${ends ? ` (zkušební doba do ${ends}, ${PLANS.trial.contacts} kontaktů zdarma)` : ''}.\n\n` +
       `ADMINISTRACE (jen pro vás, neposílejte dál):\n${base}/a/${b.admin_key}\n\n` +
       `ODKAZ PRO ZAMĚSTNANCE (uložte na plochu telefonu):\n${base}/s/${b.staff_key}\n\n` +
       `PLAKÁT S QR KÓDEM pro klienty (vytiskněte):\n${base}/p/${b.public_key}\n\n` +
