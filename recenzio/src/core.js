@@ -69,11 +69,13 @@ function pickChannel(b, contactType) {
 }
 
 // method: 'client_self' (klient sám zadá kontakt a zaškrtne souhlas – nejsilnější doklad)
-//         'staff_verbal' (zaměstnanec potvrdí ústní souhlas; majitel to může vypnout)
+//         'paper'       (klient podepsal papírový souhlas, který firma uschovává; majitel to může vypnout)
+//         'staff_verbal' (zaměstnanec potvrdí ústní souhlas; slabší doklad, majitel to může vypnout)
 function createRequest(b, { staffId, contactName, contact, mood, consent, method = 'staff_verbal', ipHash = null }) {
-  if (!['client_self', 'staff_verbal'].includes(method)) return { error: 'Neznámý způsob souhlasu.' };
-  if (method === 'staff_verbal' && !b.consent_staff_entry) return { error: 'Tato firma vyžaduje, aby souhlas zadal klient sám (QR kód).', needsClient: true };
-  if (!consent) return { error: method === 'client_self' ? 'Pro odeslání je potřeba souhlas.' : 'Je potřeba potvrdit, že klient byl informován a souhlasí se zasláním zprávy.' };
+  if (!['client_self', 'paper', 'staff_verbal'].includes(method)) return { error: 'Neznámý způsob souhlasu.' };
+  if (method === 'staff_verbal' && !b.consent_staff_entry) return { error: 'Tato firma nepovoluje ústní souhlas. Klient podepíše papír nebo zadá kontakt sám (QR kód).', needsClient: true };
+  if (method === 'paper' && !b.consent_paper) return { error: 'Tato firma nepovoluje papírový souhlas. Klient zadá kontakt sám (QR kód).', needsClient: true };
+  if (!consent) return { error: method === 'client_self' ? 'Pro odeslání je potřeba souhlas.' : method === 'paper' ? 'Potvrďte, že klient podepsal papírový souhlas.' : 'Je potřeba potvrdit, že klient byl informován a souhlasí se zasláním zprávy.' };
   const c = normalizeContact(contact);
   if (!c) return { error: 'Neplatný telefon nebo e-mail.' };
   const staff = staffId ? db.prepare('SELECT * FROM staff WHERE id=? AND business_id=? AND active=1').get(staffId, b.id) : null;
@@ -88,7 +90,7 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
   if (usedFor(b.id, plan) >= plan.contacts) return { error: plan.total ? `Limit zkušební doby (${plan.contacts} kontaktů) je vyčerpán. Vyberte si tarif a pokračujte.` : `Měsíční limit tarifu ${plan.label} (${plan.contacts} kontaktů) je vyčerpán.`, limit: true };
   const channel = pickChannel(b, c.type);
   if (!channel) return { error: 'Pro tento typ kontaktu nemá firma zapnutý vhodný kanál.' };
-  const m = method === 'staff_verbal' && mood ? Math.min(5, Math.max(1, Number(mood))) : null;
+  const m = method !== 'client_self' && mood ? Math.min(5, Math.max(1, Number(mood))) : null;
   const t = now();
   const tok = token();
   const ct = consentText(b);
@@ -177,7 +179,7 @@ function consentProof(bid, id) {
       s.name staff, t.version, t.text FROM requests r LEFT JOIN staff s ON s.id=r.staff_id LEFT JOIN consent_texts t ON t.id=r.consent_text_id
       WHERE r.id=? AND r.business_id=?`).get(id, bid);
   if (!r) return null;
-  return { requestId: r.id, method: r.consent_method, methodLabel: r.consent_method === 'client_self' ? 'Klient sám (QR/odkaz)' : 'Ústní souhlas potvrdil zaměstnanec',
+  return { requestId: r.id, method: r.consent_method, methodLabel: r.consent_method === 'client_self' ? 'Klient sám (QR/odkaz)' : r.consent_method === 'paper' ? 'Podepsaný papírový souhlas (uložen ve firmě)' : 'Ústní souhlas potvrdil zaměstnanec',
     consentAt: r.consent_at, staff: r.staff, contact: r.contact_value, contactName: r.contact_name, textVersion: r.version, text: r.text, sentAt: r.sent_at, status: r.status };
 }
 

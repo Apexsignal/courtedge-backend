@@ -68,3 +68,5 @@ body.client h1{font-size:1.4rem;text-align:center}
 body.client .muted{color:#9fb0c8}body.client .card .muted{color:var(--muted)}
 .brandfoot{display:flex;justify-content:center;margin-top:1.4rem;opacity:.75}.brandfoot img{height:22px}
 @media(max-width:560px){.wrap{padding:14px 12px 32px}.card{padding:18px;border-radius:18px}.appbar .who{max-width:55%}}
+
+.how{display:grid;gap:8px;margin:.2rem 0 .6rem}.opt{display:flex;align-items:center;gap:10px;background:#f1f5f9;border:1.5px solid transparent;border-radius:12px;padding:.7rem .9rem;font-weight:600;margin:0;cursor:pointer}.opt input{width:auto;margin:0}.opt:has(input:checked){background:#e8f0fe;border-color:#2563eb}

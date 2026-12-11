@@ -107,13 +107,13 @@ async function handler(req, res) {
       const st = db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
       const today = db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>?').get(b.id, new Date().setHours(0, 0, 0, 0)).c;
       return json(res, 200, { business: b.name, staff: st, delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage,
-        publicKey: b.public_key, consentStaffEntry: !!b.consent_staff_entry, consentText: core.consentText(b).text, retentionDays: b.retention_days });
+        publicKey: b.public_key, consentStaffEntry: !!b.consent_staff_entry, consentPaper: !!b.consent_paper, consentText: core.consentText(b).text, retentionDays: b.retention_days });
     }
     if ((a = p.match(/^\/api\/staff\/([\w-]+)\/requests$/)) && m === 'POST') {
       if (limited(req, 60, 'staff-create')) return json(res, 429, { error: 'Příliš mnoho požadavků, zkuste to za chvíli.' });
       const b = bizBy('staff_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
       const body = await readBody(req);
-      const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, mood: body.mood, method: 'staff_verbal', consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
+      const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, mood: body.mood, method: body.method === 'paper' ? 'paper' : 'staff_verbal', consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
       return json(res, r.error ? 422 : 201, r);
     }
     if ((a = p.match(/^\/api\/staff\/([\w-]+)\/refusal$/)) && m === 'POST') { // klient u pokladny odmítl
@@ -221,9 +221,9 @@ async function handler(req, res) {
         // neuvedené pole ponechá dosavadní hodnotu (částečná aktualizace nesmí nic tiše vypnout)
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, widget_enabled=?, review_target=? WHERE id=?`)
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.widget_enabled, b.widget_enabled), rt, b.id);
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'staff' && !id && m === 'POST') {

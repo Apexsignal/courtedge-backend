@@ -11,7 +11,7 @@ cd plausio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
-npm test                        # 66 kontrol celého toku
+npm test                        # 67 kontrol celého toku
 ```
 Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
 
@@ -94,6 +94,7 @@ Záměrně **chybí** strukturovaný zápis hodnocení (schema.org) pro vyhledá
 |---|---|---|
 | **Klient sám** (`client_self`) | Klient naskenuje QR kód (plakát `/p/<klíč>`, nebo QR na telefonu zaměstnance), zadá svůj kontakt a **sám zaškrtne** nezaškrtnutý souhlas na stránce `/k/<klíč>`. | **Silný**: čas, hash IP, přesná verze textu |
 | **Ústně** (`staff_verbal`) | Zaměstnanec přečte klientovi větu („Můžeme vám jednou poslat SMS s prosbou o hodnocení…“) a potvrdí v aplikaci. | Slabší: dokládá jen zaměstnanec. Majitel to může **vypnout** v nastavení. |
+| **Papír** (`paper`) | Klient podepíše list souhlasu (tisk z aplikace, vlastní pro každou firmu). Zaměstnanec pak kontakt zadá a zvolí „Podepsal papírový souhlas“. | Dobrý doklad, list si firma uschová. Majitel to může vypnout. |
 
 Dále:
 - **Text souhlasu je verzovaný.** Změní-li se název, doba uložení nebo připomínka, vznikne nová verze. Každá žádost drží odkaz na verzi, kterou klient odsouhlasil (`consent_texts`).

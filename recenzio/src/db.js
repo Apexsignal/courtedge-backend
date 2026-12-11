@@ -91,13 +91,14 @@ function addColumn(table, col, def) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 addColumn('businesses', 'public_key', 'TEXT');                          // veřejný klíč pro QR plakát (není tajný)
+addColumn('businesses', 'consent_paper', 'INTEGER NOT NULL DEFAULT 1');       // smí zaměstnanec zadat kontakt klienta, který podepsal papírový souhlas?
 addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
 addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec zkušební doby (jen plan='trial')
 addColumn('businesses', 'widget_enabled', 'INTEGER NOT NULL DEFAULT 0'); // widget s hodnocením na webu firmy (výchozí vypnuto)
 addColumn('staff', 'place_id', 'TEXT');                                 // vlastní Google profil / odkaz na recenzi člověka (volitelně)
 addColumn('businesses', 'review_target', "TEXT NOT NULL DEFAULT 'business'"); // business | person | choice
 addColumn('requests', 'google_target', 'TEXT');                         // kam klient na Google klikl: business | person
-addColumn('requests', 'consent_method', 'TEXT');                        // client_self | staff_verbal
+addColumn('requests', 'consent_method', 'TEXT');                        // client_self | paper | staff_verbal
 addColumn('requests', 'consent_text_id', 'INTEGER');
 addColumn('requests', 'consent_at', 'INTEGER');
 addColumn('requests', 'consent_ip_hash', 'TEXT');                       // jen u souhlasu zadaného klientem (osolený hash)

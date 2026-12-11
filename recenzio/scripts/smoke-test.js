@@ -91,6 +91,12 @@ const { start } = require('../src/server');
   const noVerbal = await mk({ contact: '604000111' }); assert.equal(noVerbal.status, 422); assert.ok((await noVerbal.json()).needsClient);
   assert.equal((await cpost({ contact: '604000111', consent: true })).status, 201); step('majitel vypne ústní souhlas: zaměstnanec nemůže, klient přes QR ano');
   db.prepare('UPDATE businesses SET consent_staff_entry=1 WHERE id=?').run(b.id);
+  // papírový souhlas: samostatný způsob, lze vypnout, ukládá se jako 'paper'
+  const pp = await mk({ contact: '604000222', method: 'paper' }); assert.equal(pp.status, 201);
+  assert.equal(db.prepare("SELECT consent_method m FROM requests WHERE id=?").get((await pp.json()).id ?? db.prepare('SELECT MAX(id) i FROM requests').get().i).m, 'paper');
+  db.prepare('UPDATE businesses SET consent_paper=0 WHERE id=?').run(b.id);
+  const noPaper = await mk({ contact: '604000333', method: 'paper' }); assert.equal(noPaper.status, 422); assert.ok((await noPaper.json()).needsClient);
+  db.prepare('UPDATE businesses SET consent_paper=1 WHERE id=?').run(b.id); step('papírový souhlas: uloží se jako „paper“ a majitel ho může vypnout');
   // odmítnutí u pokladny
   assert.equal((await post(`/api/staff/${b.staff_key}/refusal`, { contact: '605 222 333' })).status, 200);
   assert.equal((await mk({ contact: '605222333' })).status, 422); assert.equal((await cpost({ contact: '605222333', consent: true })).status, 422); step('„klient nechce zprávy“: kontakt je zablokován pro zaměstnance i QR');
