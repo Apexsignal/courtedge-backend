@@ -1,5 +1,5 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plakát s QR kódem</title><meta name="robots" content="noindex">
+<title>Tisk: plakát a papírový souhlas</title><meta name="robots" content="noindex">
 <style>
 @page{size:A4;margin:0}*{box-sizing:border-box;margin:0}
 body{font:20px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;background:#e2e8f0;padding:24px}
@@ -11,18 +11,34 @@ ol{text-align:left;font-size:1.25rem;display:grid;gap:.6rem;margin:0 0 1.8rem;pa
 .fine{font-size:.78rem;color:#64748b;max-width:140mm;margin-top:auto}
 .bar{max-width:210mm;margin:0 auto 16px;display:flex;justify-content:flex-end}
 .bar button{font:inherit;font-weight:600;font-size:1rem;background:#2563eb;color:#fff;border:0;border-radius:10px;padding:.7rem 1.3rem;cursor:pointer}
-@media print{body{background:#fff;padding:0}.bar{display:none}.sheet{width:auto;min-height:0;height:297mm}}
+.tabs{display:flex;gap:8px;margin-right:auto}.tabs button{background:#fff;color:#0b1f3a;border:1px solid #cbd5e1}.tabs button.on{background:#0b1f3a;color:#fff;border-color:#0b1f3a}
+.why{background:#e8f0fe;border-radius:14px;padding:.8rem 1.1rem;font-size:1.02rem;color:#0b1f3a;max-width:150mm;margin:0 0 1.2rem}
+.form{align-items:stretch;text-align:left}.form h1{font-size:2rem;margin:.4rem 0 .8rem}
+.consent{border:1px solid #cbd5e1;border-radius:12px;padding:.9rem 1.1rem;font-size:.92rem;line-height:1.5;color:#1e293b;white-space:pre-line;margin-bottom:1rem}
+.fld{display:grid;grid-template-columns:42mm 1fr;align-items:end;gap:10px;margin:.9rem 0;font-size:1rem}.fld i{border-bottom:1.5px solid #334155;height:1.6rem;display:block}
+.sheet[hidden]{display:none}
+.lst{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:1rem}.lst th{text-align:left;color:#64748b;font-weight:600;padding:4px 6px;border-bottom:2px solid #334155}.lst td{height:12.5mm;border-bottom:1px solid #94a3b8;border-right:1px solid #e2e8f0}.lst td:last-child{border-right:0}.lst td:nth-child(1){width:30%}.lst td:nth-child(2){width:32%}.lst td:nth-child(3){width:14%}
+@media print{.sheet[hidden]{display:none}body{background:#fff;padding:0}.bar{display:none}.sheet{width:auto;min-height:0;height:297mm}}
 </style><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body>
-<div class="bar"><button onclick="print()">Vytisknout</button></div>
+<div class="bar"><div class="tabs"><button id="t1" class="on">Plakát s QR kódem</button><button id="t2">Papírový souhlas</button></div><button onclick="print()">Vytisknout</button></div>
 <div class="sheet">
 <div class="biz" id="biz">…</div>
 <h1>Chcete po návštěvě dostat odkaz na hodnocení?</h1>
 <div class="qr"><img id="qr" alt="QR kód" style="width:100%;height:100%"></div>
+<div class="why">Pošleme vám jednu krátkou zprávu s odkazem na hodnocení. Vaše hodnocení pomáhá dalším lidem s rozhodováním a nám pomáhá se zlepšovat. Zabere to 10 sekund.</div>
 <ol><li>Naskenujte QR kód telefonem</li><li>Zadejte svůj telefon nebo e-mail a zaškrtněte souhlas</li><li>Po návštěvě vám pošleme zprávu s hodnocením (10 sekund)</li></ol>
-<div class="fine">Bez vašeho souhlasu vám nic neposíláme. Dostanete jednu zprávu a případně jednu připomínku. Odhlásit se můžete odkazem v každé zprávě.</div>
+<div class="fine">Souhlas se zpracováním kontaktu (GDPR) udělíte zaškrtnutím při zadání. Kdykoli ho můžete odvolat. Bez vašeho souhlasu vám nic neposíláme. Dostanete jednu zprávu a případně jednu připomínku. Odhlásit se můžete odkazem v každé zprávě.</div>
+</div>
+<div class="sheet form" id="paper" hidden>
+<div class="biz" id="biz2">…</div>
+<h1>Souhlas s kontaktováním</h1>
+<div class="consent" id="ctext2"></div>
+<table class="lst"><thead><tr><th>Jméno</th><th>Telefon nebo e-mail</th><th>Datum</th><th>Podpis</th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></tbody></table>
+<div class="fine" style="margin-top:auto;max-width:none">Každý klient podepíše svůj řádek. Vyplněný list uschovejte jako doklad o souhlasu a kontakt zadejte v aplikaci (Zadat klienta). Zde se údaje dále neukládají.</div>
 </div>
 <script>
 const pub=location.pathname.split('/')[2];
-fetch(`/api/consent/${pub}/info`).then(r=>r.json()).then(d=>{document.getElementById('biz').textContent=d.business;document.title='Plakát – '+d.business});
+fetch(`/api/consent/${pub}/info`).then(r=>r.json()).then(d=>{document.getElementById('biz').textContent=document.getElementById('biz2').textContent=d.business;document.getElementById('ctext2').textContent=d.consentText;document.title='Plakát – '+d.business});
+const T=(a)=>{document.querySelector('.sheet:not(.form)').hidden=a;document.getElementById('paper').hidden=!a;t1.className=a?'':'on';t2.className=a?'on':''};t1.onclick=()=>T(false);t2.onclick=()=>T(true);
 document.getElementById('qr').src=`/qr/${pub}.svg`;
 </script></body></html>
