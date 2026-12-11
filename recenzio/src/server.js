@@ -97,7 +97,18 @@ async function handler(req, res) {
         .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, String(b.note || '').slice(0, 500), now());
       return json(res, 201, { ok: true });
     }
-    if ((a = p.match(/^\/img\/(p\d+\.jpg|app-\w+\.jpg|[\w-]+\.svg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), a[1].endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
+    if (p === '/video/plausio-demo.mp4') { // video s podporou Range (Safari/iOS)
+      const f = path.join(PUB, 'video', 'plausio-demo.mp4'); if (!fs.existsSync(f)) return send(res, 404, 'Nenalezeno', 'text/plain');
+      const size = fs.statSync(f).size, h = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+      const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (rg) {
+        let s0 = rg[1] === '' ? size - Number(rg[2]) : Number(rg[1]), e0 = rg[1] === '' || rg[2] === '' ? size - 1 : Number(rg[2]);
+        if (!(s0 >= 0 && s0 <= e0 && e0 < size)) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+        res.writeHead(206, { ...h, 'Content-Range': `bytes ${s0}-${e0}/${size}`, 'Content-Length': e0 - s0 + 1 }); return fs.createReadStream(f, { start: s0, end: e0 }).pipe(res);
+      }
+      res.writeHead(200, { ...h, 'Content-Length': size }); return fs.createReadStream(f).pipe(res);
+    }
+    if ((a = p.match(/^\/img\/(p\d+\.jpg|app-\w+\.jpg|demo-poster\.jpg|[\w-]+\.svg)$/))) { const f = path.join(PUB, 'img', a[1]); return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), a[1].endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg', { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Nenalezeno', 'text/plain'); }
     if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(PUB, 'style.css')), 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
 
     // ---------- zaměstnanec ----------

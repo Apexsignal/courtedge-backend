@@ -105,6 +105,8 @@ const { start } = require('../src/server');
   assert.equal(db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=?').get(b.id).c, 1);
   assert.equal((await fetch(U('/q/neexistuje'), { redirect: 'manual' })).status, 404);
   assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');
+  const vr = await fetch(U('/video/plausio-demo.mp4'), { headers: { Range: 'bytes=0-99' } }); assert.equal(vr.status, 206); assert.equal((await vr.arrayBuffer()).byteLength, 100);
+  assert.equal((await fetch(U('/img/demo-poster.jpg'))).status, 200); step('video na hlavní stránce se přehrává (Range) a má náhled');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');
