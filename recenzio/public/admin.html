@@ -5,7 +5,7 @@
 <div class="row" style="align-items:center;margin-bottom:.4rem"><h1 style="flex:3;margin:0">Přehled</h1>
 <select id="days" style="flex:1;max-width:200px"><option value="7">7 dní</option><option value="30" selected>30 dní</option><option value="90">90 dní</option><option value="365">rok</option></select></div>
 
-<div class="card" id="trial" hidden style="border-color:#2563eb;background:#eef4ff"><h2 id="trialH"></h2><p class="muted" id="trialP"></p><p><a class="btn" href="/#demo">Chci pokračovat – vybrat tarif</a></p></div>
+<div class="card" id="trial" hidden style="border-color:#2563eb;background:#eef4ff"><h2 id="trialH"></h2><p class="muted" id="trialP"></p><div id="planBtns" class="row" style="gap:10px;margin-top:.4rem"></div><p class="muted" id="planNote" style="margin-top:.6rem"></p></div>
 
 <div class="card" id="setup" hidden><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-zap"/></svg></span><span>Začínáme – 3 kroky</span></h2><ol class="steps3" id="setupL"></ol></div>
 
@@ -100,7 +100,7 @@ async function load(){
     alert(`DOKLAD O SOUHLASU\n\nZpůsob: ${p.methodLabel}\nČas souhlasu: ${new Date(p.consentAt).toLocaleString('cs-CZ')}\nKontakt: ${p.contact||'(smazáno dle retence)'}\nZaměstnanec: ${p.staff||'–'}\nVerze textu: ${p.textVersion}\n\n${p.text}`)});
   document.querySelectorAll('[data-del]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();if(!confirm('Smazat osobní údaje klienta a zablokovat další zprávy?'))return;await fetch(api('requests/'+a.dataset.del),{method:'DELETE'});load()});
   const f=$('#set');for(const [k,v] of Object.entries(b)){const el=f.elements[k];if(!el)continue;el.type==='checkbox'?el.checked=!!v:el.value=v??''}
-  f.elements.place_id.value=b.place_id||'';$('#plan').textContent=`Tarif ${s.usage.plan}: využito ${s.usage.used} z ${s.usage.limit} kontaktů tento měsíc`;
+  f.elements.place_id.value=b.place_id||'';$('#plan').innerHTML=`Tarif ${s.usage.plan}: využito ${s.usage.used} z ${s.usage.limit} kontaktů tento měsíc`+(d.billing.hasCustomer?' · <a href="#" id="portal">Platby a faktury</a>':'');if($('#portal'))$('#portal').onclick=async ev=>{ev.preventDefault();const r=await fetch(api('billing-portal'),{method:'POST'});const j=await r.json();r.ok?location.href=j.url:toast(j.error,1)};
   $('#staffList').innerHTML=d.staff.map(x=>`<div class="row srow" style="align-items:center;flex-wrap:nowrap;${x.active?'':'opacity:.5'}"><b style="flex:0 0 130px">${e(x.name)}</b><input type="text" data-pl="${x.id}" value="${e(x.place_id||'')}" placeholder="odkaz na Google recenzi (nepovinné)" style="flex:1"><button class="sec" data-sv="${x.id}" style="flex:0">Uložit</button><a href="#" data-st="${x.id}" style="flex:0 0 60px">${x.active?'vypnout':'zapnout'}</a></div>`).join('');
   document.querySelectorAll('[data-sv]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const id=a.dataset.sv,v=document.querySelector(`[data-pl="${id}"]`).value;const r=await fetch(api('staff/'+id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place_id:v})});const j=await r.json();r.ok?(toast('Uloženo'),load()):toast(j.error,1)});
   document.querySelectorAll('[data-st]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();await fetch(api('staff/'+a.dataset.st),{method:'DELETE'});load()});
@@ -110,6 +110,10 @@ async function load(){
   const st=d.setup||{},steps=[[st.google,'Vložte odkaz na Google recenzi firmy','Nastavení níže → „Odkaz na Google recenzi firmy“'],[st.staff,'Přidejte zaměstnance','Sekce Zaměstnanci níže'],[st.first,'Pošlete první žádost','Pošlete zaměstnancům odkaz nahoře a vyzkoušejte to na sobě']];
   $('#setup').hidden=steps.every(x=>x[0]);$('#setupL').innerHTML=steps.map(x=>`<li class="${x[0]?'done':''}"><b>${x[0]?'✓ ':''}${x[1]}</b><br><span class="muted">${x[2]}</span></li>`).join('');
   const u=s.usage;$('#trial').hidden=!u.trial;
+  const pb=$('#planBtns');pb.innerHTML=['start','standard','pro'].map(k=>`<button class="${k==='standard'?'':'sec'}" data-plan="${k}">${d.plans[k].label} · ${d.plans[k].price.toLocaleString("cs-CZ")} Kč/měs. (${d.plans[k].contacts} kontaktů)</button>`).join('');
+  $('#planNote').textContent=d.billing.enabled?'Platba kartou, zrušit můžete kdykoli. Ceny jsou konečné.':'Platby se právě zapínají. Napište nám a tarif vám aktivujeme ručně.';
+  pb.onclick=async ev=>{const k=ev.target.dataset?.plan;if(!k)return;const r=await fetch(api('checkout'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:k})});const j=await r.json();r.ok?location.href=j.url:toast(j.error,1)};
+  if(new URLSearchParams(location.search).get('paid')==='1'){toast('Platba přijata. Tarif se aktivuje během chvíle.');history.replaceState(null,'',location.pathname)}
   if(u.trial){$('#trialH').textContent=u.trialEnded?'Zkušební doba skončila':'Zkušební doba do '+new Date(u.trialEndsAt).toLocaleDateString('cs-CZ');
     $('#trialP').textContent=u.trialEnded?'Nové žádosti už nelze zadávat. Vyberte si tarif a pokračujte. Dosavadní data zůstávají.':`Využito ${u.used} z ${u.limit} kontaktů zdarma. Po skončení zkoušky nebo vyčerpání kontaktů zvolíte tarif.`}
   const wd=d.widget;window._prev=wd.previewUrl;$('#wOn').checked=!!b.widget_enabled;$('#wBox').hidden=!b.widget_enabled;embedUpdate();

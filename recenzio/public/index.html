@@ -348,10 +348,13 @@ section{padding:80px 0}
 
 <footer><div class="wrap">
   <span>© <script>document.write(new Date().getFullYear())</script> Plausio</span>
-  <span><a href="/roi">Kalkulačka</a> · <a href="/app">Přihlášení do aplikace</a></span>
+  <span><a href="/roi">Kalkulačka</a> · <a href="/app">Přihlášení do aplikace</a> · <a href="/soukromi">Ochrana údajů</a> · <a href="#" data-cookie-settings>Nastavení cookies</a></span>
 </div></footer>
 
+<script src="/config.js"></script><script src="/consent-banner.js"></script>
 <script>
+/* utm z odkazu reklamy se přenese do odkazů na registraci (jen v URL, nic neukládáme) */
+(function(){var q=location.search;if(/utm_/.test(q))document.querySelectorAll('a[href^="/registrace"]').forEach(function(a){a.href='/registrace'+q})})();
 document.getElementById('lead').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, m = document.getElementById('lmsg'), b = f.querySelector('button');

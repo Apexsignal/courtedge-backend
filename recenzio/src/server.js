@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const core = require('./core');
+const billing = require('./billing');
 const { esc, hashContact, parseGoogleTarget, placeIdOf } = require('./util');
 const qrcode = require('../vendor/qrcode.js');
 
@@ -53,6 +54,8 @@ async function handler(req, res) {
   try {
     if (p === '/health') return json(res, 200, { ok: true });
     if (p === '/' || p === '/roi' || p === '/app' || p === '/registrace') return page(res, { '/': 'index.html', '/app': 'app.html', '/roi': 'roi.html', '/registrace': 'signup.html' }[p]);
+    if (p === '/soukromi') return page(res, 'privacy.html');
+    if (p === '/config.js') return send(res, 200, `window.PLAUSIO_CFG=${JSON.stringify({ gtag: /^(G|AW)-[A-Z0-9]+$/i.test(process.env.GTAG_ID || '') ? process.env.GTAG_ID : null, adsLabel: /^[\w-]+$/.test(process.env.GADS_SIGNUP_LABEL || '') ? process.env.GADS_SIGNUP_LABEL : null })};`, 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if ((a = p.match(/^\/api\/resolve\/([\w-]+)$/)) && m === 'GET') { // vstup do appky: rozpozná odkaz zaměstnance / majitele
       if (limited(req, 20, 'resolve')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       if (bizBy('admin_key', a[1])) return json(res, 200, { path: '/a/' + a[1] });
@@ -65,7 +68,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, utm_source: b.utm_source, utm_campaign: b.utm_campaign });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -77,6 +80,7 @@ async function handler(req, res) {
     }
 
     // ---------- widget pro web firmy ----------
+    if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {
@@ -221,6 +225,15 @@ async function handler(req, res) {
       if (m === 'POST') { core.optOutByToken(a[1]); return send(res, 200, '<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Hotovo ✔</h2><p>Už vám nebudeme posílat žádné zprávy s prosbou o hodnocení.</p>', 'text/html; charset=utf-8'); }
       return send(res, 200, `<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Odhlášení ze zpráv</h2><p>Potvrďte, že už nechcete dostávat zprávy s prosbou o hodnocení.</p><form method=post><button style="padding:.8rem 1.4rem;font-size:1rem">Odhlásit</button></form>`, 'text/html; charset=utf-8');
     }
+    // Stripe webhook: tělo potřebujeme v původní podobě kvůli podpisu
+    if (p === '/webhooks/stripe' && m === 'POST') {
+      if (!billing.webhookReady()) return json(res, 503, { error: 'Platby nejsou nastaveny.' });
+      const chunks = []; let size = 0; for await (const c of req) { size += c.length; if (size > 200_000) return json(res, 413, { error: 'payload' }); chunks.push(c); }
+      const raw = Buffer.concat(chunks).toString();
+      if (!billing.verify(raw, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET)) return json(res, 400, { error: 'Neplatný podpis.' });
+      let evt; try { evt = JSON.parse(raw); } catch { return json(res, 400, { error: 'Neplatné tělo.' }); }
+      billing.handleEvent(evt); return json(res, 200, { received: true });
+    }
     // příchozí SMS/WhatsApp „STOP“ (Twilio webhook)
     if (p === '/webhooks/inbound' && m === 'POST') {
       const b = await readBody(req);
@@ -236,8 +249,8 @@ async function handler(req, res) {
       if (what === 'dashboard' && m === 'GET') {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.sent_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
-        const { admin_key, staff_key, public_key, ...safe } = b;
-        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
+        const { admin_key, staff_key, public_key, stripe_customer, stripe_sub, ...safe } = b;
+        return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
           setup: { google: !!core.googleUrl(b), staff: db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {
@@ -254,6 +267,15 @@ async function handler(req, res) {
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, b.id);
         return json(res, 200, { ok: true });
+      }
+      if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána
+        if (!billing.enabled()) return json(res, 503, { error: 'Platby zatím nejsou zapnuty. Napište nám a tarif aktivujeme ručně.' });
+        if (b.stripe_sub) return json(res, 409, { error: 'Máte aktivní předplatné. Změnu tarifu nám prosím napište.' });
+        try { return json(res, 200, { url: await billing.createCheckout(b, String((await readBody(req)).plan)) }); } catch (e) { return json(res, 422, { error: e.message }); }
+      }
+      if (what === 'billing-portal' && m === 'POST') {
+        if (!billing.enabled()) return json(res, 503, { error: 'Platby zatím nejsou zapnuty.' });
+        try { return json(res, 200, { url: await billing.createPortal(b) }); } catch (e) { return json(res, 422, { error: e.message }); }
       }
       if (what === 'staff' && !id && m === 'POST') {
         const s = await readBody(req); const name = String(s.name || '').trim().slice(0, 60);

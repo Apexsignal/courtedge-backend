@@ -42,3 +42,14 @@ Nejdřív nechte `PROVIDER_MODE=dry-run` a vyzkoušejte registraci. Do `live` p�
 - obchodní podmínky, zpracovatelská smlouva, zásady zpracování osobních údajů (právník),
 - ostrý test Twilio (SMS/WhatsApp, schválení šablony, registrace odesílatele) a Resend (ověřená doména, SPF/DKIM/DMARC),
 - registrace u ÚOOÚ není pro tento typ zpracování obecně potřeba, ale ověřte s právníkem.
+
+
+## Ostré spuštění (kontrolní seznam)
+1. **Placený server s trvalým diskem.** Na Renderu plán Starter nebo vyšší + disk připojený na `/data` (DB_FILE=/data/plausio.db). Bez disku se při každém nasazení data smažou.
+2. **Vlastní doména.** Registrace domény (ověřte dostupnost a ochrannou známku), v Renderu Settings → Custom Domains, pak nastavte `BASE_URL=https://vase-domena.cz`. Odkazy ve zprávách a QR kódy se tvoří z této adresy, proto ji nastavte před tiskem plakátů.
+3. **Platby (Stripe).** Založte účet, v Developers vytvořte klíč a webhook na `<BASE_URL>/webhooks/stripe` s událostmi `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`. Klíč (`STRIPE_SECRET_KEY`) a podpis (`STRIPE_WEBHOOK_SECRET`) nastavte jako proměnné prostředí. Nejdřív vyzkoušejte v testovacím režimu (karta 4242 4242 4242 4242). Ceny v aplikaci jsou konečné (včetně DPH, pokud jste plátce, zaúčtujte je podle toho). Změna tarifu u aktivního předplatného zatím jde přes zákaznickou podporu, správa karty a faktur přes „Platby a faktury“.
+4. **Měření reklam.** `GTAG_ID` (G-… nebo AW-…) a případně `GADS_SIGNUP_LABEL` (štítek konverze). Skript se načte až po souhlasu s cookies.
+5. **Zásady ochrany údajů.** Doplňte [DOPLNIT] v `public/privacy.html` a nechte text projít právníkem.
+6. **Skutečné odesílání.** `PROVIDER_MODE=live` s Twilio a Resend (viz výše), ověřit SMS na reálný telefon.
+7. **Záloha.** `node scripts/backup.js` pravidelně (cron) a kopie mimo server.
+8. **Přehled růstu:** `node scripts/report.js` ukáže registrace podle kampaní a počet platících.

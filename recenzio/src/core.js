@@ -225,7 +225,7 @@ module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusine
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 14;
-function signup({ name, email, staff = [], place_id = null, review_target = 'business' }) {
+function signup({ name, email, staff = [], place_id = null, review_target = 'business', utm_source = null, utm_campaign = null }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);
   if (!n) return { error: 'Zadejte název firmy.' };
@@ -243,7 +243,8 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   }
   const rt = ['business', 'person', 'choice'].includes(review_target) ? review_target : 'business';
   const b = createBusiness({ name: n, place_id: gt.value, channel: 'sms', plan: 'trial', owner_email: c.value, staff: people.length ? people.slice(0, 15) : [n], review_target: rt });
-  db.prepare('UPDATE businesses SET trial_ends_at=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, b.id);
+  const clean = (x) => (String(x || '').replace(/[^\w.\-]/g, '').slice(0, 60) || null);
+  db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), b.id);
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
 }
 function welcomeEmail(b) {

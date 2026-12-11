@@ -40,3 +40,12 @@ Měří registrace a placení lidí, kteří nás neznají.
 
 ## Pozor na zkreslení
 Lidé ze zdvořilosti říkají „ano, to je dobré“. Počítejte jen to, co udělají: zaplatí, nastaví firmu, pošlou první žádosti.
+
+## Texty pro oslovení majitelů (upravte podle oboru)
+**SMS / zpráva (kadeřnictví, ordinace, servis):**
+„Dobrý den, tady [jméno]. Dělám jednoduchou službu, díky které vaši klienti po návštěvě nechají Google recenzi na jedno kliknutí. Chci se zeptat dvou věcí, jak recenze řešíte vy. Zabere to 10–15 minut, můžu se zastavit nebo zavolat? Nic neprodávám, potřebuji radu.“
+
+**E-mail, předmět:** „Dvě otázky k Google recenzím vašeho [obor]“
+„Dobrý den, jmenuji se [jméno] a vyvíjím nástroj, který malým firmám pomáhá získávat víc Google recenzí od skutečných klientů. Než ho dokončím, chci slyšet, jak to dnes děláte vy. Mohl bych vám položit pár otázek (10–15 minut)? Za ochotu nabídnu 3 měsíce zdarma. Děkuji, [jméno].“
+
+**Poznámka k rozhovoru:** nejdřív se ptejte, ukázat video až v polovině a cenu zjistěte otázkou, ne nabídkou.

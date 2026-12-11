@@ -91,6 +91,10 @@ function addColumn(table, col, def) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 addColumn('businesses', 'public_key', 'TEXT');                          // veřejný klíč pro QR plakát (není tajný)
+addColumn('businesses', 'stripe_customer', 'TEXT');                       // Stripe: zákazník (platby)
+addColumn('businesses', 'stripe_sub', 'TEXT');                            // Stripe: aktivní předplatné
+addColumn('businesses', 'utm_source', 'TEXT');                            // odkud firma přišla (reklama, doporučení…)
+addColumn('businesses', 'utm_campaign', 'TEXT');
 addColumn('businesses', 'consent_paper', 'INTEGER NOT NULL DEFAULT 1');       // smí zaměstnanec zadat kontakt klienta, který podepsal papírový souhlas?
 addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
 addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec zkušební doby (jen plan='trial')

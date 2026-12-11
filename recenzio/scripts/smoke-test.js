@@ -112,6 +112,26 @@ const { start } = require('../src/server');
   const orow = db.prepare('SELECT * FROM requests WHERE token=?').get(ob.token); assert.ok(orow);
   db.prepare('UPDATE requests SET google_clicked_at=?, send_at=? WHERE id=?').run(Date.now(), Date.now() - 1000, orow.id);
   await core.processDue(); assert.equal(db.prepare('SELECT status FROM requests WHERE id=?').get(orow.id).status, 'cancelled'); db.prepare('UPDATE requests SET google_clicked_at=NULL WHERE id=?').run(orow.id); step('klient ohodnotí hned po souhlasu přes QR: odkaz hodnocení se vrátí a zpráva se už neodešle');
+  // platby (Stripe, falešná brána): checkout, podepsaný webhook, změna tarifu, zrušení
+  const billing = require('../src/billing'); const crypto = require('crypto');
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x'; process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  let sent = null; billing.setFetcher(async (url, opts) => { sent = { url, body: String(opts.body) }; return { ok: true, json: async () => ({ url: 'https://checkout.stripe.test/s/1', id: 'cs_1' }) }; });
+  const payb = core.signup({ name: 'Platící firma', email: 'plati@example.cz' }).business;
+  const ck = await post(`/api/admin/${payb.admin_key}/checkout`, { plan: 'standard' }); assert.equal(ck.status, 200); assert.equal((await ck.json()).url, 'https://checkout.stripe.test/s/1');
+  assert.ok(sent.body.includes('unit_amount%5D=139000') && sent.body.includes('currency%5D=czk')); assert.equal((await post(`/api/admin/${payb.admin_key}/checkout`, { plan: 'trial' })).status, 422);
+  const evt = JSON.stringify({ type: 'checkout.session.completed', data: { object: { mode: 'subscription', client_reference_id: String(payb.id), customer: 'cus_1', subscription: 'sub_1', metadata: { plan: 'standard' } } } });
+  const sig = (body, t = Math.floor(Date.now() / 1000), sec = 'whsec_test') => `t=${t},v1=${crypto.createHmac('sha256', sec).update(`${t}.${body}`).digest('hex')}`;
+  const wh = (body, sg) => fetch(U('/webhooks/stripe'), { method: 'POST', headers: { 'Stripe-Signature': sg, 'Content-Type': 'application/json' }, body });
+  assert.equal((await wh(evt, sig(evt, undefined, 'spatny'))).status, 400); assert.equal((await wh(evt, sig(evt, 1))).status, 400); assert.equal(db.prepare('SELECT plan FROM businesses WHERE id=?').get(payb.id).plan, 'trial');
+  assert.equal((await wh(evt, sig(evt))).status, 200); const paid = db.prepare('SELECT plan, stripe_customer c, stripe_sub s, trial_ends_at t FROM businesses WHERE id=?').get(payb.id); assert.deepEqual([paid.plan, paid.c, paid.s, paid.t], ['standard', 'cus_1', 'sub_1', null]);
+  assert.equal((await post(`/api/admin/${payb.admin_key}/checkout`, { plan: 'pro' })).status, 409);
+  const del = JSON.stringify({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_1' } } }); assert.equal((await wh(del, sig(del))).status, 200);
+  assert.equal(db.prepare('SELECT plan FROM businesses WHERE id=?').get(payb.id).plan, 'trial'); assert.ok(core.trialEnded(db.prepare('SELECT * FROM businesses WHERE id=?').get(payb.id)));
+  const dd = await (await fetch(U(`/api/admin/${payb.admin_key}/dashboard`))).json(); assert.ok(dd.billing.enabled && !('stripe_customer' in dd.business));
+  delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; step('platby: checkout v Kč, webhook jen s platným podpisem, aktivace i zrušení tarifu');
+  // měření a zásady: utm se uloží, stránky se načtou
+  const ut = core.signup({ name: 'Z reklamy', email: 'reklama@example.cz', utm_source: 'google', utm_campaign: 'test1<script>' }).business; const ub = db.prepare('SELECT utm_source s, utm_campaign c FROM businesses WHERE id=?').get(ut.id); assert.deepEqual([ub.s, ub.c], ['google', 'test1script']);
+  for (const pth of ['/soukromi', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');

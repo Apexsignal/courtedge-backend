@@ -39,15 +39,15 @@ button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#256
 </form></div>
 <div id="done" class="done" hidden><div class="tick">✓</div><h1>Hotovo</h1><p class="sub" id="msg"></p><p class="sub">Nic nepřišlo? Zkontrolujte nevyžádanou poštu.</p>
 <div class="dev" id="dev" hidden><b style="margin:0">Ukázkový režim: odkazy zobrazeny rovnou</b><b>Administrace:</b><a id="l1"></a><b>Pro zaměstnance:</b><a id="l2"></a><b>Plakát:</b><a id="l3"></a></div></div>
-<a class="back" href="/">← Zpět na úvodní stránku</a></div>
+<a class="back" href="/">← Zpět na úvodní stránku</a><p style="text-align:center;font-size:.8rem;margin-top:.6rem"><a href="/soukromi" style="color:#64748b">Ochrana údajů</a> · <a href="#" data-cookie-settings style="color:#64748b">Nastavení cookies</a></p></div>
 <script>
 const $=s=>document.querySelector(s);
 $('#f').onsubmit=async ev=>{ev.preventDefault();$('#er').textContent='';
   if(!$('#a').checked){$('#er').textContent='Potvrďte prosím prohlášení o souhlasu klientů.';return}
   $('#go').disabled=true;
-  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#n').value,email:$('#e').value,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utm_source:new URLSearchParams(location.search).get('utm_source'),utm_campaign:new URLSearchParams(location.search).get('utm_campaign'),name:$('#n').value,email:$('#e').value,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#er').textContent=d.error||'Něco se nepovedlo.';return}
-  $('#form').hidden=true;$('#done').hidden=false;$('#msg').textContent=d.message||'Hotovo.';
+  $('#form').hidden=true;$('#done').hidden=false;window.plausioTrack&&plausioTrack('sign_up');$('#msg').textContent=d.message||'Hotovo.';
   if(d.devLinks){$('#dev').hidden=false;for(const [i,k] of [['l1','admin'],['l2','staff'],['l3','poster']]){const a=$('#'+i);a.href=a.textContent=d.devLinks[k]}}};
-</script></body></html>
+</script><script src="/config.js"></script><script src="/consent-banner.js"></script></body></html>
