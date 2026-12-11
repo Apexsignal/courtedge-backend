@@ -27,7 +27,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const num=n=>String(n).replace('.',',');
 const stars=(v,cls='')=>`<span class="stars ${cls}" style="--p:${Math.max(0,Math.min(100,v/5*100))}%" aria-label="${num(v)} z 5">★★★★★</span>`;
 const resize=()=>parent.postMessage({type:'plausio-height',key,h:document.documentElement.scrollHeight},'*');
-fetch('/api/widget/'+key).then(r=>r.json()).then(d=>{
+fetch('/api/widget/'+key+(qs.get('staff')?'?staff='+encodeURIComponent(qs.get('staff')):'')).then(r=>r.json()).then(d=>{
   const root=document.getElementById('root');
   if(!d.enabled||(!d.own&&!d.google&&!d.writeUrl)){root.innerHTML='';resize();return}
   const main=d.google||d.own;           // Google má přednost, jinak vlastní souhrn

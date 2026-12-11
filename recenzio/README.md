@@ -11,7 +11,7 @@ cd plausio
 cp .env.example .env            # volitelné; výchozí PROVIDER_MODE=dry-run nic neodesílá
 npm run create-business -- "Zubní ordinace Novák" ChIJxxxxxxxx sms standard "MUDr. Novák,Jana,Eva" majitel@firma.cz
 npm start                       # http://localhost:3000
-npm test                        # 54 kontrol celého toku
+npm test                        # 66 kontrol celého toku
 ```
 Skript vypíše dva odkazy: **/s/…** pro zaměstnance (uložit na plochu telefonu) a **/a/…** pro majitele (administrace). Odkazy jsou tajné (24 bajtů náhody), fungují jako přihlášení.
 
@@ -64,6 +64,15 @@ Původní nápad „5 hvězd → Google, 1–3 → jen soukromě“ **není bezp
 - Podprocesoři (SMS/WhatsApp/e-mail poskytovatel, hosting): mít v EU nebo smluvní záruky.
 - **Zdravotnictví (zubaři, fyzio):** už samotná informace „je pacientem ordinace“ může spadat do zvláštní kategorie údajů. Zprávy nesmí obsahovat zákrok ani diagnózu. Pro tento obor doporučuji právní posouzení před nasazením.
 - Komerční sdělení e-mailem/SMS řeší zákon č. 480/2004 Sb. (souhlas, jasné odhlášení). Souhlas při návštěvě je nejbezpečnější cesta.
+
+## Recenze na firmu, na člověka, nebo na výběr
+Nastavení „Komu klienti píší recenzi?“ (při registraci i v administraci):
+- **Firmě** (výchozí): všichni jdou na Google odkaz firmy.
+- **Konkrétnímu člověku** (služby jako lékař, trenér, kadeřnice s vlastním profilem): klient jde na odkaz osoby; když ji nemá, spadne na firmu.
+- **Klient si vybere**: stránka hodnocení nabídne obě tlačítka („Ohodnotit firmu…“ / „Ohodnotit {jméno}…“).
+
+Pravidla: všichni klienti dostanou **stejné možnosti** bez ohledu na počet hvězd (žádný review gating). Klik se ukládá (`requests.google_target`) a v CSV exportu je sloupec `klik_cil`.
+Odkazy se validují (`parseGoogleTarget` v `src/util.js`): přijme Place ID (`ChIJ…`), `g.page/r/…/review`, `search.google.com/local/writereview?placeid=` a odmítne odkazy z Map s nápovědou, kde najít správný. Při registraci lze zadat zaměstnance jako řádky `Jméno | odkaz`. Widget umí i hodnocení jedné osoby (`data-staff="ID"`). V administraci je checklist „Začínáme“ (odkaz → zaměstnanci → první žádost) a tlačítko „vyzkoušet odkaz“.
 
 ## Registrace a zkušební doba
 `/registrace`: firma zadá název, e-mail, zaměstnance (a volitelně odkaz na Google recenzi) a potvrdí, že zprávy bude posílat jen se souhlasem klientů. Vznikne **zkušební firma na 14 dní a 30 kontaktů** (SMS a e-mail) a na e-mail přijdou odkazy (administrace, zaměstnanci, plakát). Jeden e-mail = jedna zkouška (při opakování se jen znovu pošlou odkazy). Chráněno limitem 5 registrací za hodinu z jedné adresy a honeypotem. V neostrém režimu (`PROVIDER_MODE=dry-run`) se odkazy ukážou i na obrazovce, v ostrém jen e-mailem.

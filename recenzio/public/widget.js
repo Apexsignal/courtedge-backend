@@ -1,5 +1,5 @@
 /* Plausio widget – vložení: <script async src="https://…/widget.js" data-key="KLÍČ"></script>
-   Volitelně: data-layout="badge|list" (výchozí list), data-accent="#2563eb", data-theme="light|dark". */
+   Volitelně: data-layout="badge|list" (výchozí list), data-accent="#2563eb", data-theme="light|dark", data-staff="ID" (hodnocení jedné osoby). */
 (function () {
   var s = document.currentScript || document.querySelector('script[data-key][src*="widget.js"]');
   if (!s) return;
@@ -7,7 +7,7 @@
   if (!key) return;
   var origin = new URL(s.src).origin;
   var q = [];
-  ['layout', 'accent', 'theme'].forEach(function (k) { var v = s.getAttribute('data-' + k); if (v) q.push(k + '=' + encodeURIComponent(v)); });
+  ['layout', 'accent', 'theme', 'staff'].forEach(function (k) { var v = s.getAttribute('data-' + k); if (v) q.push(k + '=' + encodeURIComponent(v)); });
   var f = document.createElement('iframe');
   f.src = origin + '/w/' + encodeURIComponent(key) + (q.length ? '?' + q.join('&') : '');
   f.title = 'Hodnocení zákazníků';

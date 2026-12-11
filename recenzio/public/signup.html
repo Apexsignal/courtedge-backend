@@ -11,6 +11,7 @@ input[type=text],input[type=email],textarea{width:100%;font:inherit;padding:.85r
 textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{outline:2px solid #2563eb;border-color:transparent}
 .agree{display:flex;gap:.7rem;margin-top:1.1rem;padding:.9rem;background:#f1f5f9;border-radius:12px;font-size:.84rem;line-height:1.45;font-weight:400;align-items:flex-start}.agree input{width:22px;height:22px;flex:none;margin-top:.1rem}
 button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#2563eb;color:#fff;border:0;border-radius:12px;padding:.95rem;cursor:pointer}button:hover{background:#1d4ed8}button:disabled{opacity:.5}
+.rt{display:grid;gap:.5rem;margin-top:.3rem}.opt{display:flex;gap:.7rem;align-items:flex-start;margin:0;padding:.7rem .85rem;border:1px solid #cbd5e1;border-radius:12px;cursor:pointer;font-weight:400}.opt:has(input:checked){border-color:#2563eb;background:#eff6ff}.opt input{margin-top:.25rem}.opt b{display:block;font-size:.93rem;color:#0f172a}.opt small{display:block;color:#64748b;font-size:.8rem}
 .err{color:#b42318;font-size:.9rem;margin-top:.7rem;min-height:1.2rem}.hp{position:absolute;left:-9999px}
 .done{text-align:center}.tick{width:64px;height:64px;border-radius:50%;background:#e7f6ef;color:#0f9d6b;font-size:2rem;display:grid;place-items:center;margin:0 auto 1rem}
 .dev{text-align:left;margin-top:1.2rem;padding:1rem;border:1px dashed #94a3b8;border-radius:12px;font-size:.85rem;word-break:break-all}.dev b{display:block;margin-top:.5rem}
@@ -24,8 +25,14 @@ button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#256
 <form id="f" novalidate>
 <label for="n">Název firmy *</label><input id="n" type="text" maxlength="80" autocomplete="organization" placeholder="např. Kadeřnictví Jana">
 <label for="e">E-mail *</label><input id="e" type="email" autocomplete="email" placeholder="majitel@firma.cz">
-<label for="s">Zaměstnanci <small>(jméno na řádek, nepovinné)</small></label><textarea id="s" placeholder="Jana&#10;Petra&#10;Eva"></textarea>
-<label for="g">Odkaz na Google recenzi nebo Place ID <small>(můžete doplnit později)</small></label><input id="g" type="text" maxlength="300" placeholder="https://g.page/r/…/review">
+<label>Komu mají klienti psát recenzi?</label>
+<div class="rt">
+<label class="opt"><input type="radio" name="rt" value="business" checked><span><b>Firmě</b><small>jedna společná recenze, nejjednodušší</small></span></label>
+<label class="opt"><input type="radio" name="rt" value="person"><span><b>Konkrétnímu člověku</b><small>kadeřnice, lékař, trenér… každý má svůj odkaz</small></span></label>
+<label class="opt"><input type="radio" name="rt" value="choice"><span><b>Klient si vybere</b><small>firma nebo člověk, nabídneme obě možnosti</small></span></label>
+</div>
+<label for="s">Zaměstnanci <small>(jeden na řádek; u „člověka“ můžete přidat odkaz: <i>Jana | https://g.page/r/…</i>)</small></label><textarea id="s" placeholder="Jana&#10;Petra | https://g.page/r/…/review&#10;Eva"></textarea>
+<label for="g">Odkaz na Google recenzi firmy <small>(můžete doplnit později; nejde o odkaz z Map, ale „Získat více recenzí“ v profilu firmy)</small></label><input id="g" type="text" maxlength="300" placeholder="https://g.page/r/…/review">
 <input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="agree"><input type="checkbox" id="a"><span>Potvrzuji, že jednám za firmu a že zprávy s prosbou o hodnocení budu posílat <b>jen klientům, kteří s tím souhlasili</b> (aplikace k tomu poskytuje QR a doklad o souhlasu).</span></label>
 <button id="go">Založit zkušební účet</button><div class="err" id="er" role="alert"></div>
@@ -38,7 +45,7 @@ const $=s=>document.querySelector(s);
 $('#f').onsubmit=async ev=>{ev.preventDefault();$('#er').textContent='';
   if(!$('#a').checked){$('#er').textContent='Potvrďte prosím prohlášení o souhlasu klientů.';return}
   $('#go').disabled=true;
-  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#n').value,email:$('#e').value,staff:$('#s').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#n').value,email:$('#e').value,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#er').textContent=d.error||'Něco se nepovedlo.';return}
   $('#form').hidden=true;$('#done').hidden=false;$('#msg').textContent=d.message||'Hotovo.';

@@ -5,7 +5,7 @@
 <div class="stars" id="stars"></div>
 <div id="after" hidden>
   <p id="thanks"><b>Děkujeme!</b></p>
-  <a id="g" class="btn full" hidden>⭐ Sdílet hodnocení i na Googlu</a>
+  <div id="gs"></div>
   <p class="muted" id="gnote" hidden>Veřejná recenze na Googlu pomáhá dalším lidem s rozhodováním.</p>
   <div id="fb" hidden style="text-align:left;margin-top:1.2rem"><label for="txt">Chcete nám napsat přímo? Ozveme se vám.</label><textarea id="txt" maxlength="2000"></textarea><p></p><button class="full sec" id="send">Odeslat zprávu majiteli</button></div>
 </div></div>
@@ -20,7 +20,10 @@ let info;
 function after(rating){
   $('#after').hidden=false;$('#stars').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<rating));
   $('#thanks').innerHTML=rating>=4?'<b>Děkujeme, to nás těší!</b>':'<b>Děkujeme za upřímnost.</b>';
-  if(info.hasGoogle){$('#g').hidden=false;$('#gnote').hidden=false;$('#g').href='/g/'+tok}
+  const T=info.targets||[];
+  if(T.length){$('#gnote').hidden=false;$('#gs').innerHTML='';
+    T.forEach((t,i)=>{const a=document.createElement('a');a.className='btn full'+(i?' sec':'');a.style.marginBottom='.6rem';a.target='_blank';a.rel='noopener';
+      a.href='/g/'+tok+'?t='+t.id;a.textContent=T.length>1?(t.id==='person'?'⭐ Ohodnotit '+t.label+' na Googlu':'⭐ Ohodnotit firmu '+t.label+' na Googlu'):'⭐ Sdílet hodnocení i na Googlu';$('#gs').append(a)})}
   // Google odkaz dostane KAŽDÝ stejně; soukromá zpráva je jen navíc a nižším hodnocením se nic neskrývá.
   if(rating<=3&&!info.feedbackSent)$('#fb').hidden=false;
 }
