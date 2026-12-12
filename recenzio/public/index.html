@@ -365,10 +365,9 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 </div></section>
 
 <section class="bg-soft" id="video"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Ukázka</span><h2>Podívejte se, jak to funguje.</h2></div>
-  <div class="vtabs"><button type="button" class="on" data-v="/video/plausio-pribeh.mp4" data-p="/img/pribeh-poster.jpg">Příběh klienta · 16 s</button><button type="button" data-v="/video/plausio-demo.mp4" data-p="/img/demo-poster.jpg">Jak se nastaví · 46 s</button></div>
-  <div class="vid"><video id="vplayer" controls playsinline preload="none" poster="/img/pribeh-poster.jpg"><source src="/video/plausio-pribeh.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
-  <p class="note" style="text-align:center;margin:0 auto;max-width:none">Ilustrační animace, firma i čísla jsou vymyšlená.</p>
+  <div class="sec-head"><span class="eyebrow">Ukázka · 46 s</span><h2>Podívejte se, jak to funguje.</h2></div>
+  <div class="vid"><video controls playsinline preload="none" poster="/img/demo-poster.jpg"><source src="/video/plausio-demo.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
+  <p class="note" style="text-align:center;margin:0 auto;max-width:none">Od založení firmy po první Google recenzi. Ukázkový režim, data jsou vymyšlená.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -477,8 +476,6 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 /* utm z odkazu reklamy se přenese do odkazů na registraci (jen v URL, nic neukládáme) */
 (function(){var q=location.search;if(/utm_/.test(q))document.querySelectorAll('a[href^="/registrace"]').forEach(function(a){a.href='/registrace'+q})})();
 
-/* video záložky */
-(function(){var v=document.getElementById("vplayer");document.querySelectorAll(".vtabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".vtabs button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");v.poster=b.dataset.p;v.src=b.dataset.v;v.load()}})})();
 /* kalkulačka */
 (function(){var $=function(x){return document.getElementById(x)},f=function(n){return Math.round(n).toLocaleString('cs-CZ')};
 function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v,k=v?Math.ceil(p/v):0;
