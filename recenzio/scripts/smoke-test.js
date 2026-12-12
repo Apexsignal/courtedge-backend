@@ -106,6 +106,7 @@ const { start } = require('../src/server');
   assert.equal((await fetch(U('/q/neexistuje'), { redirect: 'manual' })).status, 404);
   assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');
   const vr = await fetch(U('/video/plausio-demo.mp4'), { headers: { Range: 'bytes=0-99' } }); assert.equal(vr.status, 206); assert.equal((await vr.arrayBuffer()).byteLength, 100);
+  const vr2 = await fetch(U('/video/plausio-pribeh.mp4'), { headers: { Range: 'bytes=0-49' } }); assert.equal(vr2.status, 206); assert.equal((await fetch(U('/img/pribeh-poster.jpg'))).status, 200); assert.equal((await fetch(U('/video/neexistuje.mp4'))).status, 404);
   assert.equal((await fetch(U('/img/demo-poster.jpg'))).status, 200); step('video na hlavní stránce se přehrává (Range) a má náhled');
   // souhlas přes QR + hodnocení hned na místě: zpráva se pak už neposílá
   const ob = core.createRequest(b, { staffId, contactName: 'Na místě', contact: '606111222', consent: true, method: 'client_self' }); assert.ok(ob.token);

@@ -201,6 +201,7 @@ section{padding:80px 0}
 @media(max-width:560px){section{padding:56px 0}h2{font-size:1.65rem}.sec-head{margin-bottom:1.6rem}.step{padding:22px}.stat b{font-size:2.4rem}.feat>div{padding:20px;display:grid;grid-template-columns:54px 1fr;gap:0 1rem}.feat .tile{grid-row:span 2;margin:0}}
 @media(max-width:560px){#proc{padding:36px 0}#proc .sec-head{margin-bottom:1rem}#proc h2{font-size:1.4rem}#proc .stats{gap:10px}#proc .stat{display:grid;grid-template-columns:92px 1fr;gap:0 12px;align-items:center;padding:12px 14px;border-radius:16px}#proc .stat .tile{display:none}#proc .stat b{font-size:1.9rem;grid-row:span 2;white-space:nowrap}#proc .stat p{margin:0;font-size:.88rem;line-height:1.3}#proc .stat small{font-size:.74rem}#proc .note{margin-top:1rem;font-size:.74rem;line-height:1.4}}
 
+.vtabs{display:flex;gap:8px;justify-content:center;margin:0 0 1rem;flex-wrap:wrap}.vtabs button{font:inherit;font-weight:600;font-size:.9rem;padding:.5rem 1rem;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}.vtabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 /* ukázka aplikace */
 .vid{max-width:960px;margin:0 auto 1rem;border-radius:20px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(11,31,58,.55),0 0 0 1px rgba(11,31,58,.08);background:#0b1f3a}.vid video{display:block;width:100%;height:auto;aspect-ratio:16/9}
 .shots{display:grid;grid-template-columns:260px 260px 1fr;gap:28px;align-items:end;margin-top:0}
@@ -364,9 +365,10 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 </div></section>
 
 <section class="bg-soft" id="video"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Ukázka · 46 s</span><h2>Podívejte se, jak to funguje.</h2></div>
-  <div class="vid"><video controls playsinline preload="none" poster="/img/demo-poster.jpg"><source src="/video/plausio-demo.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
-  <p class="note" style="text-align:center;margin:0 auto;max-width:none">Od založení firmy po první Google recenzi. Ukázkový režim, data jsou vymyšlená.</p>
+  <div class="sec-head"><span class="eyebrow">Ukázka</span><h2>Podívejte se, jak to funguje.</h2></div>
+  <div class="vtabs"><button type="button" class="on" data-v="/video/plausio-pribeh.mp4" data-p="/img/pribeh-poster.jpg">Příběh klienta · 33 s</button><button type="button" data-v="/video/plausio-demo.mp4" data-p="/img/demo-poster.jpg">Jak se nastaví · 46 s</button></div>
+  <div class="vid"><video id="vplayer" controls playsinline preload="none" poster="/img/pribeh-poster.jpg"><source src="/video/plausio-pribeh.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
+  <p class="note" style="text-align:center;margin:0 auto;max-width:none">Ilustrační animace, firma i čísla jsou vymyšlená.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -475,6 +477,8 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 /* utm z odkazu reklamy se přenese do odkazů na registraci (jen v URL, nic neukládáme) */
 (function(){var q=location.search;if(/utm_/.test(q))document.querySelectorAll('a[href^="/registrace"]').forEach(function(a){a.href='/registrace'+q})})();
 
+/* video záložky */
+(function(){var v=document.getElementById("vplayer");document.querySelectorAll(".vtabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".vtabs button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");v.poster=b.dataset.p;v.src=b.dataset.v;v.load()}})})();
 /* kalkulačka */
 (function(){var $=function(x){return document.getElementById(x)},f=function(n){return Math.round(n).toLocaleString('cs-CZ')};
 function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v,k=v?Math.ceil(p/v):0;
