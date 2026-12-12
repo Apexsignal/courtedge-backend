@@ -226,7 +226,7 @@ section{padding:80px 0}
 .calc label{display:block;font-weight:600;font-size:.9rem;color:var(--ink);margin:.9rem 0 .3rem}.calc label:first-child{margin-top:0}
 .calc input,.calc select{width:100%;font:inherit;padding:.7rem .9rem;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
 .calc .res{background:linear-gradient(160deg,var(--navy),#16345f);color:#fff;border-radius:18px;padding:24px;display:flex;flex-direction:column;justify-content:center}
-.calc .res small{color:#9db4d6}.calc .big{font-size:2.5rem;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin:.2rem 0}.calc .res p{margin:.4rem 0;color:#c5d4ee}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font:inherit;font-weight:600;font-size:.9rem;padding:.55rem .9rem;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}.chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}.adj{margin-top:.8rem}.adj summary{cursor:pointer;font-weight:600;font-size:.88rem;color:var(--blue)}.calc .res small{color:#9db4d6}.calc .big{font-size:2rem;font-weight:750;letter-spacing:-.02em;line-height:1.1;margin:.2rem 0}.calc .res p{margin:.4rem 0;color:#c5d4ee}
 /* interaktivní ukázka */
 .try{display:grid;grid-template-columns:1fr 330px;gap:40px;align-items:center;max-width:900px;margin:0 auto}
 .try ol{list-style:none;padding:0;display:grid;gap:12px}.try li{display:flex;gap:12px;align-items:center;font-weight:600;color:#94a3b8;transition:.3s}.try li i{width:32px;height:32px;border-radius:50%;border:2px solid #cbd5e1;display:grid;place-items:center;font-style:normal;font-size:.9rem;flex:none}
@@ -357,13 +357,17 @@ section{padding:80px 0}
 </div></section>
 
 <section id="kalkulacka"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Vyplňte dvě čísla.</p></div>
+  <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Klikněte na svůj obor.</p></div>
   <div class="calc">
-    <div><label for="cn">Kolik nových zákazníků máte za měsíc?</label><input id="cn" type="number" inputmode="numeric" min="0" value="40">
-      <label for="cv">Kolik u vás zákazník průměrně utratí? (Kč)</label><input id="cv" type="number" inputmode="numeric" min="0" value="1500">
+    <div><label>Čím se zabýváte?</label>
+      <div class="chips" id="cc"><button type="button" data-n="30" data-v="800">Kadeřnictví</button><button type="button" data-n="25" data-v="2500">Zubař</button><button type="button" data-n="25" data-v="3500">Autoservis</button><button type="button" data-n="30" data-v="900">Kosmetika</button><button type="button" data-n="60" data-v="400">Restaurace</button><button type="button" data-n="20" data-v="1500">Jiné</button></div>
+      <p style="font-size:.8rem;color:#64748b;margin:.8rem 0 0">Doplníme typická čísla pro obor. Nejsou to měření, jen hrubý odhad.</p>
+      <details class="adj"><summary>Upravit čísla podle sebe</summary>
+        <label for="cn">Noví zákazníci za měsíc (zhruba)</label><input id="cn" type="number" inputmode="numeric" min="0" value="30">
+        <label for="cv">Průměrná útrata zákazníka (Kč)</label><input id="cv" type="number" inputmode="numeric" min="0" value="800"></details>
       <input id="cu" type="hidden" value="5"><input id="cp" type="hidden" value="1390">
-      <p style="font-size:.8rem;color:var(--muted,#64748b);margin-top:.9rem">Počítáme opatrně s 5 % novými zákazníky navíc (studie o vlivu hodnocení na tržby: <a href="https://papers.ssrn.com/abstract=1928601" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Harvard ↗</a>) a s tarifem Standard (1 390 Kč). Je to odhad, ne slib.</p></div>
-    <div class="res"><small>Za měsíc můžete získat navíc</small><div class="big" id="cr1">0 Kč</div><p id="cr2"></p><p id="cr3" style="font-weight:600;color:#fff"></p>
+      <p style="font-size:.8rem;color:#64748b;margin-top:.9rem">Počítáme opatrně s 5 % zákazníků navíc (studie o vlivu hodnocení na tržby: <a href="https://papers.ssrn.com/abstract=1928601" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Harvard ↗</a>) a s tarifem Standard (1 390 Kč). Je to odhad, ne slib.</p></div>
+    <div class="res"><small>Služba stojí 1 390 Kč měsíčně</small><div class="big" id="cr3">…</div><p id="cr2"></p><p style="font-size:.85rem;color:#9db4d6" id="cr1"></p>
       <p style="margin-top:.8rem"><a class="btn" style="background:#fff;color:var(--navy)" href="/registrace">Vyzkoušet 14 dní zdarma</a></p></div>
   </div>
 </div></section>
@@ -426,9 +430,13 @@ section{padding:80px 0}
 /* kalkulačka */
 (function(){var $=function(x){return document.getElementById(x)},f=function(n){return Math.round(n).toLocaleString('cs-CZ')};
 function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v,k=v?Math.ceil(p/v):0;
-$('cr1').textContent=f(x)+' Kč';$('cr2').textContent='Služba stojí '+f(p)+' Kč měsíčně.';
-$('cr3').textContent=k?'Zaplatí se, když díky ní získáte jen '+k+' '+(k==1?'zákazníka':k<5?'zákazníky':'zákazníků')+' navíc.':''}
-['cn','cv','cu','cp'].forEach(function(i){$(i).oninput=c});c()})();
+$('cr3').textContent=k?(k==1?'Stačí 1 zákazník navíc':'Stačí '+k+' zákazníci navíc'):'…';
+$('cr2').textContent='a služba se zaplatí.';
+$('cr1').textContent=x?'Při 5 % nárůstu by to bylo asi '+f(x)+' Kč tržeb navíc měsíčně.':''}
+var bs=document.querySelectorAll('#cc button');
+['cn','cv'].forEach(function(i){$(i).oninput=function(){bs.forEach(function(b){b.classList.remove('on')});c()}});
+bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.remove('on')});b.classList.add('on');$('cn').value=b.dataset.n;$('cv').value=b.dataset.v;c()}});
+bs[0].click()})();
 /* interaktivní ukázka */
 (function(){var $=function(x){return document.getElementById(x)},li=document.querySelectorAll('#tsteps li');
 function go(n){['t1','t2','t3'].forEach(function(id,i){$(id).classList.toggle('on',i===n)});li.forEach(function(l,i){l.className=i<n?'done':i===n?'on':''})}
