@@ -357,13 +357,13 @@ section{padding:80px 0}
 </div></section>
 
 <section id="kalkulacka"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Zadejte svá čísla. Výsledek je odhad podle vašich předpokladů, ne slib.</p></div>
+  <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Vyplňte dvě čísla.</p></div>
   <div class="calc">
-    <div><label for="cn">Noví zákazníci za měsíc</label><input id="cn" type="number" min="0" value="40">
-      <label for="cv">Průměrná hodnota zákazníka (Kč)</label><input id="cv" type="number" min="0" value="1500">
-      <label for="cu">Odhad nárůstu nových zákazníků z lepšího hodnocení (%)</label><input id="cu" type="number" min="0" max="50" value="5">
-      <label for="cp">Tarif</label><select id="cp"><option value="690">Start, 690 Kč</option><option value="1390" selected>Standard, 1 390 Kč</option><option value="2490">Pro, 2 490 Kč</option></select></div>
-    <div class="res"><small>Navíc za měsíc</small><div class="big" id="cr1">0 Kč</div><p id="cr2"></p><p id="cr3" style="font-weight:600;color:#fff"></p><p style="font-size:.82rem;color:#9db4d6">Výchozích 5 % je opatrný pracovní předpoklad pod údaji z amerických studií, není to měření pro vaši firmu. Změňte podle svého názoru.</p>
+    <div><label for="cn">Kolik nových zákazníků máte za měsíc?</label><input id="cn" type="number" inputmode="numeric" min="0" value="40">
+      <label for="cv">Kolik u vás zákazník průměrně utratí? (Kč)</label><input id="cv" type="number" inputmode="numeric" min="0" value="1500">
+      <input id="cu" type="hidden" value="5"><input id="cp" type="hidden" value="1390">
+      <p style="font-size:.8rem;color:var(--muted,#64748b);margin-top:.9rem">Počítáme opatrně s 5 % novými zákazníky navíc a s tarifem Standard (1 390 Kč). Je to odhad, ne slib.</p></div>
+    <div class="res"><small>Za měsíc můžete získat navíc</small><div class="big" id="cr1">0 Kč</div><p id="cr2"></p><p id="cr3" style="font-weight:600;color:#fff"></p>
       <p style="margin-top:.8rem"><a class="btn" style="background:#fff;color:var(--navy)" href="/registrace">Vyzkoušet 14 dní zdarma</a></p></div>
   </div>
 </div></section>
@@ -425,9 +425,9 @@ section{padding:80px 0}
 
 /* kalkulačka */
 (function(){var $=function(x){return document.getElementById(x)},f=function(n){return Math.round(n).toLocaleString('cs-CZ')};
-function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v;
-$('cr1').textContent=f(x)+' Kč';$('cr2').textContent='To je asi '+(n*u).toFixed(1).replace('.',',')+' zákazníků navíc měsíčně. Služba stojí '+f(p)+' Kč.';
-$('cr3').textContent=p&&x?'Návratnost asi '+(x/p).toFixed(1).replace('.',',')+'× (tržby navíc oproti ceně služby)':''}
+function c(){var n=+$('cn').value||0,v=+$('cv').value||0,u=(+$('cu').value||0)/100,p=+$('cp').value,x=n*u*v,k=v?Math.ceil(p/v):0;
+$('cr1').textContent=f(x)+' Kč';$('cr2').textContent='Služba stojí '+f(p)+' Kč měsíčně.';
+$('cr3').textContent=k?'Zaplatí se, když díky ní získáte jen '+k+' '+(k==1?'zákazníka':k<5?'zákazníky':'zákazníků')+' navíc.':''}
 ['cn','cv','cu','cp'].forEach(function(i){$(i).oninput=c});c()})();
 /* interaktivní ukázka */
 (function(){var $=function(x){return document.getElementById(x)},li=document.querySelectorAll('#tsteps li');
