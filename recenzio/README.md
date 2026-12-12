@@ -111,6 +111,6 @@ Dále:
 1. Vyhledání **Place ID** v administraci (Google Places API). Teď ho majitel vloží ručně, nebo vloží odkaz na recenzi.
 2. Fakturace/platby (Stripe, Fakturoid) a samoobslužná registrace firem. Teď se firmy zakládají skriptem.
 3. WhatsApp: schválená šablona (Content SID), jinak jde zprávu poslat jen do 24 h od odpovědi klienta.
-4. Integrace s rezervačními systémy (automatické spuštění bez zaměstnance), čtení Google recenzí (Business Profile API) a týdenní e-mailový report.
+4. Čtení Google recenzí (Business Profile API) a týdenní e-mailový report.
 5. Nasazení (např. Render/Fly s trvalým diskem, nebo přechod SQLite → Postgres při růstu) a zálohy.
 6. Přihlášení majitele e-mailem místo tajného odkazu, QR kód u pokladny pro vstup, kde si klient zadá kontakt sám.
