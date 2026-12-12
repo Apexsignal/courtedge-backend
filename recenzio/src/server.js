@@ -40,7 +40,7 @@ function ipOf(req) {
   if (process.env.TRUST_PROXY === '1') { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); if (xs.length) return xs[xs.length - 1]; }
   return req.socket.remoteAddress || '';
 }
-const staffOf = (b) => db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
+const staffOf = (b) => !b.use_staff ? [] : db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
 const bizBy = (col, key) => db.prepare(`SELECT * FROM businesses WHERE ${col}=?`).get(key);
 
 const sinceOf = (u) => Math.min(365, Math.max(1, Number(u.searchParams.get('days')) || 30));
@@ -68,7 +68,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, utm_source: b.utm_source, utm_campaign: b.utm_campaign });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', utm_source: b.utm_source, utm_campaign: b.utm_campaign });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -121,7 +121,7 @@ async function handler(req, res) {
       const b = bizBy('staff_key', a[1]); if (!b) return json(res, 404, { error: 'Neplatný odkaz' });
       const st = db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
       const today = db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>?').get(b.id, new Date().setHours(0, 0, 0, 0)).c;
-      return json(res, 200, { business: b.name, staff: st, delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage,
+      return json(res, 200, { business: b.name, useStaff: !!b.use_staff, staff: b.use_staff ? st : [], delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage,
         publicKey: b.public_key, consentStaffEntry: !!b.consent_staff_entry, consentPaper: !!b.consent_paper, consentText: core.consentText(b).text, retentionDays: b.retention_days });
     }
     if ((a = p.match(/^\/api\/staff\/([\w-]+)\/requests$/)) && m === 'POST') {
@@ -143,7 +143,7 @@ async function handler(req, res) {
     if ((a = p.match(/^\/api\/consent\/([\w-]+)\/info$/)) && m === 'GET') {
       const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Odkaz není platný.' });
       const sel = Number(u.searchParams.get('s')) || null;
-      return json(res, 200, { business: b.name, staff: staffOf(b), selected: sel, consentText: core.consentText(b).text, delayMinutes: b.delay_minutes, retentionDays: b.retention_days });
+      return json(res, 200, { business: b.name, useStaff: !!b.use_staff, staff: staffOf(b), selected: sel, consentText: core.consentText(b).text, delayMinutes: b.delay_minutes, retentionDays: b.retention_days });
     }
     if ((a = p.match(/^\/api\/consent\/([\w-]+)$/)) && m === 'POST') {
       if (limited(req, 6, 'consent')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
@@ -251,7 +251,7 @@ async function handler(req, res) {
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, stripe_customer, stripe_sub, ...safe } = b;
         return json(res, 200, { business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
-          setup: { google: !!core.googleUrl(b), staff: db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
+          setup: { google: !!core.googleUrl(b), staff: !b.use_staff || db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {
         const s = await readBody(req);
@@ -263,9 +263,9 @@ async function handler(req, res) {
         // neuvedené pole ponechá dosavadní hodnotu (částečná aktualizace nesmí nic tiše vypnout)
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=? WHERE id=?`)
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, b.id);
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána

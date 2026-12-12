@@ -19,8 +19,8 @@
   <input id="contact" name="contact" type="text" inputmode="tel" placeholder="777 123 456 nebo jan@email.cz" required>
   <label for="name">Jméno klienta</label>
   <input id="name" type="text" placeholder="nepovinné" maxlength="80">
-  <label for="staff">U koho byl(a)? *</label>
-  <select id="staff" required></select>
+  <div id="staffRow"><label for="staff">U koho byl(a)? *</label>
+  <select id="staff"></select></div>
   <label>Jak byl(a) spokojený(á)? <span class="muted">(váš dojem – jen pro majitele, nic to neurčuje)</span></label>
   <div class="faces" id="faces"></div>
   <label>Jak klient souhlasil? *</label>
@@ -47,7 +47,7 @@ const toast=(m,err)=>{const d=document.createElement('div');d.className='toast'+
 const counters=()=>fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>$('#today').textContent=`Dnes zadáno: ${d.today} · Využito v měsíci: ${d.usage.used}/${d.usage.limit}`);
 let METHODS=[];const showHow=()=>{const v=document.querySelector('[name=how]:checked')?.value;const m=METHODS.find(x=>x[0]===v);if(m)$('#consentTxt').innerHTML=m[2]};
 fetch(`/api/staff/${key}/info`).then(r=>r.json()).then(d=>{
-  info=d;$('#biz').textContent=d.business;
+  info=d;$('#biz').textContent=d.business;if(!d.useStaff){$('#staffRow').hidden=true}else $('#staff').required=true;
   const last=localStorage.getItem('staff_'+key);
   $('#staff').innerHTML='<option value="">— vyberte —</option>'+d.staff.map(s=>`<option value="${s.id}" ${String(s.id)===last?'selected':''}>${s.name.replace(/</g,'&lt;')}</option>`).join('');
   const h=d.delayMinutes;$('#hint').textContent=`Zpráva klientovi odejde za ${h>=60?Math.round(h/60)+' h':h+' min'}.`;

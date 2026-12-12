@@ -16,6 +16,7 @@ button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#256
 .done{text-align:center}.tick{width:64px;height:64px;border-radius:50%;background:#e7f6ef;color:#0f9d6b;font-size:2rem;display:grid;place-items:center;margin:0 auto 1rem}
 .dev{text-align:left;margin-top:1.2rem;padding:1rem;border:1px dashed #94a3b8;border-radius:12px;font-size:.85rem;word-break:break-all}.dev b{display:block;margin-top:.5rem}
 .back{display:block;text-align:center;margin-top:1.2rem;font-size:.9rem;color:#64748b;text-decoration:none}
+.more{margin:1rem 0;border:1px dashed #cbd5e1;border-radius:12px;padding:.7rem 1rem}.more summary{cursor:pointer;font-weight:600;color:#2563eb}.more summary small{font-weight:400;color:#64748b}
 </style><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body><div class="box">
 <a class="logo" href="/"><img src="/img/plausio.svg" alt="Plausio" height="34" style="display:block"></a>
 <div id="form">
@@ -25,6 +26,7 @@ button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#256
 <form id="f" novalidate>
 <label for="n">Název firmy *</label><input id="n" type="text" maxlength="80" autocomplete="organization" placeholder="např. Kadeřnictví Jana">
 <label for="e">E-mail *</label><input id="e" type="email" autocomplete="email" placeholder="majitel@firma.cz">
+<details id="more" class="more"><summary>Chci hodnocení i po jednotlivých lidech <small>(nepovinné, jde zapnout i později)</small></summary>
 <label>Komu mají klienti psát recenzi?</label>
 <div class="rt">
 <label class="opt"><input type="radio" name="rt" value="business" checked><span><b>Firmě</b><small>jedna společná recenze, nejjednodušší</small></span></label>
@@ -32,6 +34,7 @@ button{width:100%;margin-top:1.1rem;font:inherit;font-weight:600;background:#256
 <label class="opt"><input type="radio" name="rt" value="choice"><span><b>Klient si vybere</b><small>firma nebo člověk, nabídneme obě možnosti</small></span></label>
 </div>
 <label for="s">Zaměstnanci <small>(jeden na řádek; u „člověka“ můžete přidat odkaz: <i>Jana | https://g.page/r/…</i>)</small></label><textarea id="s" placeholder="Jana&#10;Petra | https://g.page/r/…/review&#10;Eva"></textarea>
+</details>
 <label for="g">Odkaz na Google recenzi firmy <small>(můžete doplnit později; nejde o odkaz z Map, ale „Získat více recenzí“ v profilu firmy)</small></label><input id="g" type="text" maxlength="300" placeholder="https://g.page/r/…/review">
 <input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="agree"><input type="checkbox" id="a"><span>Potvrzuji, že jednám za firmu a že zprávy s prosbou o hodnocení budu posílat <b>jen klientům, kteří s tím souhlasili</b> (aplikace k tomu poskytuje QR a doklad o souhlasu).</span></label>
@@ -45,7 +48,7 @@ const $=s=>document.querySelector(s);
 $('#f').onsubmit=async ev=>{ev.preventDefault();$('#er').textContent='';
   if(!$('#a').checked){$('#er').textContent='Potvrďte prosím prohlášení o souhlasu klientů.';return}
   $('#go').disabled=true;
-  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utm_source:new URLSearchParams(location.search).get('utm_source'),utm_campaign:new URLSearchParams(location.search).get('utm_campaign'),name:$('#n').value,email:$('#e').value,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utm_source:new URLSearchParams(location.search).get('utm_source'),utm_campaign:new URLSearchParams(location.search).get('utm_campaign'),name:$('#n').value,email:$('#e').value,use_staff:$('#more').open,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#er').textContent=d.error||'Něco se nepovedlo.';return}
   $('#form').hidden=true;$('#done').hidden=false;window.plausioTrack&&plausioTrack('sign_up');$('#msg').textContent=d.message||'Hotovo.';

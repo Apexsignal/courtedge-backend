@@ -88,7 +88,8 @@ CREATE TABLE IF NOT EXISTS leads (
 // --- migrace: nové sloupce a tabulky (bezpečné i pro existující databáze) ---
 const { token } = require('./util');
 function addColumn(table, col, def) {
-  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  if (db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`); return true;
 }
 addColumn('businesses', 'public_key', 'TEXT');                          // veřejný klíč pro QR plakát (není tajný)
 addColumn('businesses', 'stripe_customer', 'TEXT');                       // Stripe: zákazník (platby)
@@ -101,6 +102,8 @@ addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec
 addColumn('businesses', 'widget_enabled', 'INTEGER NOT NULL DEFAULT 0'); // widget s hodnocením na webu firmy (výchozí vypnuto)
 addColumn('staff', 'place_id', 'TEXT');                                 // vlastní Google profil / odkaz na recenzi člověka (volitelně)
 addColumn('businesses', 'review_target', "TEXT NOT NULL DEFAULT 'business'"); // business | person | choice
+if (addColumn('businesses', 'use_staff', 'INTEGER NOT NULL DEFAULT 0')) // hodnocení po jednotlivých lidech (výchozí: jen firma)
+  db.exec("UPDATE businesses SET use_staff=1 WHERE review_target!='business' OR (SELECT COUNT(*) FROM staff WHERE staff.business_id=businesses.id AND active=1)>1");
 addColumn('requests', 'google_target', 'TEXT');                         // kam klient na Google klikl: business | person
 addColumn('requests', 'consent_method', 'TEXT');                        // client_self | paper | staff_verbal
 addColumn('requests', 'consent_text_id', 'INTEGER');

@@ -16,11 +16,13 @@ const PLANS = {
   pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
 };
 
-function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business' }) {
+function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business', use_staff }) {
   const r = db.prepare(`INSERT INTO businesses (name, place_id, channel, plan, owner_email, admin_key, staff_key, public_key, created_at)
     VALUES (?,?,?,?,?,?,?,?,?)`).run(name, place_id, channel, plan, owner_email, longKey(), longKey(), token(8), now());
   const id = Number(r.lastInsertRowid);
   if (['business', 'person', 'choice'].includes(review_target)) db.prepare('UPDATE businesses SET review_target=? WHERE id=?').run(review_target, id);
+  const us = use_staff === undefined ? (review_target !== 'business' || staff.length > 1) : !!use_staff;
+  db.prepare('UPDATE businesses SET use_staff=? WHERE id=?').run(us ? 1 : 0, id);
   for (const s of staff) { const o = typeof s === 'string' ? { name: s } : s; db.prepare('INSERT INTO staff (business_id, name, place_id) VALUES (?,?,?)').run(id, o.name, o.place_id || null); }
   return db.prepare('SELECT * FROM businesses WHERE id=?').get(id);
 }
@@ -41,6 +43,7 @@ function consentText(b) {
 function reviewTargets(b, staff) {
   const biz = googleUrl(b) ? { id: 'business', label: b.name } : null;
   const person = staff && googleUrl(staff) ? { id: 'person', label: staff.name } : null;
+  if (!b.use_staff) return biz ? [biz] : [];
   if (b.review_target === 'person') return person ? [person] : biz ? [biz] : [];
   if (b.review_target === 'choice') return [biz, person].filter(Boolean);
   return biz ? [biz] : [];
@@ -225,7 +228,7 @@ module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusine
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 14;
-function signup({ name, email, staff = [], place_id = null, review_target = 'business', utm_source = null, utm_campaign = null }) {
+function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);
   if (!n) return { error: 'Zadejte název firmy.' };
@@ -241,8 +244,9 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
     const pt = parseGoogleTarget(link); if (pt.error) return { error: `U zaměstnance „${nm.slice(0, 40)}“: ${pt.error}` };
     if (!people.some((p) => p.name === nm.slice(0, 60))) people.push({ name: nm.slice(0, 60), place_id: pt.value });
   }
-  const rt = ['business', 'person', 'choice'].includes(review_target) ? review_target : 'business';
-  const b = createBusiness({ name: n, place_id: gt.value, channel: 'sms', plan: 'trial', owner_email: c.value, staff: people.length ? people.slice(0, 15) : [n], review_target: rt });
+  const us = !!use_staff;
+  const rt = us && ['business', 'person', 'choice'].includes(review_target) ? review_target : 'business';
+  const b = createBusiness({ name: n, place_id: gt.value, channel: 'sms', plan: 'trial', owner_email: c.value, staff: us && people.length ? people.slice(0, 15) : [n], review_target: rt, use_staff: us });
   const clean = (x) => (String(x || '').replace(/[^\w.\-]/g, '').slice(0, 60) || null);
   db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), b.id);
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };

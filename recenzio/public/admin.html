@@ -43,7 +43,7 @@
 <div class="grid" id="kpis"></div><p></p>
 <div class="row">
  <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-chart"/></svg></span><span>Rozložení hodnocení</span></h2><div id="dist"></div></div>
- <div class="card"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci</span></h2><table id="staffT"></table></div>
+ <div class="card" id="staffStatsCard"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci</span></h2><table id="staffT"></table></div>
 </div>
 <div class="card"><h2><span class="tile c-rose"><svg class="ic"><use href="/img/icons.svg#i-phone-call"/></svg></span><span>Koho zavolat <span class="muted">(hodnocení ≤ 3 nebo nízký dojem zaměstnance)</span></span></h2><table id="cb"></table></div>
 <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-list"/></svg></span><span>Poslední žádosti</span></h2><div style="overflow:auto;max-height:560px"><table id="recent"></table></div><p><a id="csv" class="btn sec">Export CSV</a></p></div>
@@ -51,7 +51,8 @@
 <div class="card"><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-cog"/></svg></span><span>Nastavení</span></h2><form id="set">
 <div class="row"><div><label>Název firmy</label><input type="text" name="name"></div>
 <div><label>Odkaz na Google recenzi firmy <a href="#" id="testG" class="muted" style="font-weight:400">vyzkoušet odkaz</a></label><input type="text" name="place_id" placeholder="https://g.page/r/…/review nebo Place ID (ChIJ…)"><small class="muted">Najdete ho v Google Profilu firmy: „Získat více recenzí“. Odkaz z Map nestačí.</small></div></div>
-<div class="row"><div><label>Komu klienti píší recenzi?</label><select name="review_target"><option value="business">Firmě (jedna společná recenze)</option><option value="person">Konkrétnímu člověku (když nemá odkaz, jde na firmu)</option><option value="choice">Klient si vybere: firma nebo člověk</option></select><small class="muted">U osoby nastavte odkaz každému zaměstnanci níže.</small></div></div>
+<label class="check"><input type="checkbox" name="use_staff"><span><b>Hodnocení i po jednotlivých lidech</b>: přidáte zaměstnance, klient může hodnotit konkrétního člověka a uvidíte výsledky po lidech. Bez toho klienti hodnotí jen firmu.</span></label>
+<div class="row" id="rtRow"><div><label>Komu klienti píší recenzi?</label><select name="review_target"><option value="business">Firmě (jedna společná recenze)</option><option value="person">Konkrétnímu člověku (když nemá odkaz, jde na firmu)</option><option value="choice">Klient si vybere: firma nebo člověk</option></select><small class="muted">U osoby nastavte odkaz každému zaměstnanci níže.</small></div></div>
 <div class="row"><div><label>Kanál upozornění</label><select name="channel"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select></div>
 <div><label>Odeslat po (minuty od návštěvy)</label><input type="number" name="delay_minutes" min="0" max="4320"></div>
 <div><label>Připomínka po (dní, 0 = vypnuto)</label><input type="number" name="reminder_days" min="0" max="14"></div>
@@ -66,7 +67,7 @@
 <label class="check"><input type="checkbox" name="strip_diacritics"><span>SMS bez diakritiky (levnější – 160 znaků místo 70 na jednu SMS)</span></label>
 <p><button>Uložit nastavení</button> <span id="plan" class="muted"></span></p></form></div>
 
-<div class="card"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci a jejich Google odkazy</span></h2>
+<div class="card" id="staffListCard"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci a jejich Google odkazy</span></h2>
 <p class="muted">Odkaz u člověka použijte, když klient hodnotí jeho osobně (lékař, trenér, kadeřnice s vlastním profilem). Bez odkazu jde klient na recenzi firmy.</p>
 <div id="staffList"></div>
 <form id="addS" class="row" style="margin-top:.8rem"><input type="text" id="sname" placeholder="Jméno" style="flex:2"><input type="text" id="slink2" placeholder="Odkaz na Google recenzi (nepovinné)" style="flex:3"><button style="flex:1">Přidat</button></form></div>
@@ -107,7 +108,8 @@ async function load(){
   const who=$('#wWho'),cur=who.value;who.innerHTML='<option value="">celou firmu</option>'+d.staff.filter(x=>x.active).map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('');who.value=cur;
   window._embed=d.widget.embed;
   $('#csv').href=api('export');
-  const st=d.setup||{},steps=[[st.google,'Vložte odkaz na Google recenzi firmy','Nastavení níže → „Odkaz na Google recenzi firmy“'],[st.staff,'Přidejte zaměstnance','Sekce Zaměstnanci níže'],[st.first,'Pošlete první žádost','Pošlete zaměstnancům odkaz nahoře a vyzkoušejte to na sobě']];
+  const us=!!b.use_staff;['staffStatsCard','staffListCard','rtRow'].forEach(i=>$('#'+i).hidden=!us);
+  const st=d.setup||{},steps=[[st.google,'Vložte odkaz na Google recenzi firmy','Nastavení níže → „Odkaz na Google recenzi firmy“'],...(us?[[st.staff,'Přidejte zaměstnance','Sekce Zaměstnanci níže']]:[]),[st.first,'Pošlete první žádost','Pošlete zaměstnancům odkaz nahoře a vyzkoušejte to na sobě']];
   $('#setup').hidden=steps.every(x=>x[0]);$('#setupL').innerHTML=steps.map(x=>`<li class="${x[0]?'done':''}"><b>${x[0]?'✓ ':''}${x[1]}</b><br><span class="muted">${x[2]}</span></li>`).join('');
   const u=s.usage;$('#trial').hidden=!u.trial;
   const pb=$('#planBtns');pb.innerHTML=['start','standard','pro'].map(k=>`<button class="${k==='standard'?'':'sec'}" data-plan="${k}">${d.plans[k].label} · ${d.plans[k].price.toLocaleString("cs-CZ")} Kč/měs. (${d.plans[k].contacts} kontaktů)</button>`).join('');
