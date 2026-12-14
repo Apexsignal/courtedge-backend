@@ -1,18 +1,26 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administrace</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body>
+<title>Administrace</title><link rel="stylesheet" href="/style.css"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"><style>.tabs{display:flex;gap:6px;margin:.6rem 0 1rem;background:#eef3fb;padding:5px;border-radius:14px;position:sticky;top:0;z-index:5}.tabs button{flex:1;font:inherit;font-weight:600;border:0;background:transparent;color:#475569;padding:.65rem .5rem;border-radius:10px;cursor:pointer}.tabs button.on{background:#fff;color:#0b1f3a;box-shadow:0 2px 8px -2px rgba(11,31,58,.25)}[data-tab]{display:none}body[data-t=ov] [data-tab=ov],body[data-t=get] [data-tab=get],body[data-t=set] [data-tab=set]{display:block}</style></head><body>
 <div class="appbar"><div class="in"><img src="/img/plausio.svg" alt="Plausio"><span class="who" id="biz">…</span></div></div>
 <div class="wrap wide">
 <div class="row" style="align-items:center;margin-bottom:.4rem"><h1 style="flex:3;margin:0">Přehled</h1>
 <select id="days" style="flex:1;max-width:200px"><option value="7">7 dní</option><option value="30" selected>30 dní</option><option value="90">90 dní</option><option value="365">rok</option></select></div>
 
+<nav class="tabs" id="tabs"><button type="button" data-go="ov">Přehled</button><button type="button" data-go="get">Získat recenze</button><button type="button" data-go="set">Nastavení</button></nav>
+<div data-tab="ov">
 <div class="card" id="trial" hidden style="border-color:#2563eb;background:#eef4ff"><h2 id="trialH"></h2><p class="muted" id="trialP"></p><div id="planBtns" class="row" style="gap:10px;margin-top:.4rem"></div><p class="muted" id="planNote" style="margin-top:.6rem"></p></div>
 
+</div>
+<div data-tab="ov">
 <div class="card" id="setup" hidden><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-zap"/></svg></span><span>Začínáme – 3 kroky</span></h2><ol class="steps3" id="setupL"></ol></div>
 
+</div>
+<div data-tab="get">
 <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-phone"/></svg></span><span>Odkaz pro zaměstnance</span></h2>
 <p class="muted">Pošlete zaměstnancům tento odkaz a nechte ho uložit na plochu telefonu. Bez hesla, na jedné stránce.</p>
 <div class="row"><input type="text" id="slink" readonly><button class="sec" id="copy" style="flex:0">Kopírovat</button></div></div>
 
+</div>
+<div data-tab="set">
 <div class="card"><h2><span class="tile c-green"><svg class="ic"><use href="/img/icons.svg#i-shield"/></svg></span><span>Souhlas klienta</span></h2>
 <ol class="muted" style="padding-left:1.2rem;display:grid;gap:.3rem;margin:.2rem 0 .8rem"><li><b>QR kód (nejlepší):</b> klient naskenuje plakát, zadá kontakt a sám zaškrtne souhlas.</li><li><b>Papír:</b> klient se podepíše na list souhlasu. Zaměstnanec pak kontakt zadá a zvolí „Podepsal papírový souhlas“.</li><li><b>Ústně:</b> jen když to povolíte v nastavení níže.</li></ol>
 <p class="muted">Vše je vytištěné se jménem a texty vaší firmy. Souhlasy zapnete nebo vypnete v nastavení níže.</p>
@@ -20,6 +28,8 @@
 <details style="margin-top:.8rem"><summary><b>Text, který klient odsouhlasí</b> <span class="muted" id="cver"></span></summary><p class="muted" id="ctext" style="margin-top:.5rem"></p>
 <p class="muted">Při změně názvu, doby uložení nebo připomínky vznikne nová verze. U každého klienta se ukládá, kterou verzi odsouhlasil.</p></details></div>
 
+</div>
+<div data-tab="get">
 <div class="card" id="quickCard"><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-zap"/></svg></span><span>Rychlé hodnocení: QR rovnou na Google</span></h2>
 <p class="muted">Klient naskenuje QR kód a hned se mu otevře formulář Google recenze vaší firmy. Nezadává kontakt a nepotřebuje souhlas. Kód zůstane stejný i když později změníte odkaz na Google, nemusíte nic tisknout znovu.</p>
 <label for="qLink">Váš odkaz na Google recenzi <a href="#" id="qTest" class="muted" style="font-weight:400">vyzkoušet odkaz</a></label>
@@ -31,6 +41,8 @@
 <div class="row" style="margin-top:.5rem"><input type="text" id="nUrl" readonly><button class="sec" id="nCopy" style="flex:0">Kopírovat</button></div>
 <small class="muted">Tento odkaz zapište do NFC kartičky (aplikace „NFC Tools“ → Zapsat → Odkaz). <a href="/navod" target="_blank">Návod k tisku</a></small></div></div>
 
+</div>
+<div data-tab="get">
 <div class="card" id="cardShop"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-phone"/></svg></span><span>NFC kartička na pult <small class="muted" style="font-weight:400">(nepovinné)</small></span></h2>
 <p class="muted">Klient přiloží telefon a rovnou se mu otevře Google recenze. Kartičku pošleme předem nastavenou na váš odkaz. Plausio funguje i bez ní.</p>
 <div id="cartBox"><div class="cprev" style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap;margin:.6rem 0 .8rem"><label class="cv" style="cursor:pointer;text-align:center;flex:1;min-width:130px"><input type="radio" name="color" value="černá" checked style="position:absolute;opacity:0"><svg viewBox="0 0 120 120" width="120" height="120" style="display:block;margin:0 auto;border-radius:14px;box-shadow:0 8px 22px -10px rgba(11,31,58,.5)"><rect width="120" height="120" rx="12" fill="#0e0e10"/><text x="60" y="26" text-anchor="middle" font-size="9" fill="#fff" font-family="system-ui">Ohodnoťte nás</text><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="system-ui">na Googlu</text><text x="60" y="58" text-anchor="middle" font-size="11" fill="#fbbc04">★★★★★</text><rect x="8" y="66" width="104" height="46" rx="8" fill="#fff"/><g fill="none" stroke="#0b1f3a" stroke-width="2" stroke-linecap="round"><rect x="20" y="74" width="14" height="26" rx="3"/><path d="M40 80q5 6 0 12M45 77q8 9 0 18"/></g><text x="38" y="108" text-anchor="middle" font-size="6" fill="#475569" font-family="system-ui">Přiložte telefon</text><g fill="#0b1f3a"><rect x="74" y="72" width="30" height="30"/></g><g fill="#fff"><rect x="78" y="76" width="8" height="8"/><rect x="92" y="76" width="8" height="8"/><rect x="78" y="90" width="8" height="8"/><rect x="90" y="88" width="4" height="4"/><rect x="96" y="94" width="4" height="4"/></g><text x="89" y="108" text-anchor="middle" font-size="6" fill="#475569" font-family="system-ui">Naskenujte QR</text></svg><span class="cvl" style="display:block;margin-top:.4rem;font-weight:600;color:#0b1f3a">Černá</span></label><label class="cv" style="cursor:pointer;text-align:center;flex:1;min-width:130px"><input type="radio" name="color" value="modrá"  style="position:absolute;opacity:0"><svg viewBox="0 0 120 120" width="120" height="120" style="display:block;margin:0 auto;border-radius:14px;box-shadow:0 8px 22px -10px rgba(11,31,58,.5)"><rect width="120" height="120" rx="12" fill="#2563eb"/><text x="60" y="26" text-anchor="middle" font-size="9" fill="#fff" font-family="system-ui">Ohodnoťte nás</text><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="system-ui">na Googlu</text><text x="60" y="58" text-anchor="middle" font-size="11" fill="#fbbc04">★★★★★</text><rect x="8" y="66" width="104" height="46" rx="8" fill="#fff"/><g fill="none" stroke="#0b1f3a" stroke-width="2" stroke-linecap="round"><rect x="20" y="74" width="14" height="26" rx="3"/><path d="M40 80q5 6 0 12M45 77q8 9 0 18"/></g><text x="38" y="108" text-anchor="middle" font-size="6" fill="#475569" font-family="system-ui">Přiložte telefon</text><g fill="#0b1f3a"><rect x="74" y="72" width="30" height="30"/></g><g fill="#fff"><rect x="78" y="76" width="8" height="8"/><rect x="92" y="76" width="8" height="8"/><rect x="78" y="90" width="8" height="8"/><rect x="90" y="88" width="4" height="4"/><rect x="96" y="94" width="4" height="4"/></g><text x="89" y="108" text-anchor="middle" font-size="6" fill="#475569" font-family="system-ui">Naskenujte QR</text></svg><span class="cvl" style="display:block;margin-top:.4rem;font-weight:600;color:#0b1f3a">Modrá</span></label><ul class="muted" style="flex:2;min-width:220px;margin:0;padding-left:1.1rem;font-size:.9rem;line-height:1.6"><li>Čtverec 10 × 10 cm, tloušťka 1,5 mm</li><li>NFC čip i QR kód na jedné straně</li><li>Samolepicí zadní strana: nalepíte na pult nebo recepci</li><li>Předem nastavená na odkaz vaší firmy</li><li>Barvu vyberte kliknutím (ilustrační náhled)</li></ul></div>
@@ -44,6 +56,8 @@
 <div id="cDone" hidden style="background:#e8f7ee;border-radius:14px;padding:1rem 1.2rem"></div>
 <div id="cOrders" class="muted" style="margin-top:.6rem;font-size:.88rem"></div></div>
 
+</div>
+<div data-tab="set">
 <div class="card"><h2><span class="tile c-teal"><svg class="ic"><use href="/img/icons.svg#i-code"/></svg></span><span>Widget s hodnocením na váš web</span></h2>
 <label class="check" style="margin-top:0"><input type="checkbox" id="wOn"><span>Zobrazit widget (vložíte jedním řádkem kódu na svůj web)</span></label>
 <div id="wBox" hidden>
@@ -56,14 +70,24 @@
 <li>Widget ukazuje <b>všechna</b> hodnocení bez výběru. Záporná hodnocení vypnout nelze, a to je záměr (výběr jen pozitivních je klamavý).</li>
 <li>Do webu se <b>nevkládá</b> strukturovaný zápis hodnocení pro vyhledávače (schema.org). U „vlastního“ hodnocení firmy se to nedoporučuje, a proto to widget nedělá.</li></ul></div></div>
 
+</div>
+<div data-tab="ov">
 <div class="grid" id="kpis"></div><p></p>
+</div>
+<div data-tab="ov">
 <div class="row">
  <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-chart"/></svg></span><span>Rozložení hodnocení</span></h2><div id="dist"></div></div>
  <div class="card" id="staffStatsCard"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci</span></h2><table id="staffT"></table></div>
 </div>
+</div>
+<div data-tab="ov">
 <div class="card"><h2><span class="tile c-rose"><svg class="ic"><use href="/img/icons.svg#i-phone-call"/></svg></span><span>Koho zavolat <span class="muted">(hodnocení ≤ 3 nebo nízký dojem zaměstnance)</span></span></h2><table id="cb"></table></div>
+</div>
+<div data-tab="ov">
 <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-list"/></svg></span><span>Poslední žádosti</span></h2><div style="overflow:auto;max-height:560px"><table id="recent"></table></div><p><a id="csv" class="btn sec">Export CSV</a></p></div>
 
+</div>
+<div data-tab="set">
 <div class="card"><h2><span class="tile c-amber"><svg class="ic"><use href="/img/icons.svg#i-cog"/></svg></span><span>Nastavení</span></h2><form id="set">
 <div class="row"><div><label>Název firmy</label><input type="text" name="name"></div>
 <div><label>Odkaz na Google recenzi firmy <a href="#" id="testG" class="muted" style="font-weight:400">vyzkoušet odkaz</a></label><input type="text" name="place_id" placeholder="https://g.page/r/…/review nebo Place ID (ChIJ…)"><small class="muted">Najdete ho v Google Profilu firmy: „Získat více recenzí“. Odkaz z Map nestačí.</small></div></div>
@@ -83,17 +107,22 @@
 <label class="check"><input type="checkbox" name="strip_diacritics"><span>SMS bez diakritiky (levnější – 160 znaků místo 70 na jednu SMS)</span></label>
 <p><button>Uložit nastavení</button> <span id="plan" class="muted"></span></p></form></div>
 
+</div>
+<div data-tab="set">
 <div class="card" id="staffListCard"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci a jejich Google odkazy</span></h2>
 <p class="muted">Odkaz u člověka použijte, když klient hodnotí jeho osobně (lékař, trenér, kadeřnice s vlastním profilem). Bez odkazu jde klient na recenzi firmy.</p>
 <div id="staffList"></div>
 <form id="addS" class="row" style="margin-top:.8rem"><input type="text" id="sname" placeholder="Jméno" style="flex:2"><input type="text" id="slink2" placeholder="Odkaz na Google recenzi (nepovinné)" style="flex:3"><button style="flex:1">Přidat</button></form></div>
 
+</div>
+<div data-tab="set">
 <div class="card"><h2><span class="tile c-green"><svg class="ic"><use href="/img/icons.svg#i-lock"/></svg></span><span>GDPR – jak to funguje</span></h2><ul class="muted">
 <li>Zpráva jde jen klientovi, který souhlasil. Nejlépe tak, že kontakt zadal a souhlas zaškrtl sám přes QR. U každé žádosti se ukládá způsob, čas a přesná verze textu souhlasu.</li><li>Každá zpráva je označena jako obchodní sdělení a obsahuje odesílatele.</li>
 <li>Každý klient dostane maximálně 1 zprávu + 1 připomínku. Znovu ho oslovíme nejdřív za 30 dní.</li>
 <li>Každá zpráva obsahuje odhlášení. Odhlášený kontakt se uloží jen jako nevratný otisk, aby se zpráva už neposlala.</li>
 <li>Kontaktní údaje se po uplynulé době automaticky smažou, zůstanou jen anonymní statistiky.</li>
 <li>Výmaz konkrétního klienta: tlačítko „Smazat“ v seznamu žádostí.</li></ul></div>
+</div>
 </div><div id="t"></div>
 <script>
 const key=location.pathname.split('/')[2],api=p=>`/api/admin/${key}/${p}`,$=s=>document.querySelector(s);
@@ -125,7 +154,7 @@ async function load(){
   window._embed=d.widget.embed;
   $('#csv').href=api('export');
   const us=!!b.use_staff;['staffStatsCard','staffListCard','rtRow'].forEach(i=>$('#'+i).hidden=!us);
-  const st=d.setup||{},steps=[[st.google,'Vložte odkaz na Google recenzi firmy','Nastavení níže → „Odkaz na Google recenzi firmy“'],...(us?[[st.staff,'Přidejte zaměstnance','Sekce Zaměstnanci níže']]:[]),[st.first,'Pošlete první žádost','Pošlete zaměstnancům odkaz nahoře a vyzkoušejte to na sobě']];
+  const st=d.setup||{},steps=[[st.google,'Vložte odkaz na Google recenzi firmy','záložka Získat recenze → „Váš odkaz na Google recenzi“'],...(us?[[st.staff,'Přidejte zaměstnance','Sekce Zaměstnanci níže']]:[]),[st.first,'Pošlete první žádost','Pošlete zaměstnancům odkaz ze záložky Získat recenze a vyzkoušejte to na sobě']];
   $('#setup').hidden=steps.every(x=>x[0]);$('#setupL').innerHTML=steps.map(x=>`<li class="${x[0]?'done':''}"><b>${x[0]?'✓ ':''}${x[1]}</b><br><span class="muted">${x[2]}</span></li>`).join('');
   const u=s.usage;$('#trial').hidden=!u.trial;
   const pb=$('#planBtns');pb.innerHTML=['start','standard','pro'].map(k=>`<button class="${k==='standard'?'':'sec'}" data-plan="${k}">${d.plans[k].label} · ${d.plans[k].price.toLocaleString("cs-CZ")} Kč/měs. (${d.plans[k].contacts} kontaktů)</button>`).join('');
@@ -165,4 +194,7 @@ $('#cForm').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(n
 const r=await fetch(api('cards'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});const d=await r.json();
 if(!r.ok)return toast(d.error||'Objednávka se nepodařila',true);
 $('#cartBox').hidden=true;const x=$('#cDone');x.hidden=false;x.innerHTML=`<b>Objednávka č. ${d.id} přijata.</b><br>${d.qty} ks, ${d.price} Kč včetně dopravy. `+(d.bank?`Zaplaťte převodem na účet <b>${d.bank}</b>, variabilní symbol <b>${d.id}</b>.`:'Platební údaje vám pošleme e-mailem.')+' Kartičky odešleme po přijetí platby.'};})();
+(()=>{const go=t=>{document.body.dataset.t=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===t));try{localStorage.setItem('pl_tab',t)}catch(e){}};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{go(b.dataset.go);scrollTo(0,0)});
+let t='ov';try{t=location.hash.slice(1)||localStorage.getItem('pl_tab')||'ov'}catch(e){}go(['ov','get','set'].includes(t)?t:'ov')})();
 </script></body></html>
