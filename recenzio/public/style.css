@@ -35,7 +35,7 @@ small.muted{display:block;margin-top:.3rem}
 /* dojem zaměstnance, hodnocení */
 .faces{display:flex;gap:8px}.faces button{flex:1;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:1.6rem;padding:.5rem;border-radius:14px}
 .faces button:hover{border-color:#94a3b8;background:#fff}.faces button.on{border-color:var(--brand);background:var(--sky)}
-.stars{display:flex;justify-content:center;gap:6px;margin:1.1rem 0}.stars button{background:none;border:0;color:#d5dbe5;font-size:2.7rem;padding:0 .1rem;line-height:1}
+.stars{display:flex;justify-content:center;gap:min(6px,1.2vw);max-width:100%;margin:1.1rem 0}.stars button{background:none;border:0;color:#d5dbe5;font-size:min(2.7rem,11.5vw);padding:0 .1rem;line-height:1;min-width:0}
 .stars button:hover{background:none}.stars button.on{color:var(--gold)}
 /* tabulky */
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid var(--line);vertical-align:middle}
