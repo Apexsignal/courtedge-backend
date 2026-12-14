@@ -78,6 +78,15 @@ CREATE TABLE IF NOT EXISTS optouts (
 `);
 
 db.exec(`
+CREATE TABLE IF NOT EXISTS card_orders (   -- objednávky NFC kartiček (volitelné, placené zvlášť)
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  qty INTEGER NOT NULL, price INTEGER NOT NULL,
+  name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT,
+  street TEXT NOT NULL, city TEXT NOT NULL, zip TEXT NOT NULL, note TEXT,
+  status TEXT NOT NULL DEFAULT 'new',      -- new | paid | shipped | cancelled
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS leads (
   id INTEGER PRIMARY KEY,
   name TEXT, business TEXT, contact TEXT NOT NULL, note TEXT,

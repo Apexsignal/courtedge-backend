@@ -31,6 +31,17 @@
 <div class="row" style="margin-top:.5rem"><input type="text" id="nUrl" readonly><button class="sec" id="nCopy" style="flex:0">Kopírovat</button></div>
 <small class="muted">Tento odkaz zapište do NFC kartičky (aplikace „NFC Tools“ → Zapsat → Odkaz). <a href="/navod" target="_blank">Návod k tisku</a></small></div></div>
 
+<div class="card" id="cardShop"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-phone"/></svg></span><span>NFC kartička na pult <small class="muted" style="font-weight:400">(nepovinné)</small></span></h2>
+<p class="muted">Klient přiloží telefon a rovnou se mu otevře Google recenze. Kartičku pošleme předem nastavenou na váš odkaz. Plausio funguje i bez ní.</p>
+<div id="cartBox"><div class="row" style="align-items:center;margin:.4rem 0"><div style="display:flex;align-items:center;gap:.6rem"><button class="sec" id="cMinus" type="button" style="flex:0;padding:.4rem .9rem">−</button><b id="cQty" style="min-width:5.5rem;text-align:center">1 kartička</b><button class="sec" id="cPlus" type="button" style="flex:0;padding:.4rem .9rem">+</button></div><div style="text-align:right"><b id="cPrice" style="font-size:1.3rem"></b><br><small class="muted">včetně dopravy, bez DPH (nejsme plátci)</small></div></div>
+<p class="muted" id="cHint" style="margin:.2rem 0 .8rem"></p>
+<form id="cForm"><div class="row"><div><label>Jméno / firma</label><input type="text" name="name" required></div><div><label>E-mail</label><input name="email" type="email" required></div></div>
+<div class="row"><div><label>Ulice a číslo</label><input type="text" name="street" required></div><div><label>PSČ</label><input type="text" name="zip" required></div><div><label>Město</label><input type="text" name="city" required></div></div>
+<div class="row"><div><label>Telefon (pro kurýra)</label><input type="text" name="phone"></div><div><label>Poznámka</label><input type="text" name="note"></div></div>
+<button class="btn primary" type="submit" style="margin-top:.8rem">Objednat kartičky</button></form></div>
+<div id="cDone" hidden style="background:#e8f7ee;border-radius:14px;padding:1rem 1.2rem"></div>
+<div id="cOrders" class="muted" style="margin-top:.6rem;font-size:.88rem"></div></div>
+
 <div class="card"><h2><span class="tile c-teal"><svg class="ic"><use href="/img/icons.svg#i-code"/></svg></span><span>Widget s hodnocením na váš web</span></h2>
 <label class="check" style="margin-top:0"><input type="checkbox" id="wOn"><span>Zobrazit widget (vložíte jedním řádkem kódu na svůj web)</span></label>
 <div id="wBox" hidden>
@@ -141,4 +152,15 @@ $('#set').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,o={};for(con
 $('#addS').onsubmit=async ev=>{ev.preventDefault();const n=$('#sname').value.trim();if(!n)return;const r=await fetch(api('staff'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,place_id:$('#slink2').value})});const j=await r.json();if(!r.ok)return toast(j.error,1);$('#sname').value='';$('#slink2').value='';load()};
 load();
 $('#nCopy').onclick=()=>{const i=$('#nUrl');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('#nCopy').textContent='Zkopírováno';setTimeout(()=>$('#nCopy').textContent='Kopírovat',1500)};
+
+(()=>{let qty=1,prices={1:249,2:349,3:449};const nm={1:'1 kartička',2:'2 kartičky',3:'3 kartičky'};
+const draw=()=>{$('#cQty').textContent=nm[qty];$('#cPrice').textContent=prices[qty]+' Kč';$('#cMinus').disabled=qty<=1;$('#cPlus').disabled=qty>=3;
+$('#cHint').textContent=qty<3?`Každá další kartička jen +${prices[qty+1]-prices[qty]} Kč, doprava se platí jen jednou.`:'Doprava je v ceně.'};
+$('#cMinus').onclick=()=>{if(qty>1){qty--;draw()}};$('#cPlus').onclick=()=>{if(qty<3){qty++;draw()}};
+fetch(api('cards')).then(r=>r.json()).then(d=>{if(d.prices)prices=d.prices;draw();const st={new:'čeká na platbu',paid:'zaplaceno',shipped:'odesláno',cancelled:'zrušeno'};
+$('#cOrders').innerHTML=d.orders&&d.orders.length?'Vaše objednávky: '+d.orders.map(o=>`č. ${o.id} · ${o.qty} ks · ${o.price} Kč · ${st[o.status]||o.status}`).join(' | '):''});
+$('#cForm').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target));f.qty=qty;
+const r=await fetch(api('cards'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});const d=await r.json();
+if(!r.ok)return toast(d.error||'Objednávka se nepodařila',true);
+$('#cartBox').hidden=true;const x=$('#cDone');x.hidden=false;x.innerHTML=`<b>Objednávka č. ${d.id} přijata.</b><br>${d.qty} ks, ${d.price} Kč včetně dopravy. `+(d.bank?`Zaplaťte převodem na účet <b>${d.bank}</b>, variabilní symbol <b>${d.id}</b>.`:'Platební údaje vám pošleme e-mailem.')+' Kartičky odešleme po přijetí platby.'};})();
 </script></body></html>

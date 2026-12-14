@@ -270,6 +270,24 @@ async function handler(req, res) {
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         return json(res, 200, { ok: true });
       }
+      if (what === 'cards' && m === 'GET') return json(res, 200, { prices: core.CARD_PRICES, bank: process.env.CARD_BANK_ACCOUNT || null, orders: db.prepare('SELECT id, qty, price, status, created_at FROM card_orders WHERE business_id=? ORDER BY id DESC LIMIT 10').all(b.id) });
+      if (what === 'cards' && m === 'POST') { // objednávka NFC kartiček (volitelná, placená zvlášť)
+        const o = await readBody(req);
+        const qty = Number(o.qty), price = core.CARD_PRICES[qty];
+        const t = (x, n) => String(x || '').trim().slice(0, n);
+        if (!price) return json(res, 422, { error: 'Vyberte 1 až 3 kartičky.' });
+        const f = { name: t(o.name, 80), email: t(o.email, 120), phone: t(o.phone, 30), street: t(o.street, 100), city: t(o.city, 60), zip: t(o.zip, 12), note: t(o.note, 300) };
+        if (!f.name || !f.street || !f.city || !f.zip) return json(res, 422, { error: 'Vyplňte jméno a doručovací adresu.' });
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) return json(res, 422, { error: 'Vyplňte platný e-mail.' });
+        if (db.prepare("SELECT COUNT(*) c FROM card_orders WHERE business_id=? AND created_at>?").get(b.id, now() - 3600e3).c >= 3) return json(res, 429, { error: 'Příliš mnoho objednávek, zkuste to později.' });
+        const r = db.prepare('INSERT INTO card_orders (business_id, qty, price, name, email, phone, street, city, zip, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(b.id, qty, price, f.name, f.email, f.phone || null, f.street, f.city, f.zip, f.note || null, now());
+        const id = Number(r.lastInsertRowid), pv = require('./providers');
+        const pay = process.env.CARD_BANK_ACCOUNT ? `Platba převodem na účet ${process.env.CARD_BANK_ACCOUNT}, variabilní symbol ${id}, částka ${price} Kč.` : 'Platební údaje vám pošleme e-mailem.';
+        pv.send({ channel: 'email', to: f.email, subject: `Objednávka NFC kartiček č. ${id}`, text: `Děkujeme za objednávku.\n\nNFC kartičky: ${qty} ks, cena ${price} Kč včetně dopravy (nejsme plátci DPH).\nDoručení na: ${f.name}, ${f.street}, ${f.zip} ${f.city}\n\n${pay}\nKartičky odešleme po přijetí platby a budou předem nastavené na odkaz vaší firmy.`, business: {}, vars: {} }).catch((e) => console.error('card mail', e.message));
+        if (process.env.ORDER_NOTIFY_EMAIL) pv.send({ channel: 'email', to: process.env.ORDER_NOTIFY_EMAIL, subject: `Nová objednávka kartiček č. ${id} (${b.name})`, text: `${b.name}\n${qty} ks, ${price} Kč\n${f.name}, ${f.email}, ${f.phone}\n${f.street}, ${f.zip} ${f.city}\n${f.note}\nNFC odkaz: ${core.BASE_URL()}/q/${b.public_key}?n=1`, business: {}, vars: {} }).catch((e) => console.error('card notify', e.message));
+        else console.log(`[objednávka kartiček #${id}] ${b.name}: ${qty} ks, ${price} Kč – nastavte ORDER_NOTIFY_EMAIL`);
+        return json(res, 201, { ok: true, id, qty, price, bank: process.env.CARD_BANK_ACCOUNT || null });
+      }
       if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána
         if (!billing.enabled()) return json(res, 503, { error: 'Platby zatím nejsou zapnuty. Napište nám a tarif aktivujeme ručně.' });
         if (b.stripe_sub) return json(res, 409, { error: 'Máte aktivní předplatné. Změnu tarifu nám prosím napište.' });
