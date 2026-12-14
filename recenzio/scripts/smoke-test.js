@@ -143,9 +143,8 @@ const { start } = require('../src/server');
   // administrace
   const dash = await (await fetch(U(`/api/admin/${b.admin_key}/dashboard?days=30`))).json();
   assert.equal(dash.stats.google, 2); assert.equal(dash.stats.rated, 2); assert.ok(dash.stats.callBack.length >= 1); step('dashboard: konverze, hodnocení, koho zavolat');
-  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { name: b.name, channel: 'whatsapp', delay_minutes: 30 })).status, 200); step('majitel přepne kanál na WhatsApp (tarif Standard ho zahrnuje)');
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { name: b.name, channel: 'email', delay_minutes: 30 })).status, 200); step('majitel přepne kanál na e-mail');
   db.prepare("UPDATE businesses SET plan='start' WHERE id=?").run(b.id);
-  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { name: b.name, channel: 'whatsapp' })).status, 422); step('tarif Start WhatsApp nezahrnuje');
   const rid = db.prepare("SELECT id FROM requests WHERE contact_value='anna@example.cz'").get().id;
   assert.equal((await fetch(U(`/api/admin/${b.admin_key}/requests/${rid}`), { method: 'DELETE' })).status, 200);
   assert.equal(db.prepare('SELECT contact_value v, feedback f FROM requests WHERE id=?').get(rid).v, null); step('právo na výmaz smaže osobní údaje');
@@ -181,7 +180,6 @@ const { start } = require('../src/server');
   const tpost = (c) => post(`/api/staff/${tb.staff_key}/requests`, { staff_id: tstaff, consent: true, contact: c });
   for (let i = 0; i < 30; i++) assert.equal((await tpost(`+42077${String(3000000 + i)}`)).status, 201);
   const t31 = await tpost('+420773999999'); assert.equal(t31.status, 422); assert.ok((await t31.json()).limit); step('zkušební doba: limit 30 kontaktů');
-  assert.equal((await post(`/api/admin/${tb.admin_key}/settings`, { name: tb.name, channel: 'whatsapp' })).status, 422); step('zkušební tarif nezahrnuje WhatsApp');
   const tdash = await (await fetch(U(`/api/admin/${tb.admin_key}/dashboard`))).json(); assert.equal(tdash.stats.usage.trial, true); assert.equal(tdash.stats.usage.used, 30);
   db.prepare('UPDATE businesses SET trial_ends_at=? WHERE id=?').run(Date.now() - 1000, tb.id);
   const tex = await tpost('+420773888888'); assert.equal(tex.status, 422); assert.ok((await tex.json()).trialEnded); step('po skončení zkoušky se nové žádosti odmítnou');

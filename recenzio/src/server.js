@@ -235,10 +235,10 @@ async function handler(req, res) {
       let evt; try { evt = JSON.parse(raw); } catch { return json(res, 400, { error: 'Neplatné tělo.' }); }
       billing.handleEvent(evt); return json(res, 200, { received: true });
     }
-    // příchozí SMS/WhatsApp „STOP“ (Twilio webhook)
+    // příchozí SMS „STOP“ (Twilio webhook)
     if (p === '/webhooks/inbound' && m === 'POST') {
       const b = await readBody(req);
-      if (/^\s*(stop|konec|odhlasit|odhlásit|unsubscribe)\b/i.test(b.Body || '')) core.optOutByContact(String(b.From || '').replace('whatsapp:', ''));
+      if (/^\s*(stop|konec|odhlasit|odhlásit|unsubscribe)\b/i.test(b.Body || '')) core.optOutByContact(String(b.From || ''));
       return send(res, 200, '<Response/>', 'text/xml');
     }
 
@@ -256,7 +256,7 @@ async function handler(req, res) {
       }
       if (what === 'settings' && m === 'POST') {
         const s = await readBody(req);
-        const ch = ['sms', 'whatsapp', 'email'].includes(s.channel) ? s.channel : b.channel;
+        const ch = ['sms', 'email'].includes(s.channel) ? s.channel : b.channel;
         const gt = s.place_id === undefined ? { value: b.place_id } : parseGoogleTarget(s.place_id);
         if (gt.error) return json(res, 422, { error: gt.error });
         const rt = ['business', 'person', 'choice'].includes(s.review_target) ? s.review_target : b.review_target;

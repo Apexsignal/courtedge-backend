@@ -40,7 +40,7 @@ Nejdřív nechte `PROVIDER_MODE=dry-run` a vyzkoušejte registraci. Do `live` p�
 ## Před ostrým provozem (neprovedeno)
 - ověřit doménu a ochrannou známku názvu,
 - obchodní podmínky, zpracovatelská smlouva, zásady zpracování osobních údajů (právník),
-- ostrý test Twilio (SMS/WhatsApp, schválení šablony, registrace odesílatele) a Resend (ověřená doména, SPF/DKIM/DMARC),
+- ostrý test Twilio (SMS, registrace odesílatele) a Resend (ověřená doména, SPF/DKIM/DMARC),
 - registrace u ÚOOÚ není pro tento typ zpracování obecně potřeba, ale ověřte s právníkem.
 
 

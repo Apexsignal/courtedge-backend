@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS businesses (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
   place_id TEXT,                         -- Google Place ID nebo celý odkaz na recenzi
-  channel TEXT NOT NULL DEFAULT 'sms',   -- sms | whatsapp | email  (volí majitel)
+  channel TEXT NOT NULL DEFAULT 'sms',   -- sms | email  (volí majitel)
   fallback INTEGER NOT NULL DEFAULT 1,   -- když kontakt neodpovídá kanálu, zkusit jiný
   delay_minutes INTEGER NOT NULL DEFAULT 120,
   reminder_days INTEGER NOT NULL DEFAULT 3,   -- 0 = bez připomínky

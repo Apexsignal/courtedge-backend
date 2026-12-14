@@ -19,7 +19,6 @@ Tvrzení „každý to potřebuje“ je vhodné zúžit: potřebuje to každá f
 | Kanál | Cena | Poznámka |
 |---|---|---|
 | SMS (CZ brána) | **0,65 Kč** bez DPH od vyššího objemu ([Klikniavolej.cz](https://www.lupa.cz/tiskove-zpravy/klikniavolej-cz-nabizi-sms-branu-pro-vas-web/)), jiný starší zdroj uvádí 1,15 Kč | Platný ceník si vyžádat od 2–3 bran. Počítám konzervativně **1,0 Kč**. Bez diakritiky se vejde do 1 SMS (160 znaků), s diakritikou jen 70. |
-| WhatsApp | CZ marketing cca **0,086 USD**, utility zřejmě cca **0,021 USD** (třetí strana, nepotvrzeno z oficiálního ceníku) → ~0,5 Kč při kurzu ~23 Kč/USD | [Meta ceník](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing), [přehled CZ](https://www.useinvent.com/whatsapp-pricing/czech-republic). Zpráva musí být schválená šablona. Kategorie (utility vs marketing) rozhoduje o ceně. Ověřit. |
 | E-mail | haléře **[předpoklad]** | Nejlevnější, ale nejnižší míra přečtení. |
 | Provoz | cca 500–1 500 Kč/měs. celkem **[předpoklad]** | Hosting, doména, e-mail, účetnictví. Platební poplatky navíc. |
 
@@ -32,7 +31,7 @@ Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm,
 |---|---|---|---|
 | Cena | **690 Kč** | **1 390 Kč** | **2 490 Kč** |
 | Kontaktů/měsíc (vč. připomínek) | 100 | 300 | 600 |
-| Kanály | SMS, e-mail | SMS, e-mail, **WhatsApp** | vše |
+| Kanály | SMS, e-mail | SMS, e-mail | vše |
 | Zaměstnanci | do 3 | neomezeně | neomezeně |
 | Dashboard a export | ✔ | ✔ | ✔ |
 | Upozornění nespokojený klient | ✔ | ✔ | ✔ |
@@ -55,7 +54,7 @@ Nejhorší případ: všechno SMS za 1,0 Kč a 1,5 zprávy na kontakt.
 | Standard | 1 390 | 300 × 1,5 × 1,0 = 450 | 940 | **68 %** |
 | Pro | 2 490 | 600 × 1,5 × 1,0 = 900 | 1 590 | **64 %** |
 
-Při WhatsApp a e-mailech marže roste. Firmy obvykle limit nevyčerpají.
+Při e-mailech marže roste. Firmy obvykle limit nevyčerpají.
 
 ### Scénář: 20 platících firem [předpoklad]
 8× Start + 10× Standard + 2× Pro = **24 400 Kč/měs.** (MRR). Náklady na zprávy při ~60 % využití cca 4 500 Kč, provoz ~1 000 Kč → hrubý zisk zhruba **18 900 Kč/měs.** před daněmi a platebními poplatky. Provoz (~1 000–1 500 Kč) pokryjí **přibližně 2 firmy na Standardu** (každá při 60% využití nese cca 1 100 Kč po odečtení zpráv). Dřívější odhad „5 firem“ byl příliš opatrný a počítal se starými cenami. Plný výdělek přichází od desítek firem. Nepočítá se prodejní práce, což je u malých firem hlavní nákladová položka.

@@ -1,6 +1,6 @@
 'use strict';
 // Odesílání zpráv. PROVIDER_MODE=dry-run (výchozí) nic neodesílá, jen vrací falešné ID.
-// live: SMS + WhatsApp přes Twilio REST API, e-mail přes Resend REST API.
+// live: SMS přes Twilio REST API, e-mail přes Resend REST API.
 // POZOR: live větve zatím nebyly ověřeny proti skutečným účtům (bez klíčů) – otestovat v sandboxu.
 
 const mode = () => (process.env.PROVIDER_MODE || 'dry-run');
@@ -20,21 +20,12 @@ async function send({ channel, to, text, subject, business, vars }) {
     return { id };
   }
   const e = process.env;
-  if (channel === 'sms' || channel === 'whatsapp') {
+  if (channel === 'sms') {
     const auth = 'Basic ' + Buffer.from(`${e.TWILIO_ACCOUNT_SID}:${e.TWILIO_AUTH_TOKEN}`).toString('base64');
     const form = new URLSearchParams();
-    if (channel === 'sms') {
-      form.set('To', to);
-      form.set('From', business.sms_sender || e.TWILIO_SMS_FROM);
-      form.set('Body', text);
-    } else {
-      form.set('To', 'whatsapp:' + to);
-      form.set('From', 'whatsapp:' + e.TWILIO_WHATSAPP_FROM);
-      if (e.TWILIO_WA_CONTENT_SID) {
-        form.set('ContentSid', e.TWILIO_WA_CONTENT_SID);
-        form.set('ContentVariables', JSON.stringify({ 1: business.name, 2: vars.staffName || '', 3: vars.rateUrl }));
-      } else form.set('Body', text);
-    }
+    form.set('To', to);
+    form.set('From', business.sms_sender || e.TWILIO_SMS_FROM);
+    form.set('Body', text);
     const r = await post(`https://api.twilio.com/2010-04-01/Accounts/${e.TWILIO_ACCOUNT_SID}/Messages.json`, {
       method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/x-www-form-urlencoded' }, body: form,
     });

@@ -12,8 +12,8 @@ const now = () => Date.now();
 const PLANS = {
   trial:    { label: 'Zkušební (14 dní)', price: 0, contacts: 30, channels: ['sms', 'email'], total: true },
   start:    { label: 'Start',    price: 690,  contacts: 100, channels: ['sms', 'email'] },
-  standard: { label: 'Standard', price: 1390, contacts: 300, channels: ['sms', 'email', 'whatsapp'] },
-  pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email', 'whatsapp'] },
+  standard: { label: 'Standard', price: 1390, contacts: 300, channels: ['sms', 'email'] },
+  pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email'] },
 };
 
 function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business', use_staff }) {
@@ -63,11 +63,11 @@ const trialEnded = (b) => b.plan === 'trial' && b.trial_ends_at && b.trial_ends_
 // Zvolí kanál: preferuje nastavení firmy; pokud kontakt neodpovídá (e-mail vs telefon), použije záložní.
 function pickChannel(b, contactType) {
   const plan = PLANS[b.plan] || PLANS.start;
-  const wants = b.channel;
+  const wants = b.channel === 'whatsapp' ? 'sms' : b.channel;
   const fits = (ch) => (ch === 'email') === (contactType === 'email') && plan.channels.includes(ch);
   if (fits(wants)) return wants;
   if (!b.fallback) return null;
-  const order = contactType === 'email' ? ['email'] : ['sms', 'whatsapp'];
+  const order = contactType === 'email' ? ['email'] : ['sms'];
   return order.find(fits) || null;
 }
 
