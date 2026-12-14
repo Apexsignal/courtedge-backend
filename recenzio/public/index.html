@@ -361,14 +361,16 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 .trustlink{margin-top:1.4rem;text-align:center}
 
 .rtrack{display:contents}.rv.dup{display:none}
+.rwrap{position:relative}.rarr{display:none}
 @media(min-width:561px){
-.reviews{display:block;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);padding:6px 0 30px;margin-top:2.4rem}
-.rtrack{display:flex;gap:18px;width:max-content;animation:rmarq 70s linear infinite}
-.reviews:hover .rtrack{animation-play-state:paused}
-.rv{width:268px;flex:none}.rv.dup{display:flex}
-@keyframes rmarq{to{transform:translateX(calc(-50% - 9px))}}
-@media(prefers-reduced-motion:reduce){.reviews{overflow-x:auto}.rtrack{animation:none}.rv.dup{display:none}}
+.rwrap{margin-top:2.4rem}
+.reviews{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:6px 2px 30px;margin:0;-webkit-mask-image:none;mask-image:none}.reviews::-webkit-scrollbar{display:none}
+.rtrack{display:contents;animation:none}
+.rv{flex:0 0 calc((100% - 54px)/4);width:auto;scroll-snap-align:start}
+.rarr{display:grid;place-items:center;position:absolute;top:34%;z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid #dbe6fb;background:#fff;color:#0b1f3a;cursor:pointer;box-shadow:0 10px 24px -8px rgba(11,31,58,.4);transition:transform .15s,opacity .2s}
+.rarr:hover{transform:scale(1.07);background:#f4f7fc}.rarr.prev{left:-23px}.rarr.next{right:-23px}.rarr:disabled{opacity:0;pointer-events:none}
 }
+@media(min-width:561px) and (max-width:1000px){.rv{flex-basis:calc((100% - 18px)/2)}.rarr.prev{left:-14px}.rarr.next{right:-14px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -390,7 +392,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
       <a class="btn ghost" href="#demo">Domluvit ukázku</a>
     </div>
   </div>
-  <div class="reviews"><div class="rtrack">
+  <div class="rwrap"><button class="rarr prev" type="button" aria-label="Předchozí" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="reviews" id="rvs"><div class="rtrack">
     <article class="rv"><div class="pic"><img src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" style="object-position:30% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Přesně, jak jsem chtěla. Odcházím s úsměvem.“</p><small>Kadeřnictví · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p5622001.jpg" alt="Usmívající se pacientka u zubařky" style="object-position:72% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Žádný stres, všechno mi vysvětlili.“</p><small>Zubní ordinace · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p6870303.jpg" alt="Usměvavý automechanik" style="object-position:68% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Hotovo v termínu a za slíbenou cenu.“</p><small>Autoservis · ukázka</small></div></article>
@@ -399,15 +401,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
     <article class="rv"><div class="pic"><img src="/img/p6235019.jpg" alt="Veterinář vyšetřuje psa, majitelka stojí vedle" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Fenka byla v klidu a všechno nám pěkně vysvětlili.“</p><small>Veterina · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p6551434.jpg" alt="Trenér podporuje klientku při cvičení v posilovně" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Trenér mě pořád motivuje a vidím výsledky.“</p><small>Fitness · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p12115016.jpg" alt="Kosmetička ukazuje klientce výsledek ošetření" style="object-position:55% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Výsledek skvělý, cítila jsem se tu jako doma.“</p><small>Kosmetika · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" style="object-position:30% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Přesně, jak jsem chtěla. Odcházím s úsměvem.“</p><small>Kadeřnictví · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p5622001.jpg" alt="Usmívající se pacientka u zubařky" style="object-position:72% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Žádný stres, všechno mi vysvětlili.“</p><small>Zubní ordinace · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6870303.jpg" alt="Usměvavý automechanik" style="object-position:68% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Hotovo v termínu a za slíbenou cenu.“</p><small>Autoservis · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p3881161.jpg" alt="Usmívající se klientka v ordinaci" style="object-position:55% 35%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Příjemný personál a objednání bez čekání.“</p><small>Ordinace · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p7697322.jpg" alt="Usměvavý holič s klientem v křesle" style="object-position:50% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Konečně holič, který poslouchá. Střih přesně podle mě.“</p><small>Holičství · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6235019.jpg" alt="Veterinář vyšetřuje psa, majitelka stojí vedle" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Fenka byla v klidu a všechno nám pěkně vysvětlili.“</p><small>Veterina · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6551434.jpg" alt="Trenér podporuje klientku při cvičení v posilovně" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Trenér mě pořád motivuje a vidím výsledky.“</p><small>Fitness · ukázka</small></div></article>
-    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p12115016.jpg" alt="Kosmetička ukazuje klientce výsledek ošetření" style="object-position:55% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Výsledek skvělý, cítila jsem se tu jako doma.“</p><small>Kosmetika · ukázka</small></div></article>
-  </div></div>
+  </div></div><button class="rarr next" type="button" aria-label="Další"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="trust"><span>Bez platební karty</span><span>Bez závazku, zrušíte kdykoli</span><span>V souladu s GDPR</span></div>
 </div></header>
 
@@ -589,6 +583,14 @@ document.getElementById('lead').onsubmit = async (e) => {
 window.addEventListener('load',pt);window.addEventListener('resize',pt);setTimeout(pt,300);setTimeout(pt,1200)})();
 </script>
 <div class="scta" id="scta"><a class="btn primary" href="/registrace">Vyzkoušet 14 dní zdarma →</a></div>
-<script>(function(){var b=document.getElementById("scta"),f=document.querySelector(".final");function u(){var show=scrollY>520;if(f){var r=f.getBoundingClientRect();if(r.top<innerHeight)show=false}b.classList.toggle("on",show)}addEventListener("scroll",u,{passive:true});addEventListener("resize",u);u()})();</script>
+<script>(function(){var b=document.getElementById("scta"),f=document.querySelector(".final");function u(){var show=scrollY>520;if(f){var r=f.getBoundingClientRect();if(r.top<innerHeight)show=false}b.classList.toggle("on",show)}addEventListener("scroll",u,{passive:true});addEventListener("resize",u);u()})();
+(function(){var r=document.getElementById('rvs');if(!r)return;var w=r.closest('.rwrap'),p=w.querySelector('.prev'),n=w.querySelector('.next'),auto=true;
+function step(d){var c=r.querySelector('.rv');var sw=c.getBoundingClientRect().width+18;var k=Math.max(1,Math.round(r.clientWidth/sw));r.scrollBy({left:d*sw*k,behavior:'smooth'})}
+function upd(){p.disabled=r.scrollLeft<4;n.disabled=r.scrollLeft+r.clientWidth>=r.scrollWidth-4}
+p.addEventListener('click',function(){auto=false;step(-1)});n.addEventListener('click',function(){auto=false;step(1)});
+r.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){setInterval(function(){if(!auto||w.matches(':hover')||document.hidden||innerWidth<561)return;if(r.scrollLeft+r.clientWidth>=r.scrollWidth-4)r.scrollTo({left:0,behavior:'smooth'});else step(1)},5500);r.addEventListener('pointerdown',function(){auto=false})}
+})();
+</script>
 </body>
 </html>
