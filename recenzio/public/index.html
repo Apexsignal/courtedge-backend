@@ -359,6 +359,16 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 .pstats b{white-space:nowrap}.pstats b .dash{margin:0 .04em}
 .pstats b .dash{display:inline!important;font-size:inherit!important;margin:0 .04em}
 .trustlink{margin-top:1.4rem;text-align:center}
+
+.rtrack{display:contents}.rv.dup{display:none}
+@media(min-width:561px){
+.reviews{display:block;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);padding:6px 0 30px;margin-top:2.4rem}
+.rtrack{display:flex;gap:18px;width:max-content;animation:rmarq 70s linear infinite}
+.reviews:hover .rtrack{animation-play-state:paused}
+.rv{width:268px;flex:none}.rv.dup{display:flex}
+@keyframes rmarq{to{transform:translateX(calc(-50% - 9px))}}
+@media(prefers-reduced-motion:reduce){.reviews{overflow-x:auto}.rtrack{animation:none}.rv.dup{display:none}}
+}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -380,12 +390,24 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
       <a class="btn ghost" href="#demo">Domluvit ukázku</a>
     </div>
   </div>
-  <div class="reviews">
+  <div class="reviews"><div class="rtrack">
     <article class="rv"><div class="pic"><img src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" style="object-position:30% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Přesně, jak jsem chtěla. Odcházím s úsměvem.“</p><small>Kadeřnictví · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p5622001.jpg" alt="Usmívající se pacientka u zubařky" style="object-position:72% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Žádný stres, všechno mi vysvětlili.“</p><small>Zubní ordinace · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p6870303.jpg" alt="Usměvavý automechanik" style="object-position:68% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Hotovo v termínu a za slíbenou cenu.“</p><small>Autoservis · ukázka</small></div></article>
     <article class="rv"><div class="pic"><img src="/img/p3881161.jpg" alt="Usmívající se klientka v ordinaci" style="object-position:55% 35%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Příjemný personál a objednání bez čekání.“</p><small>Ordinace · ukázka</small></div></article>
-  </div>
+    <article class="rv"><div class="pic"><img src="/img/p7697322.jpg" alt="Usměvavý holič s klientem v křesle" style="object-position:50% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Konečně holič, který poslouchá. Střih přesně podle mě.“</p><small>Holičství · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p6235019.jpg" alt="Veterinář vyšetřuje psa, majitelka stojí vedle" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Fenka byla v klidu a všechno nám pěkně vysvětlili.“</p><small>Veterina · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p13621289.jpg" alt="Trenér a klient se smějí v posilovně" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Trenér mě motivuje a výsledky vidím už po měsíci.“</p><small>Fitness · ukázka</small></div></article>
+    <article class="rv"><div class="pic"><img src="/img/p6954000.jpg" alt="Usmívající se klientka u kosmetičky" style="object-position:55% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Výsledek skvělý, cítila jsem se tu jako doma.“</p><small>Kosmetika · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p8834091.jpg" alt="Spokojená zákaznice v kadeřnictví" style="object-position:30% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Přesně, jak jsem chtěla. Odcházím s úsměvem.“</p><small>Kadeřnictví · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p5622001.jpg" alt="Usmívající se pacientka u zubařky" style="object-position:72% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Žádný stres, všechno mi vysvětlili.“</p><small>Zubní ordinace · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6870303.jpg" alt="Usměvavý automechanik" style="object-position:68% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Hotovo v termínu a za slíbenou cenu.“</p><small>Autoservis · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p3881161.jpg" alt="Usmívající se klientka v ordinaci" style="object-position:55% 35%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Příjemný personál a objednání bez čekání.“</p><small>Ordinace · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p7697322.jpg" alt="Usměvavý holič s klientem v křesle" style="object-position:50% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Konečně holič, který poslouchá. Střih přesně podle mě.“</p><small>Holičství · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6235019.jpg" alt="Veterinář vyšetřuje psa, majitelka stojí vedle" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Fenka byla v klidu a všechno nám pěkně vysvětlili.“</p><small>Veterina · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p13621289.jpg" alt="Trenér a klient se smějí v posilovně" style="object-position:50% 40%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Trenér mě motivuje a výsledky vidím už po měsíci.“</p><small>Fitness · ukázka</small></div></article>
+    <article class="rv dup" aria-hidden="true"><div class="pic"><img loading="lazy" src="/img/p6954000.jpg" alt="Usmívající se klientka u kosmetičky" style="object-position:55% 30%"></div><div class="tx"><div class="top"><span class="st">★★★★★</span><span class="gdot">G</span></div><p>„Výsledek skvělý, cítila jsem se tu jako doma.“</p><small>Kosmetika · ukázka</small></div></article>
+  </div></div>
   <div class="trust"><span>Bez platební karty</span><span>Bez závazku, zrušíte kdykoli</span><span>V souladu s GDPR</span></div>
 </div></header>
 
