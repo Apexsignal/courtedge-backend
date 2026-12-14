@@ -48,7 +48,7 @@ tr.dup td:first-child { box-shadow: inset 3px 0 0 var(--mark-line) }
 .num { display: inline-flex; gap: 10px; align-items: center }
 .num a { font-weight: 700; text-decoration: none }
 .num a:hover { text-decoration: underline }
-.copy { font: 700 .8rem var(--body); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 3px 8px; cursor: pointer }
+.copy { text-decoration: none; font: 700 .8rem var(--body); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 3px 8px; cursor: pointer }
 .cnt { font-weight: 700 }
 .legend { color: var(--muted); font-size: .9rem; margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .sw { width: 14px; height: 14px; border-radius: 3px; background: var(--mark); border: 1px solid var(--mark-line) }
@@ -59,7 +59,7 @@ tr.dup td:first-child { box-shadow: inset 3px 0 0 var(--mark-line) }
 <main>
   <header>
     <h1>Kontakty z kalendáře</h1>
-    <p class="sub">Klikni na číslo a otevře se chat ve WhatsAppu. Data se berou živě z <a href="/">kalendáře</a>.</p>
+    <p class="sub">Klikni na číslo a otevře se chat v aplikaci WhatsApp. Na PC bez aplikace použij tlačítko Web. Data se berou živě z <a href="/">kalendáře</a>.</p>
   </header>
   <div class="stats" id="stats">Načítám…</div>
   <div class="tabs" role="tablist">
@@ -96,7 +96,12 @@ function numCell(n) {
     try { await navigator.clipboard.writeText(n); $('toast').textContent = 'Zkopírováno: ' + n; }
     catch { window.prompt('Zkopíruj číslo:', n); }
   });
-  return el('td', {}, el('span', { class: 'num' }, el('a', { href: 'https://wa.me/' + n.slice(1), target: '_blank', rel: 'noopener' }, n), b));
+  const d = n.slice(1);
+  // whatsapp:// otevře rovnou aplikaci i pro neuložené číslo; Web je záloha pro PC bez aplikace
+  return el('td', {}, el('span', { class: 'num' },
+    el('a', { href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp' }, n),
+    el('a', { class: 'copy', href: 'https://web.whatsapp.com/send?phone=' + d, target: '_blank', rel: 'noopener', title: 'Otevřít ve WhatsApp Web' }, 'Web'),
+    b));
 }
 
 function render() {
