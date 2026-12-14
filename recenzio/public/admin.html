@@ -26,7 +26,10 @@
 <div class="row"><input type="text" id="qLink" placeholder="https://g.page/r/…/review nebo Place ID (ChIJ…)"><button class="sec" id="qSave" style="flex:0">Uložit</button></div>
 <small class="muted">Najdete ho v Google Profilu firmy: „Získat více recenzí“. Odkaz z Map nestačí.</small>
 <div class="quickRow"><img id="qImg" alt="QR kód" width="150" height="150"><div><p><b id="qScans">0</b> <span class="muted">skenů za 30 dní (počítáme jen počet, nikoli kdo)</span></p>
-<p><a id="qPrint" class="btn" target="_blank">Tisk: plakát s rychlým QR</a></p><p class="muted" id="qUrl" style="word-break:break-all;font-size:.82rem"></p></div></div></div>
+<p><a id="qPrint" class="btn" target="_blank">Tisk: plakát s rychlým QR</a></p><p class="muted" id="qUrl" style="word-break:break-all;font-size:.82rem"></p></div></div>
+<div class="nfcBox" style="margin-top:.9rem;padding:.9rem 1rem;border-radius:14px;background:#f4f7fc"><b>NFC kartička</b> <span class="muted">– klient přiloží telefon a otevře se Google recenze. <b id="nScans">0</b> přiložení za 30 dní.</span>
+<div class="row" style="margin-top:.5rem"><input type="text" id="nUrl" readonly><button class="sec" id="nCopy" style="flex:0">Kopírovat</button></div>
+<small class="muted">Tento odkaz zapište do NFC kartičky (aplikace „NFC Tools“ → Zapsat → Odkaz). <a href="/navod" target="_blank">Návod k tisku</a></small></div></div>
 
 <div class="card"><h2><span class="tile c-teal"><svg class="ic"><use href="/img/icons.svg#i-code"/></svg></span><span>Widget s hodnocením na váš web</span></h2>
 <label class="check" style="margin-top:0"><input type="checkbox" id="wOn"><span>Zobrazit widget (vložíte jedním řádkem kódu na svůj web)</span></label>
@@ -121,7 +124,7 @@ async function load(){
   const wd=d.widget;window._prev=wd.previewUrl;$('#wOn').checked=!!b.widget_enabled;$('#wBox').hidden=!b.widget_enabled;embedUpdate();
   $('#wOwn').textContent=`Vlastní souhrn: zobrazí se od ${wd.minOwn} hodnocení (teď ${s.rated}).`;
   $('#wGoogle').textContent=wd.googleConfigured?(wd.hasPlaceId?'Google: živé čtení recenzí je zapnuté (Place ID nastaveno).':'Google: server má klíč, ale u firmy chybí Place ID (odkaz na recenzi nestačí).'):'Google: živé čtení není zapnuté (provozovatel musí nastavit klíč Google Places API). Tlačítko „Napsat recenzi“ funguje i tak.';
-  $('#qLink').value=b.place_id||'';$('#qImg').src=`/qr/${d.links.poster.split('/p/')[1]}.svg?quick=1`;$('#qScans').textContent=d.quick.scans;$('#qUrl').textContent=d.quick.url;$('#qPrint').href=d.links.poster+'?tab=quick';
+  $('#qLink').value=b.place_id||'';$('#qImg').src=`/qr/${d.links.poster.split('/p/')[1]}.svg?quick=1`;$('#qScans').textContent=d.quick.scans;$('#nScans').textContent=d.quick.nfcScans;$('#nUrl').value=d.quick.nfcUrl;$('#qUrl').textContent=d.quick.url;$('#qPrint').href=d.links.poster+'?tab=quick';
   $('#poster').href=d.links.poster;$('#clink').value=d.links.consent;$('#ctext').textContent=d.consentText.text;$('#cver').textContent='(verze '+d.consentText.version+')';
 }
 function embedUpdate(){const wd=window._embed||'',id=$('#wWho').value;$('#wCode').value=id?wd.replace('data-key=',`data-staff="${id}" data-key=`):wd;const pu=window._prev||'';$('#wPrev').href=pu+(id?'?staff='+id:'')}
@@ -137,4 +140,5 @@ $('#set').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,o={};for(con
   const r=await fetch(api('settings'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const d=await r.json();r.ok?(toast('Uloženo'),load()):toast(d.error,1)};
 $('#addS').onsubmit=async ev=>{ev.preventDefault();const n=$('#sname').value.trim();if(!n)return;const r=await fetch(api('staff'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,place_id:$('#slink2').value})});const j=await r.json();if(!r.ok)return toast(j.error,1);$('#sname').value='';$('#slink2').value='';load()};
 load();
+$('#nCopy').onclick=()=>{const i=$('#nUrl');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('#nCopy').textContent='Zkopírováno';setTimeout(()=>$('#nCopy').textContent='Kopírovat',1500)};
 </script></body></html>

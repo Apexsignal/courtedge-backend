@@ -129,5 +129,6 @@ CREATE TABLE IF NOT EXISTS consent_texts (   -- neměnné verze textu, ke které
   UNIQUE (business_id, version)
 );
 `);
+addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička
 
 module.exports = db;
