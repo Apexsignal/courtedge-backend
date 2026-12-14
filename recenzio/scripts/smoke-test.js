@@ -132,7 +132,7 @@ const { start } = require('../src/server');
   delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; step('platby: checkout v Kč, webhook jen s platným podpisem, aktivace i zrušení tarifu');
   // měření a zásady: utm se uloží, stránky se načtou
   const ut = core.signup({ name: 'Z reklamy', email: 'reklama@example.cz', utm_source: 'google', utm_campaign: 'test1<script>' }).business; const ub = db.prepare('SELECT utm_source s, utm_campaign c FROM businesses WHERE id=?').get(ut.id); assert.deepEqual([ub.s, ub.c], ['google', 'test1script']);
-  for (const pth of ['/soukromi', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
+  for (const pth of ['/soukromi', '/souhlas', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');
