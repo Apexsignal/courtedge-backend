@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kontakty z kalendáře</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: jeden sloupec – souhrn, přepínač Termíny / Jen čísla, tabulka */
+:root {
+  --bg: #eef2ef; --card: #ffffff; --fg: #17221c; --muted: #5d6b63;
+  --line: #d3ddd7; --accent: #1f7a4d; --accent-fg: #ffffff; --mark: #fff1bf; --mark-line: #e8c95a;
+  --display: "Fraunces", Georgia, serif;
+  --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111815; --card: #1a231f; --fg: #e6eee9; --muted: #9aaba1;
+  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111815; --card: #1a231f; --fg: #e6eee9; --muted: #9aaba1;
+  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--body);
+  padding: 32px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+main { max-width: 720px; margin: 0 auto; display: grid; gap: 18px }
+h1 { font: 600 2rem/1.1 var(--display); margin: 0; text-wrap: balance }
+.sub { color: var(--muted); margin: 6px 0 0 }
+a { color: var(--accent) }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted) }
+.stats b { color: var(--fg); font-variant-numeric: tabular-nums }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap }
+.tabs button { font: 700 .95rem var(--body); padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--fg); cursor: pointer }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg) }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center }
+.tools input { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; flex: 1 1 200px; min-width: 0 }
+.tools label { white-space: nowrap; display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: .95rem; cursor: pointer }
+button:focus-visible, a:focus-visible, input:focus { outline: 2px solid var(--accent); outline-offset: 2px }
+.wrap { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th { text-align: left; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap }
+tr:last-child td { border-bottom: 0 }
+tr.dup td { background: var(--mark) }
+tr.dup td:first-child { box-shadow: inset 3px 0 0 var(--mark-line) }
+.num { display: inline-flex; gap: 10px; align-items: center }
+.num a { font-weight: 700; text-decoration: none }
+.num a:hover { text-decoration: underline }
+.copy { font: 700 .8rem var(--body); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 3px 8px; cursor: pointer }
+.cnt { font-weight: 700 }
+.legend { color: var(--muted); font-size: .9rem; margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.sw { width: 14px; height: 14px; border-radius: 3px; background: var(--mark); border: 1px solid var(--mark-line) }
+#toast { min-height: 1.4em; color: var(--accent); font-size: .9rem; margin: 0 }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Kontakty z kalendáře</h1>
+    <p class="sub">Klikni na číslo a otevře se chat ve WhatsAppu. Data se berou živě z <a href="/">kalendáře</a>.</p>
+  </header>
+  <div class="stats" id="stats">Načítám…</div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabT" aria-selected="true">Termíny</button>
+    <button type="button" role="tab" id="tabN" aria-selected="false">Jen čísla</button>
+  </div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Hledat číslo nebo datum" aria-label="Hledat">
+    <label><input type="checkbox" id="onlyDup"> Jen opakovaná</label>
+  </div>
+  <p class="legend"><span class="sw"></span> číslo je v kalendáři víckrát</p>
+  <div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+  <p id="toast" role="status"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+let rows = [], counts = {}, view = 'T';
+
+// Vyčistí neviditelné znaky z WhatsAppu, doplní +420 u 9 číslic, vyhodí nesmysly
+function norm(v) {
+  const s = (v || '').replace(/[‎‏‪-‮⁦-⁩]/g, '').trim();
+  let d = s.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 9 && !s.startsWith('+')) d = '420' + d;
+  if (d.length < 10 || d.length > 15 || new Set(d).size === 1) return null;
+  return '+' + d;
+}
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
+
+function numCell(n) {
+  const b = el('button', { type: 'button', class: 'copy' }, 'Kopírovat');
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(n); $('toast').textContent = 'Zkopírováno: ' + n; }
+    catch { window.prompt('Zkopíruj číslo:', n); }
+  });
+  return el('td', {}, el('span', { class: 'num' }, el('a', { href: 'https://wa.me/' + n.slice(1), target: '_blank', rel: 'noopener' }, n), b));
+}
+
+function render() {
+  const q = $('q').value.replace(/\s/g, '').toLowerCase();
+  const only = $('onlyDup').checked;
+  const body = $('body'); body.replaceChildren();
+  if (view === 'T') {
+    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Datum'), el('th', {}, 'Termín'), el('th', {}, 'Den'), el('th', {}, 'Kolikrát')));
+    for (const r of rows) {
+      if (only && counts[r.n] < 2) continue;
+      if (q && !(r.n + r.datum).replace(/\s/g, '').toLowerCase().includes(q)) continue;
+      body.append(el('tr', counts[r.n] > 1 ? { class: 'dup' } : {},
+        numCell(r.n), el('td', {}, r.datum), el('td', {}, r.cas), el('td', {}, r.den), el('td', { class: 'cnt' }, counts[r.n] + '×')));
+    }
+  } else {
+    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Kolikrát'), el('th', {}, 'Poslední termín')));
+    const seen = new Map();
+    for (const r of rows) seen.set(r.n, r.datum + ' ' + r.cas);
+    for (const [n, last] of seen) {
+      if (only && counts[n] < 2) continue;
+      if (q && !n.includes(q)) continue;
+      body.append(el('tr', counts[n] > 1 ? { class: 'dup' } : {}, numCell(n), el('td', { class: 'cnt' }, counts[n] + '×'), el('td', {}, last)));
+    }
+  }
+  if (!body.children.length) body.append(el('tr', {}, el('td', { colspan: '5' }, 'Nic nenalezeno.')));
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/zpravy', { cache: 'no-store' });
+    if (!r.ok) throw new Error();
+    const data = (await r.json()).sort((a, b) => a.cas.localeCompare(b.cas));
+    rows = []; counts = {};
+    for (const x of data) {
+      const n = norm(x.komu); if (!n) continue;
+      const [y, m, d] = x.cas.slice(0, 10).split('-').map(Number);
+      rows.push({ n, datum: d + '. ' + m + '. ' + y, den: DNY[new Date(y, m - 1, d).getDay()], cas: x.cas.slice(11, 16) });
+      counts[n] = (counts[n] || 0) + 1;
+    }
+    const uniq = Object.keys(counts).length, dups = Object.values(counts).filter(c => c > 1).length;
+    $('stats').replaceChildren(
+      el('span', {}, el('b', {}, String(rows.length)), ' termínů'),
+      el('span', {}, el('b', {}, String(uniq)), ' čísel'),
+      el('span', {}, el('b', {}, String(dups)), ' čísel víckrát'));
+    render();
+  } catch { $('stats').textContent = 'Kontakty se nepodařilo načíst. Zkus obnovit stránku.'; }
+}
+
+function setView(v) { view = v; $('tabT').setAttribute('aria-selected', v === 'T'); $('tabN').setAttribute('aria-selected', v === 'N'); render(); }
+$('tabT').addEventListener('click', () => setView('T'));
+$('tabN').addEventListener('click', () => setView('N'));
+$('q').addEventListener('input', render);
+$('onlyDup').addEventListener('change', render);
+load();
+</script>
+</body>
+</html>
