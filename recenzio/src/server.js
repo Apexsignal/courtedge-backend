@@ -265,11 +265,13 @@ async function handler(req, res) {
         const rt = ['business', 'person', 'choice'].includes(s.review_target) ? s.review_target : b.review_target;
         if (!core.PLANS[b.plan].channels.includes(ch)) return json(res, 422, { error: `Kanál ${ch} tarif ${core.PLANS[b.plan].label} nezahrnuje.` });
         // neuvedené pole ponechá dosavadní hodnotu (částečná aktualizace nesmí nic tiše vypnout)
+        let customLine = b.custom_line;
+        if (s.custom_line !== undefined) { const cl = require('./templates').cleanLine(s.custom_line); if (cl.error) return json(res, 422, { error: cl.error }); customLine = cl.value; }
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, custom_line=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'cards' && m === 'GET') return json(res, 200, { prices: core.CARD_PRICES, bank: process.env.CARD_BANK_ACCOUNT || null, orders: db.prepare('SELECT id, qty, price, status, created_at FROM card_orders WHERE business_id=? ORDER BY id DESC LIMIT 10').all(b.id) });

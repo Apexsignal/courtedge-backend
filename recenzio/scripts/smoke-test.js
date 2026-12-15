@@ -83,6 +83,12 @@ const { start } = require('../src/server');
   const proof = await (await fetch(U(`/api/admin/${b.admin_key}/consent/${cr.id}`))).json();
   assert.equal(proof.method, 'client_self'); assert.equal(proof.textVersion, 1); assert.ok(proof.text.includes('Souhlasím')); step('doklad o souhlasu: způsob, čas, verze a text');
   // částečná aktualizace nastavení nesmí nic tiše vypnout
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Podívejte se na http://x.cz' })).status, 422);
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Děkujeme, že jste přišli k nám na pedikúru!' })).status, 200);
+  { const { render } = require('../src/templates'); const bb = db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id);
+    const t = render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text; assert.ok(t.includes('na pedikuru') && t.includes('Obchodni sdeleni') && t.includes('/o/a'));
+    assert.ok(render({ channel: 'email', kind: 'request', business: bb, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text.includes('na pedikúru')); step('vlastní věta firmy ve zprávě, povinné části zůstanou, odkazy v ní odmítnuty'); }
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: '' })).status, 200);
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { delay_minutes: 0 })).status, 200);
   const keep = db.prepare('SELECT consent_staff_entry c, fallback f, strip_diacritics d, owner_email o FROM businesses WHERE id=?').get(b.id);
   assert.deepEqual([keep.c, keep.f, keep.d, keep.o], [1, 1, 1, 'majitel@example.cz']); step('neuvedená pole v nastavení zachovají dosavadní hodnotu');
