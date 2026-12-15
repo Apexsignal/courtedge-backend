@@ -10,9 +10,9 @@ const now = () => Date.now();
 
 // Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
 const PLANS = {
-  trial:    { label: 'Zkušební (14 dní)', price: 0, contacts: 30, channels: ['sms', 'email'], total: true },
-  start:    { label: 'Start',    price: 690,  contacts: 100, channels: ['sms', 'email'] },
-  standard: { label: 'Standard', price: 1390, contacts: 300, channels: ['sms', 'email'] },
+  trial:    { label: 'Zkušební (7 dní)', price: 0, contacts: 30, channels: ['sms', 'email'], total: true },
+  start:    { label: 'Start',    price: 990,  contacts: 100, channels: ['sms', 'email'] },
+  standard: { label: 'Standard', price: 1790, contacts: 300, channels: ['sms', 'email'] },
   pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email'] },
 };
 
@@ -229,7 +229,7 @@ function stats(bid, days = 30) {
 module.exports = { CARD_PRICES, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
-const TRIAL_DAYS = 14;
+const TRIAL_DAYS = 7;
 function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);

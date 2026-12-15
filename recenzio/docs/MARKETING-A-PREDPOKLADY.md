@@ -5,11 +5,11 @@
 ## Předpoklady
 | Položka | Hodnota | Poznámka |
 |---|---|---|
-| Průměrná cena (ARPU) | 1 205 Kč/měsíc | mix: 50 % Start 690, 35 % Standard 1 390, 15 % Pro 2 490 |
+| Průměrná cena (ARPU) | 1 495 Kč/měsíc | mix: 50 % Start 990, 35 % Standard 1 790, 15 % Pro 2 490 |
 | Hrubá marže | 72 % | SMS a e-maily, platební poplatky, hosting |
 | Měsíční odliv klientů | 4–7 % | malé firmy odcházejí častěji než větší |
 | Náklad na získání platícího klienta (CAC) | 3 000–5 000 Kč | reklama, zkušební verze a čas na prodej dohromady |
-| Zkušební verze → platící | 15–25 % | 14 dní zdarma |
+| Zkušební verze → platící | 15–25 % | 7 dní zdarma |
 | Registrace z návštěvy webu | 3–6 % | stránka se zkušební verzí bez karty |
 | Pevné měsíční náklady | od 25 000 Kč | server, nástroje, účetní, podpora. Bez platu zakladatele a bez vývoje |
 
@@ -62,10 +62,10 @@ Jisté ukotvení z veřejných zdrojů: v EU bylo v roce 2022 asi 1,96 mil. fire
 Závěr: trh je mnohonásobně větší než to, co stihneme obsloužit. Omezení je rozpočet a čas na prodej, ne počet firem.
 
 ## Peníze (24 měsíců)
-Kurz ~25 Kč/€. ARPU 1 205 Kč.
+Kurz ~25 Kč/€. ARPU 1 495 Kč.
 | Scénář | Klientů po 24 měs. | Obrat/měsíc (MRR) | Roční obrat (ARR) |
 |---|---|---|---|
-| Opatrný (jen CZ/SK) | ~70 | ~86 tis. Kč (~3 400 €) | ~1,0 mil. Kč |
-| Realistický (CZ/SK + začátek PL/DE) | ~355 až 700 | ~430 až 840 tis. Kč (~17 až 34 tis. €) | ~5 až 10 mil. Kč |
-| Ambiciózní (několik zemí, vysoký rozpočet) | ~1 080 | ~1,3 mil. Kč (~52 tis. €) | ~15,6 mil. Kč |
+| Opatrný (jen CZ/SK) | ~70 | ~105 tis. Kč (~4 200 €) | ~1,3 mil. Kč |
+| Realistický (CZ/SK + začátek PL/DE) | ~355 až 700 | ~530 až 1 050 tis. Kč (~21 až 42 tis. €) | ~6 až 12,5 mil. Kč |
+| Ambiciózní (několik zemí, vysoký rozpočet) | ~1 080 | ~1,6 mil. Kč (~65 tis. €) | ~19 mil. Kč |
 Hrubý zisk je ~72 % obratu, čistý zisk je výrazně nižší (marketing, podpora, plat, daně).

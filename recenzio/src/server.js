@@ -64,7 +64,7 @@ async function handler(req, res) {
       if (bizBy('staff_key', a[1])) return json(res, 200, { path: '/s/' + a[1] });
       return json(res, 404, { error: 'Odkaz nebyl nalezen. Zkontrolujte, že jste ho zkopírovali celý.' });
     }
-    // ---------- registrace (zkušební doba 14 dní) ----------
+    // ---------- registrace (zkušební doba 7 dní) ----------
     if (p === '/api/signup' && m === 'POST') {
       if (limited(req, 5, 'signup', 3600_000)) return json(res, 429, { error: 'Příliš mnoho registrací z této adresy. Zkuste to později.' });
       const b = await readBody(req);
@@ -96,11 +96,13 @@ async function handler(req, res) {
     if (p === '/api/lead' && m === 'POST') { // poptávka ukázky z landing stránky
       if (limited(req, 5, 'lead')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const b = await readBody(req);
-      const contact = String(b.contact || '').trim().slice(0, 120);
+      const phone = String(b.phone || '').trim().slice(0, 30), email = String(b.email || '').trim().slice(0, 120);
+      const contact = (phone || email || String(b.contact || '').trim()).slice(0, 120); // staré pole „contact“ zůstává kvůli zpětné kompatibilitě
       if (b.website) return json(res, 201, { ok: true }); // honeypot proti botům
-      if (!contact || !b.consent) return json(res, 422, { error: 'Vyplňte kontakt a potvrďte souhlas se zpracováním.' });
-      db.prepare('INSERT INTO leads (name, business, contact, note, created_at) VALUES (?,?,?,?,?)')
-        .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, String(b.note || '').slice(0, 500), now());
+      if (!contact || !b.consent) return json(res, 422, { error: 'Vyplňte telefon nebo e-mail a potvrďte souhlas se zpracováním.' });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(res, 422, { error: 'E-mail nevypadá správně.' });
+      db.prepare('INSERT INTO leads (name, business, contact, phone, email, note, created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, phone || null, email || null, String(b.note || '').slice(0, 500), now());
       return json(res, 201, { ok: true });
     }
     if (/^\/video\/plausio-(demo|pribeh)\.mp4$/.test(p)) { // video s podporou Range (Safari/iOS)

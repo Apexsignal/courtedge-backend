@@ -29,7 +29,7 @@ Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm,
 > Ceny zvýšeny (původně 490 / 990 / 1 990 Kč) na základě srovnání s konkurencí v USA, viz `KONKURENCE.md`. Jde o výchozí hypotézu k ověření v pilotu.
 | | **Start** | **Standard** | **Pro** |
 |---|---|---|---|
-| Cena | **690 Kč** | **1 390 Kč** | **2 490 Kč** |
+| Cena | **990 Kč** | **1 790 Kč** | **2 490 Kč** |
 | Kontaktů/měsíc (vč. připomínek) | 100 | 300 | 600 |
 | Kanály | SMS, e-mail | SMS, e-mail | vše |
 | Zaměstnanci | do 3 | neomezeně | neomezeně |
@@ -50,8 +50,8 @@ Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm,
 Nejhorší případ: všechno SMS za 1,0 Kč a 1,5 zprávy na kontakt.
 | Tarif | Cena | Náklad zpráv | Hrubý zisk | Marže |
 |---|---|---|---|---|
-| Start | 690 | 100 × 1,5 × 1,0 = 150 | 540 | **78 %** |
-| Standard | 1 390 | 300 × 1,5 × 1,0 = 450 | 940 | **68 %** |
+| Start | 990 | 100 × 1,5 × 1,0 = 150 | 840 | **85 %** |
+| Standard | 1 790 | 300 × 1,5 × 1,0 = 450 | 1 340 | **75 %** |
 | Pro | 2 490 | 600 × 1,5 × 1,0 = 900 | 1 590 | **64 %** |
 
 Při e-mailech marže roste. Firmy obvykle limit nevyčerpají.
