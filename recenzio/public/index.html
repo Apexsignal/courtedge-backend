@@ -374,7 +374,14 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 .val3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:2.2rem}.val3 div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px}.val3 b{display:block;font-size:1.02rem;margin-bottom:.35rem;color:var(--ink)}.val3 p{font-size:.92rem;color:var(--muted);margin:0}
 .cmp{width:100%;border-collapse:separate;border-spacing:0;margin-top:2rem;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:.95rem}.cmp th,.cmp td{padding:.9rem 1.1rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}.cmp tr:last-child td{border-bottom:0}.cmp th{background:#f1f5f9;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.cmp td:first-child{color:var(--muted);width:42%}.cmp td:last-child{font-weight:600;color:var(--ink)}.nope{margin-top:1.4rem;padding:1rem 1.2rem;border-radius:12px;background:#ecfdf5;color:#065f46;font-size:.95rem}
 @media(max-width:760px){#hodnota{padding:34px 0}#hodnota .sec-head{margin-bottom:.6rem}#hodnota h2{font-size:1.25rem;line-height:1.25}#hodnota .lead{font-size:.88rem}.val3{grid-template-columns:1fr;gap:8px;margin-top:1rem}.val3 div{padding:12px 14px;border-radius:12px}.val3 b{font-size:.92rem;margin-bottom:.15rem}.val3 p{font-size:.82rem;line-height:1.4}.cmp{margin-top:1rem;font-size:.82rem}.nope{font-size:.85rem;padding:.8rem 1rem;margin-top:.9rem}.cmp th,.cmp td{padding:.7rem .75rem;font-size:.88rem}.cmp td:first-child{width:46%}}
-@media(max-width:560px){#problem{padding:6px 0 34px}.hero{padding-bottom:10px}#problem .sec-head{margin-bottom:2.1rem}#problem .pcards{margin-top:0;gap:20px}}
+@media(max-width:560px){#problem .sec-head{margin-bottom:2.1rem}#problem .pcards{margin-top:0;gap:20px}}
+/* přehledné oddělení sekcí: střídavé pozadí, linka, štítek nad nadpisem */
+section{border-top:1px solid #dbe4f0}.hero+section{border-top:0}
+section.sw{background:#fff}section.ss{background:#eef4ff}section.bg-green{background:#e9f7ef}section.bg-grey{background:#f3f5f9}
+section .eyebrow{display:inline-block;background:#dbe8ff;color:#1d4ed8;padding:.28rem .8rem;border-radius:99px;font-size:.74rem;margin-bottom:.9rem}
+section.ss .eyebrow{background:#fff}
+#demo .final{box-shadow:0 20px 50px -30px rgba(37,99,235,.35)}
+@media(max-width:560px){section{padding:44px 0}#problem{padding:44px 0 40px}.hero{padding-bottom:30px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -409,8 +416,8 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
   <div class="trust"><span>Bez platební karty</span><span>Bez závazku, zrušíte kdykoli</span><span>V souladu s GDPR</span></div>
 </div></header>
 
-<section id="problem"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">Proč na recenzích záleží</span><h2>Než k vám klient přijde, přečte si recenze.</h2><p class="lead">Spokojení klienti na Googlu většinou nic nenapíšou. Profil pak působí hůř, než firma je, a reklama přivede lidi, kteří odejdou ke konkurenci.</p></div>
+<section id="problem" class="sw"><div class="wrap">
+<div class="sec-head"><span class="eyebrow">Proč na recenzích záleží</span><h2>Než k vám klient přijde, přečte si recenze.</h2><p class="lead">Spokojení klienti většinou nic nenapíšou. Profil pak působí hůř, než firma je.</p></div>
 <div class="pcards"><div class="pcard bad"><div class="ptag">Dnes: klienti nepíšou</div><div class="ph"><div class="pav">K</div><div><b>Kadeřnictví Jana</b><small>Hodnocení na Googlu · ilustrační příklad</small></div></div>
 <div class="pr"><div class="pn">3,2</div><div><div class="pst"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#f5b301"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#f5b301"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#f5b301"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg></div><small>9 recenzí</small></div></div>
 <div class="rbs"><div class="rb"><span>5</span><i><b style="width:100%;background:#f5b301"></b></i><em>4</em></div><div class="rb"><span>4</span><i><b style="width:25%;background:#f5b301"></b></i><em>1</em></div><div class="rb"><span>3</span><i><b style="width:0%;background:#cbd5e1"></b></i><em>0</em></div><div class="rb"><span>2</span><i><b style="width:25%;background:#ef4444"></b></i><em>1</em></div><div class="rb"><span>1</span><i><b style="width:75%;background:#ef4444"></b></i><em>3</em></div></div><div class="pq"><div class="pst"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#f5b301"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z" fill="#dbe2ee"/></svg></div><p>„Čekala jsem 40 minut, nikdo se neomluvil.“</p><small>Nejnovější recenze</small></div></div><div class="parrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="pcard good"><div class="ptag">S Plausio: píše každý spokojený</div><div class="ph"><div class="pav">K</div><div><b>Kadeřnictví Jana</b><small>Hodnocení na Googlu · ilustrační příklad</small></div></div>
@@ -422,24 +429,18 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 <div class="psol"><div class="psi"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg></div>
 <div><b>Plausio vrátí hlas spokojeným klientům. Poctivě.</b><p>Odkaz na recenzi dostane každý klient stejně, se souhlasem a bez filtrování. Žádné falešné recenze, žádné odměny za hvězdičky. Prostě víc hlasů těch, kterým se u vás líbilo.</p></div></div>
 </div></section>
-<section id="hodnota"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Z „měli bychom sbírat recenze" udělá návyk, který se děje sám.</h2><p class="lead">Nejde o to, že recenze vymýšlíme. Pomáháme poctivě požádat ty klienty, kteří jsou spokojení, a dělat to legálně.</p></div>
+<section id="hodnota" class="ss"><div class="wrap">
+<div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Z „měli bychom sbírat recenze" udělá návyk, který se děje sám.</h2><p class="lead">Poctivě požádáme ty klienty, kteří jsou spokojení. Legálně a bez práce navíc.</p></div>
 <div class="val3">
-<div><b>Recenze jedním klikem</b><p>Klient dostane odkaz přímo na okno recenze na Googlu. Nemusí nic hledat.</p></div>
-<div><b>Souhlas podle GDPR</b><p>Klient ho dá sám přes QR, na papíře, nebo ho zapíše zaměstnanec. Ukládáme čas, způsob i znění textu. Odhlášení a mazání dat řešíme my.</p></div>
-<div><b>Automatická připomínka</b><p>Když klient hned nenapíše, jednou ho jemně připomeneme. Nikdo nic nehlídá.</p></div>
-<div><b>Statistiky po zaměstnancích</b><p>Kolik zpráv odešlo, kolik lidí kliklo a kolik recenzí přišlo. Vidíte, kdo je sbírá nejlépe.</p></div>
-<div><b>QR plakát a NFC kartička</b><p>U pokladny klient naskenuje kód nebo přiloží telefon a je na recenzi. NFC kartičku můžete volitelně objednat.</p></div>
-<div><b>Soukromá zpětná vazba</b><p>Nespokojený klient může napsat přímo vám. Odkaz na Google ale dostanou všichni, protože Google výběr jen spokojených zakazuje.</p></div>
+<div><b>Recenze jedním klikem</b><p>Odkaz rovnou na okno recenze na Googlu.</p></div>
+<div><b>Souhlas podle GDPR</b><p>Klient ho dá přes QR, papír nebo ho zapíše zaměstnanec. Doklad uložíme.</p></div>
+<div><b>Automatická připomínka</b><p>Když klient nenapíše, jednou ho jemně připomeneme.</p></div>
+<div><b>Statistiky po zaměstnancích</b><p>Zprávy, kliky a recenze. Vidíte, kdo jich sbírá nejvíc.</p></div>
+<div><b>QR plakát a NFC kartička</b><p>U pokladny naskenuje nebo přiloží telefon. NFC volitelně.</p></div>
+<div><b>Soukromá zpětná vazba</b><p>Nespokojený klient může napsat přímo vám.</p></div>
 </div>
-<table class="cmp"><tr><th>Dnes</th><th>S Plausiem</th></tr>
-<tr><td>Na recenze se zapomíná, nebo se prosí ostýchavě a nic se neděje.</td><td>Po každé návštěvě odejde zpráva. Zaměstnanec jen zadá kontakt.</td></tr>
-<tr><td>Klient musí Google hledat a proklikávat se.</td><td>Jeden klik z SMS nebo e-mailu rovnou na recenzi.</td></tr>
-<tr><td>Posílat zprávy bez souhlasu je v Česku problém.</td><td>Souhlas a jeho doklad jsou součástí postupu.</td></tr>
-<tr><td>Nikdo neví, jestli to funguje.</td><td>Přehled výsledků firmy i jednotlivých zaměstnanců.</td></tr></table>
-<p class="nope"><b>Co neděláme:</b> žádné falešné recenze, žádný nákup hodnocení, žádné filtrování hvězdiček. Vaše recenze budou skutečné a v souladu s pravidly Googlu.</p>
 </div></section>
-<section id="jak" class="bg-soft"><div class="wrap">
+<section id="jak" class="sw"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Jak to funguje</span><h2>Tři kroky. Žádné školení.</h2></div>
   <div class="steps">
     <div class="step"><span class="num">1</span><div class="tile c-blue"><svg class="ic"><use href="#i-phone"/></svg></div><h3>Zadá kontakt</h3><p>Telefon nebo e-mail klienta. Zabere 10 sekund při placení.</p></div>
@@ -452,7 +453,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 
 
 
-<section class="bg-soft" id="vyzkouset"><div class="wrap">
+<section class="ss" id="vyzkouset"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Vyzkoušejte si to</span><h2>Takhle to zažije váš klient.</h2><p class="lead">Klikejte v telefonu. Trvá to 20 sekund.</p><p class="easy"><span>10 sekund na klienta</span><span>Bez školení</span><span>Bez instalace</span></p></div>
   <div class="try">
     <ol id="tsteps"><li class="on"><i>1</i>Klient dostane SMS s odkazem</li><li><i>2</i>Ohodnotí jedním klepnutím</li><li><i>3</i>Jedním klikem je na Googlu</li></ol>
@@ -468,13 +469,13 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
   </div>
 </div></section>
 
-<section class="bg-soft" id="video"><div class="wrap">
+<section class="sw" id="video"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Ukázka · 46 s</span><h2>Podívejte se, jak to funguje.</h2></div>
   <div class="vid"><video controls playsinline preload="none" poster="/img/demo-poster.jpg"><source src="/video/plausio-demo.mp4" type="video/mp4">Váš prohlížeč nepřehraje video.</video></div>
   <p class="note" style="text-align:center;margin:0 auto;max-width:none">Od založení firmy po první Google recenzi. Ukázkový režim, data jsou vymyšlená.</p>
 </div></section>
 
-<section><div class="wrap">
+<section class="ss" id="obrazovky"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Takhle to vypadá</span><h2>Jednoduché pro tým, přehledné pro majitele.</h2></div>
   <div class="shots">
     <figure class="shot"><div class="phone2"><img src="/img/app-staff.jpg" alt="Obrazovka zaměstnance: zadání kontaktu klienta" loading="lazy"></div><figcaption><b>Zaměstnanec</b>Zadá kontakt za 10 sekund.</figcaption></figure>
@@ -499,7 +500,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 <p class="trustlink"><a class="btn primary" href="/souhlas">Jak řešíme souhlas klienta →</a></p>
 </div></section>
 
-<section id="kalkulacka"><div class="wrap">
+<section id="kalkulacka" class="sw"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Vyplatí se to?</span><h2>Spočítejte si to sami.</h2><p class="lead">Klikněte na svůj obor.</p></div>
   <div class="calc">
     <div><label>Čím se zabýváte?</label>
@@ -533,7 +534,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
   <p class="fine">Prvních 7 dní zdarma (30 kontaktů), bez platební karty. Jednorázové zavedení 1 490 Kč (nastavení Google odkazu, QR cedulka, krátké školení týmu). Kontakty navíc 3 Kč. Roční platba: 2 měsíce zdarma.</p>
 </div></section>
 
-<section id="faq"><div class="wrap">
+<section id="faq" class="ss"><div class="wrap">
   <span class="eyebrow">Časté otázky</span>
   <h2>Než začnete.</h2>
   <div class="faq">
@@ -545,7 +546,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
   </div>
 </div></section>
 
-<section id="demo" style="padding-top:0"><div class="wrap">
+<section id="demo" class="sw"><div class="wrap">
   <div class="final">
     <div><h2>Ukážeme vám to na vaší firmě.</h2><p>Nechte nám kontakt. Do dvou pracovních dnů se ozveme a domluvíme krátkou ukázku bez závazku.</p></div>
     <form class="lead-form" id="lead" novalidate>
