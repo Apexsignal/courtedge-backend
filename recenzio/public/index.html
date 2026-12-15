@@ -371,6 +371,9 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 .rarr:hover{transform:scale(1.07);background:#f4f7fc}.rarr.prev{left:-23px}.rarr.next{right:-23px}.rarr:disabled{opacity:0;pointer-events:none}
 }
 @media(min-width:561px) and (max-width:1000px){.rv{flex-basis:calc((100% - 18px)/2)}.rarr.prev{left:-14px}.rarr.next{right:-14px}}
+.val3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:2.2rem}.val3 div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px}.val3 b{display:block;font-size:1.02rem;margin-bottom:.35rem;color:var(--ink)}.val3 p{font-size:.92rem;color:var(--muted);margin:0}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;margin-top:2rem;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:.95rem}.cmp th,.cmp td{padding:.9rem 1.1rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}.cmp tr:last-child td{border-bottom:0}.cmp th{background:#f1f5f9;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.cmp td:first-child{color:var(--muted);width:42%}.cmp td:last-child{font-weight:600;color:var(--ink)}.nope{margin-top:1.4rem;padding:1rem 1.2rem;border-radius:12px;background:#ecfdf5;color:#065f46;font-size:.95rem}
+@media(max-width:760px){.val3{grid-template-columns:1fr}.cmp th,.cmp td{padding:.7rem .75rem;font-size:.88rem}.cmp td:first-child{width:46%}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -378,7 +381,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 
 <nav><div class="wrap">
   <a class="logo" href="/"><img src="/img/plausio.svg" alt="Plausio" height="34" style="display:block"></a>
-  <ul><li><a href="#jak">Jak to funguje</a></li><li><a href="#problem">Proč recenze</a></li><li><a href="#cenik">Ceník</a></li><li><a href="#faq">Otázky</a></li></ul>
+  <ul><li><a href="#hodnota">Co dostanete</a></li><li><a href="#jak">Jak to funguje</a></li><li><a href="#problem">Proč recenze</a></li><li><a href="#cenik">Ceník</a></li><li><a href="#faq">Otázky</a></li></ul>
   <div class="nav-cta"><a class="btn ghost" href="/app">Přihlásit se</a><a class="btn primary" href="/registrace">Vyzkoušet zdarma</a></div>
 </div></nav>
 
@@ -386,7 +389,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
   <div class="hcopy">
     <span class="eyebrow">Google recenze pro místní firmy</span>
     <h1>Nenechte spokojené klienty odejít <em>bez hodnocení.</em></h1>
-    <p class="lead">Klient po návštěvě dostane odkaz na Google recenzi. Plausio ohlídá souhlas, zprávy i připomínky a ukáže vám, co to přineslo.</p>
+    <p class="lead">Zaměstnanec zadá kontakt, klient dostane SMS nebo e-mail s odkazem a za 20 sekund napíše Google recenzi. Souhlas, připomínky i statistiky řešíme za vás.</p>
     <div class="cta-row">
       <a class="btn primary" href="/registrace">Vyzkoušet 7 dní zdarma →</a>
       <a class="btn ghost" href="#demo">Domluvit ukázku</a>
@@ -417,6 +420,23 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
 <div class="ptest"><div class="pti"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div><b>Vyzkoušejte to za 20 sekund</b><p>Otevřete Google Mapy, zadejte svůj obor a město a porovnejte počet recenzí s prvními třemi firmami. Pokud jich mají víc než vy, zákazníci vybírají je.</p></div><a class="btn primary" href="https://www.google.com/maps" target="_blank" rel="noopener">Otevřít Google Mapy ↗</a></div>
 <div class="psol"><div class="psi"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg></div>
 <div><b>Plausio vrátí hlas spokojeným klientům. Poctivě.</b><p>Odkaz na recenzi dostane každý klient stejně, se souhlasem a bez filtrování. Žádné falešné recenze, žádné odměny za hvězdičky. Prostě víc hlasů těch, kterým se u vás líbilo.</p></div></div>
+</div></section>
+<section id="hodnota"><div class="wrap">
+<div class="sec-head"><span class="eyebrow">Co dostanete</span><h2>Z „měli bychom sbírat recenze" udělá návyk, který se děje sám.</h2><p class="lead">Nejde o to, že recenze vymýšlíme. Pomáháme poctivě požádat ty klienty, kteří jsou spokojení, a dělat to legálně.</p></div>
+<div class="val3">
+<div><b>Recenze jedním klikem</b><p>Klient dostane odkaz přímo na okno recenze na Googlu. Nemusí nic hledat.</p></div>
+<div><b>Souhlas podle GDPR</b><p>Klient ho dá sám přes QR, na papíře, nebo ho zapíše zaměstnanec. Ukládáme čas, způsob i znění textu. Odhlášení a mazání dat řešíme my.</p></div>
+<div><b>Automatická připomínka</b><p>Když klient hned nenapíše, jednou ho jemně připomeneme. Nikdo nic nehlídá.</p></div>
+<div><b>Statistiky po zaměstnancích</b><p>Kolik zpráv odešlo, kolik lidí kliklo a kolik recenzí přišlo. Vidíte, kdo je sbírá nejlépe.</p></div>
+<div><b>QR plakát a NFC kartička</b><p>U pokladny klient naskenuje kód nebo přiloží telefon a je na recenzi. NFC kartičku můžete volitelně objednat.</p></div>
+<div><b>Soukromá zpětná vazba</b><p>Nespokojený klient může napsat přímo vám. Odkaz na Google ale dostanou všichni, protože Google výběr jen spokojených zakazuje.</p></div>
+</div>
+<table class="cmp"><tr><th>Dnes</th><th>S Plausiem</th></tr>
+<tr><td>Na recenze se zapomíná, nebo se prosí ostýchavě a nic se neděje.</td><td>Po každé návštěvě odejde zpráva. Zaměstnanec jen zadá kontakt.</td></tr>
+<tr><td>Klient musí Google hledat a proklikávat se.</td><td>Jeden klik z SMS nebo e-mailu rovnou na recenzi.</td></tr>
+<tr><td>Posílat zprávy bez souhlasu je v Česku problém.</td><td>Souhlas a jeho doklad jsou součástí postupu.</td></tr>
+<tr><td>Nikdo neví, jestli to funguje.</td><td>Přehled výsledků firmy i jednotlivých zaměstnanců.</td></tr></table>
+<p class="nope"><b>Co neděláme:</b> žádné falešné recenze, žádný nákup hodnocení, žádné filtrování hvězdiček. Vaše recenze budou skutečné a v souladu s pravidly Googlu.</p>
 </div></section>
 <section id="jak" class="bg-soft"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Jak to funguje</span><h2>Tři kroky. Žádné školení.</h2></div>
@@ -519,6 +539,7 @@ h2{font-size:1.4rem;line-height:1.2}.sec-head{margin-bottom:.9rem}.sec-head .lea
     <details><summary>Co když se zaměstnanci nebude chtít kontakty zadávat?</summary><p>Zadání trvá 10 sekund. Ještě jednodušší je nechat klienta, ať kontakt zadá sám: naskenuje QR kód u pokladny a zaškrtne souhlas.</p></details>
     <details><summary>Smí firma sbírat recenzi jen od spokojených klientů?</summary><p>Ne. Pravidla Googlu zakazují vyzývat selektivně jen pozitivní recenze. Proto dostanou odkaz na Google všichni stejně. Soukromá zpětná vazba je jen navíc.</p></details>
     <details><summary>Potřebuji souhlas klienta?</summary><p>Ano, a umět ho doložit. Nejlepší je QR kód: klient zadá kontakt a sám zaškrtne souhlas. Systém uloží čas, způsob a znění. Nastavení pro váš obor (např. zdravotnictví) doporučujeme projít s právníkem.</p></details>
+    <details><summary>Proč nemůžu klientům posílat SMS sám?</summary><p>Můžete, ale musíte mít souhlas klienta a umět ho doložit, nabídnout odhlášení, hlídat, komu jste už psali, a vědět, kdo recenzi napsal. To je práce, kterou nikdo nedělá. Plausio ji dělá automaticky, takže vy jen zadáte kontakt.</p></details>
     <details><summary>Jak rychle to rozjedu?</summary><p>Potřebujeme název firmy, odkaz na Google profil a jména zaměstnanců. Nastavení trvá zpravidla jeden den.</p></details>
   </div>
 </div></section>
