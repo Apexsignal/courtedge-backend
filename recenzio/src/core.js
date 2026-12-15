@@ -10,10 +10,10 @@ const now = () => Date.now();
 
 // Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
 const PLANS = {
-  trial:    { label: 'Zkušební (7 dní)', price: 0, contacts: 30, channels: ['sms', 'email'], total: true },
-  start:    { label: 'Start',    price: 990,  contacts: 100, channels: ['sms', 'email'] },
-  standard: { label: 'Standard', price: 1790, contacts: 300, channels: ['sms', 'email'] },
-  pro:      { label: 'Pro',      price: 2490, contacts: 600, channels: ['sms', 'email'] },
+  trial:    { label: 'Zkušební (7 dní)', price: 0, contacts: 30, staff: null, channels: ['sms', 'email'], total: true },
+  start:    { label: 'Start',    price: 990,  contacts: 100, staff: 3, channels: ['sms', 'email'] },
+  standard: { label: 'Standard', price: 1790, contacts: 300, staff: null, channels: ['sms', 'email'] },
+  pro:      { label: 'Pro',      price: 2490, contacts: 600, staff: null, channels: ['sms', 'email'] },
 };
 
 function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business', use_staff }) {
@@ -318,3 +318,58 @@ async function widgetData(b, staffId = null) {
   return { enabled: true, name: person ? person.name : b.name, own, google: await googleData(person?.place_id ? person : person ? {} : b), writeUrl: person ? (googleUrl(person) || googleUrl(b)) : googleUrl(b) };
 }
 Object.assign(module.exports, { reviewTargets, targetUrl, widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });
+
+// ---------- limit zaměstnanců podle tarifu ----------
+function activeStaffCount(b) { return db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1 AND name<>?').get(b.id, b.name).c; }
+function staffLimitError(b, adding = 1) {
+  const lim = PLANS[b.plan]?.staff; if (!lim) return null;
+  return activeStaffCount(b) + adding > lim ? `Tarif ${PLANS[b.plan].label} umožňuje až ${lim} zaměstnance. Pro další přejděte na vyšší tarif.` : null;
+}
+
+// ---------- obnovení přístupu: pošleme odkazy na e-mail majitele ----------
+async function recoverLinks(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return 0;
+  const list = db.prepare('SELECT * FROM businesses WHERE lower(owner_email)=?').all(e);
+  if (!list.length) return 0;
+  const base = BASE_URL();
+  const text = 'Dobrý den,\n\nna žádost o obnovení přístupu posíláme vaše odkazy do Plausia. Pokud jste o ně nežádali, tento e-mail ignorujte.\n\n' +
+    list.map((b) => `${b.name}\nADMINISTRACE (jen pro vás, neposílejte dál):\n${base}/a/${b.admin_key}\nODKAZ PRO ZAMĚSTNANCE:\n${base}/s/${b.staff_key}\n`).join('\n') + '\nTým Plausio';
+  await providers.send({ channel: 'email', to: e, subject: 'Plausio: obnovení přístupu', text, business: list[0], vars: {} });
+  return list.length;
+}
+
+// ---------- týdenní report e-mailem (Standard a Pro) ----------
+function pragueNow(t = now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Prague', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  return { weekday: p.weekday, hour: Number(p.hour) };
+}
+function weeklyStats(b, since) {
+  const rows = db.prepare('SELECT status, opened_at, rating, google_clicked_at, staff_id FROM requests WHERE business_id=? AND created_at>=?').all(b.id, since);
+  const rated = rows.filter((r) => r.rating != null);
+  const byStaff = {};
+  for (const r of rated) if (r.staff_id) byStaff[r.staff_id] = (byStaff[r.staff_id] || 0) + 1;
+  const topId = Object.entries(byStaff).sort((x, y) => y[1] - x[1])[0];
+  const top = topId ? db.prepare('SELECT name FROM staff WHERE id=?').get(Number(topId[0]))?.name : null;
+  return { total: rows.length, sent: rows.filter((r) => r.status === 'sent').length, opened: rows.filter((r) => r.opened_at).length, rated: rated.length,
+    avg: rated.length ? Math.round(rated.reduce((s, r) => s + r.rating, 0) / rated.length * 10) / 10 : null, google: rows.filter((r) => r.google_clicked_at).length,
+    low: rated.filter((r) => r.rating <= 3).length, top };
+}
+async function sendWeeklyReports({ force = false } = {}) {
+  const t = now();
+  if (!force) { const pn = pragueNow(t); if (pn.weekday !== 'Mon' || pn.hour < 8) return 0; }
+  let n = 0;
+  const list = db.prepare("SELECT * FROM businesses WHERE plan IN ('standard','pro') AND owner_email IS NOT NULL AND weekly_report=1 AND (last_report_at IS NULL OR last_report_at<?)").all(t - 6 * DAY);
+  for (const b of list) {
+    const s = weeklyStats(b, t - 7 * DAY);
+    db.prepare('UPDATE businesses SET last_report_at=? WHERE id=?').run(t, b.id);
+    if (!s.total) continue;
+    const text = `Dobrý den,\n\ntýdenní přehled Plausia pro ${b.name} (posledních 7 dní):\n\n` +
+      `• Zadáno klientů: ${s.total}\n• Odesláno zpráv: ${s.sent}\n• Otevřelo odkaz: ${s.opened}\n• Ohodnotilo: ${s.rated}${s.avg ? ` (průměr ${String(s.avg).replace('.', ',')} ★)` : ''}\n• Kliklo na Google: ${s.google}\n` +
+      (s.low ? `• Nižší hodnocení (1–3 ★): ${s.low}. Doporučujeme se jim ozvat osobně.\n` : '') + (s.top ? `• Nejvíc hodnocení sbírá: ${s.top}\n` : '') +
+      `\nPodrobnosti: ${BASE_URL()}/a/${b.admin_key}\n\nTýdenní report vypnete v Nastavení.\nTým Plausio`;
+    try { await providers.send({ channel: 'email', to: b.owner_email, subject: `Plausio: týdenní přehled – ${b.name}`, text, business: b, vars: {} }); n++; } catch (e) { console.error('weekly', e.message); }
+  }
+  return n;
+}
+Object.assign(module.exports, { activeStaffCount, staffLimitError, recoverLinks, sendWeeklyReports });

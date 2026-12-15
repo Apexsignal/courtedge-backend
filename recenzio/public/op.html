@@ -1,0 +1,19 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Provozní přehled – Plausio</title><link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;background:#f4f7fb;padding:16px}
+.w{max-width:1100px;margin:0 auto}h1{font-size:1.5rem;color:#0b1f3a;margin:.4rem 0 1rem}h2{font-size:1.1rem;color:#0b1f3a;margin:0 0 .6rem}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.k div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 8px 24px -18px rgba(11,31,58,.45)}.k b{display:block;font-size:1.7rem;color:#2563eb}
+.c{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px -18px rgba(11,31,58,.45);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th{text-align:left;color:#64748b;font-weight:600;border-bottom:2px solid #cbd5e1;padding:6px 8px;white-space:nowrap}td{padding:7px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}.m{color:#94a3b8}
+.pill{display:inline-block;padding:.1rem .55rem;border-radius:99px;background:#e8f0fe;color:#1d4ed8;font-size:.78rem}
+</style></head><body><div class="w"><h1>Provozní přehled</h1><div class="k" id="k"></div>
+<div class="c"><h2>Firmy</h2><table id="b"></table></div><div class="c"><h2>Poptávky z webu</h2><table id="l"></table></div><div class="c"><h2>Objednávky NFC kartiček</h2><table id="o"></table></div></div>
+<script>
+const key=location.pathname.split('/')[2],$=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dt=t=>t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+fetch('/api/op/'+key+'/overview').then(r=>r.json()).then(d=>{
+$('#k').innerHTML=[['Firem',d.totals.businesses],['Platících',d.totals.paying],['Poptávek',d.totals.leads],['Objednávek kartiček',d.totals.orders]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('');
+$('#b').innerHTML='<tr><th>Vznik<th>Firma<th>Tarif<th>E-mail majitele<th>Zkouška do<th>Žádostí 30 d<th>Hodnocení<th>Zdroj</tr>'+d.businesses.map(b=>`<tr><td>${dt(b.created_at)}<td><b>${e(b.name)}</b><td><span class="pill">${e(b.plan)}</span><td>${e(b.owner_email)}<td>${b.plan==='trial'?dt(b.trial_ends_at):''}<td>${b.req30}<td>${b.rated}<td class="m">${e(b.utm_source)}</tr>`).join('');
+$('#l').innerHTML='<tr><th>Kdy<th>Jméno<th>Firma<th>Telefon<th>E-mail<th>Poznámka</tr>'+d.leads.map(l=>`<tr><td>${dt(l.created_at)}<td>${e(l.name)}<td>${e(l.business)}<td>${e(l.phone||l.contact)}<td>${e(l.email)}<td>${e(l.note)}</tr>`).join('');
+$('#o').innerHTML='<tr><th>Kdy<th>Firma<th>Ks<th>Cena<th>Komu<th>Adresa<th>Kontakt<th>Stav</tr>'+d.orders.map(o=>`<tr><td>${dt(o.created_at)}<td>${e(o.business)}<td>${o.qty}<td>${o.price} Kč<td>${e(o.name)}<td>${e(o.street)}, ${e(o.zip)} ${e(o.city)}<td>${e(o.email)} ${e(o.phone)}<td><span class="pill">${e(o.status)}</span>${o.note?'<br><span class="m">'+e(o.note)+'</span>':''}</tr>`).join('')}).catch(()=>{document.body.innerHTML='<p style="padding:2rem">Nenalezeno.</p>'});
+</script></body></html>

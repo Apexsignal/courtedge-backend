@@ -41,7 +41,7 @@ Na jeden kontakt připadá v průměru ~1,5 zprávy (první + připomínka těm,
 
 **Doplňky:**
 - Nad limit: **3 Kč za kontakt** (nákladově ~1,5 Kč).
-- Další pobočka: **+490 Kč/měs.**
+- Více poboček v jednom účtu zatím nenabízíme (plánováno, cena se určí podle zájmu).
 - Jednorázové zavedení: **1 490 Kč** (nastavení Google profilu a odkazu, QR cedulka, 30minutové školení zaměstnanců). Dá se prodat jako „bez rizika: první měsíc zdarma, zavedení platíte“.
 - Integrace s rezervačním systémem (fáze 2): **+290 Kč/měs.** a jednorázové nastavení.
 - Roční platba: **2 měsíce zdarma** (10 × měsíční cena: Start 6 900 Kč, Standard 13 900 Kč, Pro 24 900 Kč).

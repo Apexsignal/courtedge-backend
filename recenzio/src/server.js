@@ -10,6 +10,7 @@ const qrcode = require('../vendor/qrcode.js');
 
 const PUB = path.join(__dirname, '..', 'public');
 const now = () => Date.now();
+const DAY_MS = 24 * 3600 * 1000;
 
 // --- pomocné ---
 const send = (res, code, body, type = 'application/json; charset=utf-8', headers = {}) => {
@@ -72,6 +73,12 @@ async function handler(req, res) {
     if (p === '/souhlas') return page(res, 'souhlas.html');
     if (p === '/navod') return page(res, 'navod.html');
     if (p === '/config.js') return send(res, 200, `window.PLAUSIO_CFG=${JSON.stringify({ gtag: /^(G|AW)-[A-Z0-9]+$/i.test(process.env.GTAG_ID || '') ? process.env.GTAG_ID : null, adsLabel: /^[\w-]+$/.test(process.env.GADS_SIGNUP_LABEL || '') ? process.env.GADS_SIGNUP_LABEL : null })};`, 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
+    if (p === '/api/recover' && m === 'POST') { // „ztratil jsem odkaz“: pošleme odkazy na e-mail majitele (odpověď je vždy stejná)
+      if (limited(req, 3, 'recover', 3600_000)) return json(res, 429, { error: 'Příliš mnoho žádostí. Zkuste to později.' });
+      const b = await readBody(req); if (b.website) return json(res, 200, { ok: true });
+      try { await core.recoverLinks(b.email); } catch (e) { console.error('recover', e.message); }
+      return json(res, 200, { ok: true, message: 'Pokud k tomuto e-mailu máme firmu, poslali jsme na něj odkazy.' });
+    }
     if ((a = p.match(/^\/api\/resolve\/([\w-]+)$/)) && m === 'GET') { // vstup do appky: rozpozná odkaz zaměstnance / majitele
       if (limited(req, 20, 'resolve')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       if (bizBy('admin_key', a[1])) return json(res, 200, { path: '/a/' + a[1] });
@@ -97,7 +104,23 @@ async function handler(req, res) {
 
     // ---------- widget pro web firmy ----------
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
-    if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    // ---------- provozní přehled pro provozovatele (jen s tajným klíčem z OPERATOR_KEY) ----------
+    if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/overview$/))) {
+      const key = process.env.OPERATOR_KEY || '';
+      const ok = key.length >= 16 && a[1].length === key.length && require('node:crypto').timingSafeEqual(Buffer.from(a[1]), Buffer.from(key));
+      if (!ok) { limited(req, 10, 'op'); return send(res, 404, 'Nenalezeno', 'text/plain'); }
+      if (p.startsWith('/op/')) return page(res, 'op.html');
+      const t = now();
+      return json(res, 200, {
+        totals: { businesses: db.prepare('SELECT COUNT(*) c FROM businesses').get().c, paying: db.prepare("SELECT COUNT(*) c FROM businesses WHERE plan IN ('start','standard','pro')").get().c, leads: db.prepare('SELECT COUNT(*) c FROM leads').get().c, orders: db.prepare('SELECT COUNT(*) c FROM card_orders').get().c },
+        businesses: db.prepare(`SELECT b.id, b.name, b.plan, b.owner_email, b.created_at, b.trial_ends_at, b.utm_source,
+          (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.created_at>?) req30, (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.rating IS NOT NULL) rated
+          FROM businesses b ORDER BY b.id DESC LIMIT 200`).all(t - 30 * DAY_MS),
+        leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
+        orders: db.prepare('SELECT o.id, o.qty, o.price, o.name, o.email, o.phone, o.street, o.city, o.zip, o.note, o.status, o.created_at, b.name business FROM card_orders o JOIN businesses b ON b.id=o.business_id ORDER BY o.id DESC LIMIT 100').all(),
+      });
+    }
     if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
@@ -285,9 +308,9 @@ async function handler(req, res) {
         if (s.custom_line !== undefined) { const cl = require('./templates').cleanLine(s.custom_line); if (cl.error) return json(res, 422, { error: cl.error }); customLine = cl.value; }
         const flag = (v, cur) => v === undefined ? cur : (v === true || v === 'true' || v === 'on' || v === 1 || v === '1') ? 1 : 0;
         const clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d;
-        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, custom_line=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
+        db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, custom_line=?, weekly_report=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
-            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
+            clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.weekly_report, b.weekly_report), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'cards' && m === 'GET') return json(res, 200, { prices: core.CARD_PRICES, bank: process.env.CARD_BANK_ACCOUNT || null, orders: db.prepare('SELECT id, qty, price, status, created_at FROM card_orders WHERE business_id=? ORDER BY id DESC LIMIT 10').all(b.id) });
@@ -321,6 +344,7 @@ async function handler(req, res) {
         const s = await readBody(req); const name = String(s.name || '').trim().slice(0, 60);
         if (!name) return json(res, 422, { error: 'Zadejte jméno.' });
         const gt = parseGoogleTarget(s.place_id); if (gt.error) return json(res, 422, { error: gt.error });
+        const lim = core.staffLimitError(b); if (lim) return json(res, 422, { error: lim });
         db.prepare('INSERT INTO staff (business_id, name, place_id) VALUES (?,?,?)').run(b.id, name, gt.value); return json(res, 201, { ok: true });
       }
       if (what === 'staff' && id && m === 'POST') { // úprava jména / Google odkazu člověka
@@ -328,7 +352,10 @@ async function handler(req, res) {
         const gt = s.place_id === undefined ? { value: cur.place_id } : parseGoogleTarget(s.place_id); if (gt.error) return json(res, 422, { error: gt.error });
         db.prepare('UPDATE staff SET name=?, place_id=? WHERE id=?').run(String(s.name || cur.name).trim().slice(0, 60), gt.value, cur.id); return json(res, 200, { ok: true });
       }
-      if (what === 'staff' && id && m === 'DELETE') { db.prepare('UPDATE staff SET active=1-active WHERE id=? AND business_id=?').run(Number(id), b.id); return json(res, 200, { ok: true }); }
+      if (what === 'staff' && id && m === 'DELETE') {
+        const cur = db.prepare('SELECT * FROM staff WHERE id=? AND business_id=?').get(Number(id), b.id);
+        if (cur && !cur.active && cur.name !== b.name) { const lim = core.staffLimitError(b); if (lim) return json(res, 422, { error: lim }); }
+        db.prepare('UPDATE staff SET active=1-active WHERE id=? AND business_id=?').run(Number(id), b.id); return json(res, 200, { ok: true }); }
       if (what === 'consent' && id && m === 'GET') { const pr = core.consentProof(b.id, Number(id)); return pr ? json(res, 200, pr) : json(res, 404, { error: 'Nenalezeno' }); }
       if (what === 'requests' && id && m === 'DELETE') return json(res, core.eraseRequest(b.id, Number(id)) ? 200 : 404, { ok: true });
       if (what === 'export' && m === 'GET') {
@@ -349,10 +376,11 @@ async function handler(req, res) {
 function start(port = Number(process.env.PORT) || 3000) {
   const server = http.createServer(handler);
   const tickMs = Number(process.env.TICK_MS) || 15000;
-  let lastRetention = 0;
+  let lastRetention = 0, lastWeekly = 0;
   const tick = async () => {
     try {
       await core.processDue();
+      if (now() - lastWeekly > 3600 * 1000) { lastWeekly = now(); const n = await core.sendWeeklyReports(); if (n) console.log(`[report] odesláno ${n} týdenních přehledů`); }
       if (now() - lastRetention > 6 * 3600 * 1000) { lastRetention = now(); const n = core.runRetention(); if (n) console.log(`[GDPR] anonymizováno ${n} žádostí`); }
     } catch (e) { console.error('tick', e); }
   };

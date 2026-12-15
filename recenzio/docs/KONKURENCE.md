@@ -44,7 +44,7 @@ Společné rysy: **dvě tlačítka v úvodu** (vyzkoušet + ukázka), **důkaz h
 **Obchodní model:**
 - **Průhledná cena je naše výhoda.** Podium a Birdeye ukazují cenu jen přes obchodníka nebo e-mail. Naše ceny jsou veřejné.
 - **Prodej přes agentury** (white-label, Grade.us a GatherUp ho mají): české marketingové agentury a správci webů by mohli službu prodávat svým klientům. Rychlejší cesta k desítkám firem než prodej jedné po druhé.
-- **Cena na pobočku** (GatherUp, Birdeye) odpovídá našemu „další pobočka +490 Kč“.
+- **Cena na pobočku** (GatherUp, Birdeye) zatím nemáme, více poboček plánujeme.
 
 ## Co z toho plyne pro ceny
 Původní ceny (490 / 990 / 1 990 Kč) byly 3–4,5× nižší než NiceJob a hrozilo, že budou vypadat jako „hračka“ a nezbyde na podporu a prodej. **Rozhodnuto zdražit** na **Start 690 Kč, Standard 1 390 Kč, Pro 2 490 Kč** měsíčně. Start je tak asi 3× a Standard asi 2,2× levnější než NiceJob Starter (95 USD) a Pro (135 USD). Pořád je to výrazně pod americkými cenami, což odpovídá nižší kupní síle. Je to hypotéza: v pilotu sledovat, kolik zájemců řekne ano a kolik odmítne kvůli ceně, a podle toho upravit.
