@@ -95,7 +95,7 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
   if (usedFor(b.id, plan) >= plan.contacts) return { error: plan.total ? `Limit zkušební doby (${plan.contacts} kontaktů) je vyčerpán. Vyberte si tarif a pokračujte.` : `Měsíční limit tarifu ${plan.label} (${plan.contacts} kontaktů) je vyčerpán.`, limit: true };
   const channel = pickChannel(b, c.type);
   if (!channel) return { error: 'Pro tento typ kontaktu nemá firma zapnutý vhodný kanál.' };
-  const m = method !== 'client_self' && mood ? Math.min(5, Math.max(1, Number(mood))) : null;
+  const m = method !== 'client_self' && Number.isFinite(Number(mood)) && Number(mood) > 0 ? Math.min(5, Math.max(1, Math.round(Number(mood)))) : null;
   const t = now();
   const tok = token();
   const ct = consentText(b);

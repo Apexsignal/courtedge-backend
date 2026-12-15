@@ -17,12 +17,19 @@ const send = (res, code, body, type = 'application/json; charset=utf-8', headers
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };
 const json = (res, code, obj) => send(res, code, obj);
-const page = (res, file) => send(res, 200, fs.readFileSync(path.join(PUB, file)), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+// widget (/w/…) se vkládá do cizích webů, ostatní stránky nesmí jít vložit do rámu (clickjacking)
+const page = (res, file) => send(res, 200, fs.readFileSync(path.join(PUB, file)), 'text/html; charset=utf-8',
+  file === 'widget.html' ? { 'Cache-Control': 'no-store' } : { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" });
+const SITE = () => (process.env.BASE_URL || 'https://plausio.cz').replace(/\/$/, '');
 async function readBody(req) {
   let size = 0; const chunks = [];
   for await (const c of req) { size += c.length; if (size > 50_000) throw new Error('payload'); chunks.push(c); }
   const raw = Buffer.concat(chunks).toString();
-  if ((req.headers['content-type'] || '').includes('application/json')) return raw ? JSON.parse(raw) : {};
+  if ((req.headers['content-type'] || '').includes('application/json')) {
+    if (!raw) return {};
+    let o; try { o = JSON.parse(raw); } catch { throw new Error('badjson'); }
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  }
   return Object.fromEntries(new URLSearchParams(raw));
 }
 // jednoduchý limit požadavků na IP (okno 1 min)
@@ -50,6 +57,7 @@ async function handler(req, res) {
   const p = u.pathname;
   if (p === '/healthz') { try { db.prepare('SELECT 1').get(); return send(res, 200, 'ok', 'text/plain'); } catch { return send(res, 503, 'db', 'text/plain'); } }
   const m = req.method;
+  if (!['GET', 'HEAD', 'POST', 'DELETE'].includes(m)) return send(res, 405, 'Metoda není povolena', 'text/plain');
   let a;
   try {
     if (p === '/health') return json(res, 200, { ok: true });
@@ -83,6 +91,8 @@ async function handler(req, res) {
 
     // ---------- widget pro web firmy ----------
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
+    if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {
@@ -198,7 +208,7 @@ async function handler(req, res) {
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
       if (limited(req, 30, 'rate')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const rating = Number((await readBody(req)).rating);
-      if (!(rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
+      if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
       const r = db.prepare('SELECT id FROM requests WHERE token=?').get(a[1]); if (!r) return json(res, 404, { error: 'Neplatný odkaz' });
       db.prepare('UPDATE requests SET rating=?, rated_at=? WHERE id=?').run(rating, now(), r.id);
       return json(res, 200, { ok: true, rating });
@@ -325,6 +335,7 @@ async function handler(req, res) {
     return send(res, 404, 'Nenalezeno', 'text/plain');
   } catch (err) {
     console.error(err);
+    if (err.message === 'badjson') return json(res, 400, { error: 'Neplatná data požadavku.' });
     return json(res, err.message === 'payload' ? 413 : 500, { error: 'Chyba serveru' });
   }
 }

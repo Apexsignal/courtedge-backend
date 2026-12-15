@@ -84,6 +84,8 @@ const { start } = require('../src/server');
   assert.equal(proof.method, 'client_self'); assert.equal(proof.textVersion, 1); assert.ok(proof.text.includes('Souhlasím')); step('doklad o souhlasu: způsob, čas, verze a text');
   // částečná aktualizace nastavení nesmí nic tiše vypnout
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Podívejte se na http://x.cz' })).status, 422);
+  assert.equal((await fetch(U('/api/r/abc/rate'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' })).status, 400); assert.equal((await fetch(U('/'), { method: 'PUT' })).status, 405); step('neplatný JSON → 400, nepovolená metoda → 405');
+  { const rb = await (await fetch(U('/robots.txt'))).text(); assert.ok(rb.includes('Disallow: /a/') && rb.includes('Sitemap:')); assert.ok((await (await fetch(U('/sitemap.xml'))).text()).includes('<loc>')); const hp = await fetch(U('/')); assert.equal(hp.headers.get('x-frame-options'), 'DENY'); const wp = await fetch(U(`/w/${b.public_key}`)); assert.equal(wp.headers.get('x-frame-options'), null); step('robots.txt, sitemap.xml, ochrana proti vložení do rámu (kromě widgetu)'); }
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Děkujeme, že jste přišli k nám na pedikúru!' })).status, 200);
   { const { render } = require('../src/templates'); const bb = db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id);
     const t = render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text; assert.ok(t.includes('na pedikuru') && t.includes('Obchodni sdeleni') && t.includes('/o/a'));
