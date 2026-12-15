@@ -110,9 +110,9 @@ const { start } = require('../src/server');
   const qr = await fetch(U(`/q/${pub}`), { redirect: 'manual' }); assert.equal(qr.status, 302); assert.ok(qr.headers.get('location').includes('google'));
   assert.equal(db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=?').get(b.id).c, 1);
   assert.equal((await fetch(U('/q/neexistuje'), { redirect: 'manual' })).status, 404);
-  { const cg = await (await fetch(U(`/api/admin/${b.admin_key}/cards`))).json(); assert.equal(cg.prices[2], 349);
+  { const cg = await (await fetch(U(`/api/admin/${b.admin_key}/cards`))).json(); assert.equal(cg.prices[2], 449);
     const bad = await post(`/api/admin/${b.admin_key}/cards`, { qty: 5, name: 'A', email: 'a@b.cz', street: 'x', city: 'y', zip: '1' }); assert.equal(bad.status, 422);
-    const okc = await post(`/api/admin/${b.admin_key}/cards`, { qty: 3, name: 'Jan Novák', email: 'jan@example.cz', street: 'Hlavní 1', city: 'Brno', zip: '60200' }); assert.equal(okc.status, 201); assert.equal((await okc.json()).price, 449);
+    const okc = await post(`/api/admin/${b.admin_key}/cards`, { qty: 3, name: 'Jan Novák', email: 'jan@example.cz', street: 'Hlavní 1', city: 'Brno', zip: '60200' }); assert.equal(okc.status, 201); assert.equal((await okc.json()).price, 549);
     assert.equal(db.prepare('SELECT COUNT(*) c FROM card_orders WHERE business_id=?').get(b.id).c, 1); step('objednávka NFC kartiček: ceny 1–3 ks, validace, uložení'); }
   assert.equal((await fetch(U(`/q/${pub}?n=1`), { redirect: 'manual' })).status, 302);
   assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');

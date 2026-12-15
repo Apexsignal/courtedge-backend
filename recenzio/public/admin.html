@@ -204,7 +204,7 @@ $('#addS').onsubmit=async ev=>{ev.preventDefault();const n=$('#sname').value.tri
 load();
 $('#nCopy').onclick=()=>{const i=$('#nUrl');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('#nCopy').textContent='Zkopírováno';setTimeout(()=>$('#nCopy').textContent='Kopírovat',1500)};
 
-(()=>{let qty=1,prices={1:249,2:349,3:449};const nm={1:'1 kartička',2:'2 kartičky',3:'3 kartičky'};
+(()=>{let qty=1,prices={1:349,2:449,3:549};const nm={1:'1 kartička',2:'2 kartičky',3:'3 kartičky'};
 const draw=()=>{$('#qtyOpts').innerHTML=[1,2,3].map(q=>`<button type="button" data-q="${q}" class="${q===qty?'on':''}"><b>${q} ks</b><small>${prices[q]} Kč</small></button>`).join('');$('#cPrice').textContent=prices[qty]+' Kč';
 $('#cHint').textContent=qty<3?`Každá další kartička jen +${prices[qty+1]-prices[qty]} Kč, doprava se platí jen jednou.`:'Nejvíc kartiček v jedné objednávce: 3.'};
 $('#qtyOpts').onclick=e=>{const b=e.target.closest('button[data-q]');if(b){qty=+b.dataset.q;draw()}};
