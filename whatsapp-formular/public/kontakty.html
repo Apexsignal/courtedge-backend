@@ -87,12 +87,13 @@ const $ = id => document.getElementById(id);
 const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
 let rows = [], counts = {}, view = 'T', done = {};
 
-// Vyčistí neviditelné znaky z WhatsAppu, doplní +420 u 9 číslic, vyhodí nesmysly
+// Vyčistí neviditelné znaky z WhatsAppu, doplní +46 u 9 číslic, vyhodí nesmysly
 function norm(v) {
   const s = (v || '').replace(/[‎‏‪-‮⁦-⁩]/g, '').trim();
   let d = s.replace(/\D/g, '');
   if (d.startsWith('00')) d = d.slice(2);
-  if (d.length === 9 && !s.startsWith('+')) d = '420' + d;
+  // 9 číslic bez předvolby: klienti jsou ze Švédska (070… bez nuly) → +46
+  if (d.length === 9 && !s.startsWith('+')) d = '46' + d;
   if (d.length < 10 || d.length > 15 || new Set(d).size === 1) return null;
   return '+' + d;
 }
