@@ -66,7 +66,7 @@ tr.done .mk { background: var(--done-line); border-color: var(--done-line); colo
 <main>
   <header>
     <h1>Kontakty z kalendáře</h1>
-    <p class="sub">Klikni na číslo a otevře se chat v aplikaci WhatsApp. Na PC bez aplikace použij tlačítko Web. Data se berou živě z <a href="/">kalendáře</a>.</p>
+    <p class="sub">Klikni na číslo a otevře se chat s ním. Na PC ve WhatsApp Web, na telefonu v aplikaci WhatsApp. Data se berou živě z <a href="/">kalendáře</a>.</p>
   </header>
   <div class="stats" id="stats">Načítám…</div>
   <div class="tabs" role="tablist">
@@ -84,6 +84,7 @@ tr.done .mk { background: var(--done-line); border-color: var(--done-line); colo
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const MOBILE = matchMedia('(pointer: coarse)').matches;
 const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
 let rows = [], counts = {}, view = 'T', done = {}, orig = {};
 
@@ -108,8 +109,11 @@ function numCell(n) {
   const d = n.slice(1);
   // whatsapp:// otevře rovnou aplikaci i pro neuložené číslo; Web je záloha pro PC bez aplikace
   return el('td', {}, el('span', { class: 'num' },
-    el('a', { href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp' }, orig[n] || n),
-    el('a', { class: 'copy', href: 'https://web.whatsapp.com/send?phone=' + d, target: '_blank', rel: 'noopener', title: 'Otevřít ve WhatsApp Web' }, 'Web'),
+    // Telefon: aplikace. PC: WhatsApp Web ve stále stejné záložce, i pro neuložené číslo
+    MOBILE ? el('a', { href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp' }, orig[n] || n)
+           : el('a', { href: 'https://web.whatsapp.com/send?phone=' + d, target: 'whatsapp', title: 'Otevřít ve WhatsApp Web' }, orig[n] || n),
+    MOBILE ? el('a', { class: 'copy', href: 'https://web.whatsapp.com/send?phone=' + d, target: 'whatsapp', title: 'Otevřít ve WhatsApp Web' }, 'Web')
+           : el('a', { class: 'copy', href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp pro PC' }, 'Aplikace'),
     b));
 }
 
