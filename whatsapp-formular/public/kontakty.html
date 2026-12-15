@@ -85,7 +85,7 @@ tr.done .mk { background: var(--done-line); border-color: var(--done-line); colo
 <script>
 const $ = id => document.getElementById(id);
 const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
-let rows = [], counts = {}, view = 'T', done = {};
+let rows = [], counts = {}, view = 'T', done = {}, orig = {};
 
 // Vyčistí neviditelné znaky z WhatsAppu, doplní +46 u 9 číslic, vyhodí nesmysly
 function norm(v) {
@@ -102,13 +102,13 @@ const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag)
 function numCell(n) {
   const b = el('button', { type: 'button', class: 'copy' }, 'Kopírovat');
   b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(n); $('toast').textContent = 'Zkopírováno: ' + n; }
-    catch { window.prompt('Zkopíruj číslo:', n); }
+    try { await navigator.clipboard.writeText(orig[n] || n); $('toast').textContent = 'Zkopírováno: ' + (orig[n] || n); }
+    catch { window.prompt('Zkopíruj číslo:', orig[n] || n); }
   });
   const d = n.slice(1);
   // whatsapp:// otevře rovnou aplikaci i pro neuložené číslo; Web je záloha pro PC bez aplikace
   return el('td', {}, el('span', { class: 'num' },
-    el('a', { href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp' }, n),
+    el('a', { href: 'whatsapp://send?phone=' + d, title: 'Otevřít v aplikaci WhatsApp' }, orig[n] || n),
     el('a', { class: 'copy', href: 'https://web.whatsapp.com/send?phone=' + d, target: '_blank', rel: 'noopener', title: 'Otevřít ve WhatsApp Web' }, 'Web'),
     b));
 }
@@ -138,7 +138,7 @@ function render() {
     for (const r of rows) {
       if (only && counts[r.n] < 2) continue;
       if (hide && done[r.n.slice(1)]) continue;
-      if (q && !(r.n + r.datum).replace(/\s/g, '').toLowerCase().includes(q)) continue;
+      if (q && !(r.n + orig[r.n] + r.datum).replace(/\s/g, '').toLowerCase().includes(q)) continue;
       body.append(el('tr', rowAttrs(r.n),
         numCell(r.n), markCell(r.n), el('td', {}, r.datum), el('td', {}, r.cas), el('td', {}, r.den), el('td', { class: 'cnt' }, counts[r.n] + '×')));
     }
@@ -149,7 +149,7 @@ function render() {
     for (const [n, last] of seen) {
       if (only && counts[n] < 2) continue;
       if (hide && done[n.slice(1)]) continue;
-      if (q && !n.includes(q)) continue;
+      if (q && !(n + orig[n]).replace(/\s/g, '').includes(q)) continue;
       body.append(el('tr', rowAttrs(n), numCell(n), markCell(n), el('td', { class: 'cnt' }, counts[n] + '×'), el('td', {}, last)));
     }
   }
@@ -172,10 +172,11 @@ async function load() {
     const m = await fetch('/api/napsano', { cache: 'no-store' });
     done = m.ok ? await m.json() : {};
     const data = (await r.json()).sort((a, b) => a.cas.localeCompare(b.cas));
-    rows = []; counts = {};
+    rows = []; counts = {}; orig = {};
     for (const x of data) {
       const n = norm(x.komu); if (!n) continue;
       const [y, m, d] = x.cas.slice(0, 10).split('-').map(Number);
+      orig[n] ||= x.komu.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
       rows.push({ n, datum: d + '. ' + m + '. ' + y, den: DNY[new Date(y, m - 1, d).getDay()], cas: x.cas.slice(11, 16) });
       counts[n] = (counts[n] || 0) + 1;
     }
