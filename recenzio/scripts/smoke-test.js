@@ -86,6 +86,8 @@ const { start } = require('../src/server');
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Podívejte se na http://x.cz' })).status, 422);
   assert.equal((await fetch(U('/api/r/abc/rate'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' })).status, 400); assert.equal((await fetch(U('/'), { method: 'PUT' })).status, 405); step('neplatný JSON → 400, nepovolená metoda → 405');
   { const rb = await (await fetch(U('/robots.txt'))).text(); assert.ok(rb.includes('Disallow: /a/') && rb.includes('Sitemap:')); assert.ok((await (await fetch(U('/sitemap.xml'))).text()).includes('<loc>')); const hp = await fetch(U('/')); assert.equal(hp.headers.get('x-frame-options'), 'DENY'); const wp = await fetch(U(`/w/${b.public_key}`)); assert.equal(wp.headers.get('x-frame-options'), null); step('robots.txt, sitemap.xml, ochrana proti vložení do rámu (kromě widgetu)'); }
+  assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; GPTBot/1.0)' } })).status, 403); assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'python-requests/2.31' } })).status, 403);
+  assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })).status, 200); assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SeznamBot/4.0)' } })).status, 200); step('škodliví a scrapovací boti dostanou 403, Google a Seznam projdou');
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Děkujeme, že jste přišli k nám na pedikúru!' })).status, 200);
   { const { render } = require('../src/templates'); const bb = db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id);
     const t = render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text; assert.ok(t.includes('na pedikuru') && t.includes('Obchodni sdeleni') && t.includes('/o/a'));
@@ -145,7 +147,7 @@ const { start } = require('../src/server');
   delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; step('platby: checkout v Kč, webhook jen s platným podpisem, aktivace i zrušení tarifu');
   // měření a zásady: utm se uloží, stránky se načtou
   const ut = core.signup({ name: 'Z reklamy', email: 'reklama@example.cz', utm_source: 'google', utm_campaign: 'test1<script>' }).business; const ub = db.prepare('SELECT utm_source s, utm_campaign c FROM businesses WHERE id=?').get(ut.id); assert.deepEqual([ub.s, ub.c], ['google', 'test1script']);
-  for (const pth of ['/soukromi', '/souhlas', '/navod', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
+  for (const pth of ['/soukromi', '/podminky', '/souhlas', '/navod', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');

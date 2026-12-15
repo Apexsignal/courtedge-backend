@@ -52,10 +52,15 @@ const bizBy = (col, key) => db.prepare(`SELECT * FROM businesses WHERE ${col}=?`
 
 const sinceOf = (u) => Math.min(365, Math.max(1, Number(u.searchParams.get('days')) || 30));
 
+const BAD_BOT = /semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|ccbot|claudebot|anthropic-ai|google-extended|amazonbot|dataforseo|scrapy|httrack|python-requests|python-urllib|aiohttp|go-http-client|libwww|wget|webcopier|webzip|teleport|offline explorer|sitesucker|megaindex|blexbot|zoominfobot|barkrowler|serpstatbot|seokicks|imagesift|yandexbot/i;
 async function handler(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
   if (p === '/healthz') { try { db.prepare('SELECT 1').get(); return send(res, 200, 'ok', 'text/plain'); } catch { return send(res, 503, 'db', 'text/plain'); } }
+  // ochrana před škodlivými a scrapovacími boty (Google, Bing a Seznam zůstávají povolené)
+  const ua = String(req.headers['user-agent'] || '');
+  if (BAD_BOT.test(ua) && p !== '/robots.txt') return send(res, 403, 'Přístup odmítnut', 'text/plain');
+  if (limited(req, Number(process.env.BOT_RATE) || 600, 'all')) return send(res, 429, 'Příliš mnoho požadavků, zkuste to za chvíli.', 'text/plain', { 'Retry-After': '60' });
   const m = req.method;
   if (!['GET', 'HEAD', 'POST', 'DELETE'].includes(m)) return send(res, 405, 'Metoda není povolena', 'text/plain');
   let a;
@@ -63,6 +68,7 @@ async function handler(req, res) {
     if (p === '/health') return json(res, 200, { ok: true });
     if (p === '/' || p === '/roi' || p === '/app' || p === '/registrace') return page(res, { '/': 'index.html', '/app': 'app.html', '/roi': 'roi.html', '/registrace': 'signup.html' }[p]);
     if (p === '/soukromi') return page(res, 'privacy.html');
+    if (p === '/podminky') return page(res, 'terms.html');
     if (p === '/souhlas') return page(res, 'souhlas.html');
     if (p === '/navod') return page(res, 'navod.html');
     if (p === '/config.js') return send(res, 200, `window.PLAUSIO_CFG=${JSON.stringify({ gtag: /^(G|AW)-[A-Z0-9]+$/i.test(process.env.GTAG_ID || '') ? process.env.GTAG_ID : null, adsLabel: /^[\w-]+$/.test(process.env.GADS_SIGNUP_LABEL || '') ? process.env.GADS_SIGNUP_LABEL : null })};`, 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
@@ -91,8 +97,8 @@ async function handler(req, res) {
 
     // ---------- widget pro web firmy ----------
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
-    if (p === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
-    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {
