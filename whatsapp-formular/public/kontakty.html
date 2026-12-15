@@ -10,17 +10,17 @@
 /* Layout: jeden sloupec – souhrn, přepínač Termíny / Jen čísla, tabulka */
 :root {
   --bg: #eef2ef; --card: #ffffff; --fg: #17221c; --muted: #5d6b63;
-  --line: #d3ddd7; --accent: #1f7a4d; --accent-fg: #ffffff; --mark: #fff1bf; --mark-line: #e8c95a;
+  --line: #d3ddd7; --accent: #1f7a4d; --accent-fg: #ffffff; --mark: #fff1bf; --mark-line: #e8c95a; --done: #c9efd6; --done-line: #1f7a4d;
   --display: "Fraunces", Georgia, serif;
   --body: "Atkinson Hyperlegible", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111815; --card: #1a231f; --fg: #e6eee9; --muted: #9aaba1;
-  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; color-scheme: dark } }
+  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; --done: #17432b; --done-line: #3fb47a; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #111815; --card: #1a231f; --fg: #e6eee9; --muted: #9aaba1;
-  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; color-scheme: dark }
+  --line: #2c3a33; --accent: #3fb47a; --accent-fg: #0c1410; --mark: #3a3214; --mark-line: #8a7425; --done: #17432b; --done-line: #3fb47a; color-scheme: dark }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--body);
   padding: 32px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
@@ -50,6 +50,13 @@ tr.dup td:first-child { box-shadow: inset 3px 0 0 var(--mark-line) }
 .num a:hover { text-decoration: underline }
 .copy { text-decoration: none; font: 700 .8rem var(--body); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 3px 8px; cursor: pointer }
 .cnt { font-weight: 700 }
+tr.done td { background: var(--done) }
+tr.done td:first-child { box-shadow: inset 4px 0 0 var(--done-line) }
+tr.done.dup td:first-child { box-shadow: inset 4px 0 0 var(--done-line), inset 7px 0 0 var(--mark-line) }
+.mk { font: 700 .85rem var(--body); border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap }
+tr.done .mk { background: var(--done-line); border-color: var(--done-line); color: var(--accent-fg) }
+.mk:disabled { opacity: .6; cursor: wait }
+.swd { width: 14px; height: 14px; border-radius: 3px; background: var(--done); border: 1px solid var(--done-line) }
 .legend { color: var(--muted); font-size: .9rem; margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .sw { width: 14px; height: 14px; border-radius: 3px; background: var(--mark); border: 1px solid var(--mark-line) }
 #toast { min-height: 1.4em; color: var(--accent); font-size: .9rem; margin: 0 }
@@ -69,15 +76,16 @@ tr.dup td:first-child { box-shadow: inset 3px 0 0 var(--mark-line) }
   <div class="tools">
     <input id="q" type="search" placeholder="Hledat číslo nebo datum" aria-label="Hledat">
     <label><input type="checkbox" id="onlyDup"> Jen opakovaná</label>
+    <label><input type="checkbox" id="hideDone"> Skrýt napsané</label>
   </div>
-  <p class="legend"><span class="sw"></span> číslo je v kalendáři víckrát</p>
+  <p class="legend"><span class="swd"></span> už napsáno <span class="sw"></span> číslo je v kalendáři víckrát</p>
   <div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
   <p id="toast" role="status"></p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
-let rows = [], counts = {}, view = 'T';
+let rows = [], counts = {}, view = 'T', done = {};
 
 // Vyčistí neviditelné znaky z WhatsAppu, doplní +420 u 9 číslic, vyhodí nesmysly
 function norm(v) {
@@ -104,35 +112,64 @@ function numCell(n) {
     b));
 }
 
+function markCell(n) {
+  const d = n.slice(1), on = !!done[d];
+  const b = el('button', { type: 'button', class: 'mk', 'aria-pressed': String(on) }, on ? '✓ Napsáno' : 'Označit');
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const r = await fetch('/api/napsano', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cislo: d, napsano: !on }) });
+      if (!r.ok) throw new Error();
+      if (on) delete done[d]; else done[d] = new Date().toISOString();
+      stats(); render();
+    } catch { b.disabled = false; $('toast').textContent = 'Označení se nepovedlo, zkus to znovu.'; }
+  });
+  return el('td', {}, b);
+}
+const rowAttrs = n => { const c = []; if (done[n.slice(1)]) c.push('done'); if (counts[n] > 1) c.push('dup'); return c.length ? { class: c.join(' ') } : {}; };
+
 function render() {
   const q = $('q').value.replace(/\s/g, '').toLowerCase();
-  const only = $('onlyDup').checked;
+  const only = $('onlyDup').checked, hide = $('hideDone').checked;
   const body = $('body'); body.replaceChildren();
   if (view === 'T') {
-    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Datum'), el('th', {}, 'Termín'), el('th', {}, 'Den'), el('th', {}, 'Kolikrát')));
+    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Napsáno'), el('th', {}, 'Datum'), el('th', {}, 'Termín'), el('th', {}, 'Den'), el('th', {}, 'Kolikrát')));
     for (const r of rows) {
       if (only && counts[r.n] < 2) continue;
+      if (hide && done[r.n.slice(1)]) continue;
       if (q && !(r.n + r.datum).replace(/\s/g, '').toLowerCase().includes(q)) continue;
-      body.append(el('tr', counts[r.n] > 1 ? { class: 'dup' } : {},
-        numCell(r.n), el('td', {}, r.datum), el('td', {}, r.cas), el('td', {}, r.den), el('td', { class: 'cnt' }, counts[r.n] + '×')));
+      body.append(el('tr', rowAttrs(r.n),
+        numCell(r.n), markCell(r.n), el('td', {}, r.datum), el('td', {}, r.cas), el('td', {}, r.den), el('td', { class: 'cnt' }, counts[r.n] + '×')));
     }
   } else {
-    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Kolikrát'), el('th', {}, 'Poslední termín')));
+    $('head').replaceChildren(el('tr', {}, el('th', {}, 'Číslo'), el('th', {}, 'Napsáno'), el('th', {}, 'Kolikrát'), el('th', {}, 'Poslední termín')));
     const seen = new Map();
     for (const r of rows) seen.set(r.n, r.datum + ' ' + r.cas);
     for (const [n, last] of seen) {
       if (only && counts[n] < 2) continue;
+      if (hide && done[n.slice(1)]) continue;
       if (q && !n.includes(q)) continue;
-      body.append(el('tr', counts[n] > 1 ? { class: 'dup' } : {}, numCell(n), el('td', { class: 'cnt' }, counts[n] + '×'), el('td', {}, last)));
+      body.append(el('tr', rowAttrs(n), numCell(n), markCell(n), el('td', { class: 'cnt' }, counts[n] + '×'), el('td', {}, last)));
     }
   }
-  if (!body.children.length) body.append(el('tr', {}, el('td', { colspan: '5' }, 'Nic nenalezeno.')));
+  if (!body.children.length) body.append(el('tr', {}, el('td', { colspan: '6' }, 'Nic nenalezeno.')));
+}
+
+function stats() {
+  const nums = Object.keys(counts), dups = nums.filter(n => counts[n] > 1).length, napsano = nums.filter(n => done[n.slice(1)]).length;
+  $('stats').replaceChildren(
+    el('span', {}, el('b', {}, String(rows.length)), ' termínů'),
+    el('span', {}, el('b', {}, String(nums.length)), ' čísel'),
+    el('span', {}, el('b', {}, String(dups)), ' čísel víckrát'),
+    el('span', {}, el('b', {}, napsano + ' / ' + nums.length), ' napsáno'));
 }
 
 async function load() {
   try {
     const r = await fetch('/api/zpravy', { cache: 'no-store' });
     if (!r.ok) throw new Error();
+    const m = await fetch('/api/napsano', { cache: 'no-store' });
+    done = m.ok ? await m.json() : {};
     const data = (await r.json()).sort((a, b) => a.cas.localeCompare(b.cas));
     rows = []; counts = {};
     for (const x of data) {
@@ -141,12 +178,7 @@ async function load() {
       rows.push({ n, datum: d + '. ' + m + '. ' + y, den: DNY[new Date(y, m - 1, d).getDay()], cas: x.cas.slice(11, 16) });
       counts[n] = (counts[n] || 0) + 1;
     }
-    const uniq = Object.keys(counts).length, dups = Object.values(counts).filter(c => c > 1).length;
-    $('stats').replaceChildren(
-      el('span', {}, el('b', {}, String(rows.length)), ' termínů'),
-      el('span', {}, el('b', {}, String(uniq)), ' čísel'),
-      el('span', {}, el('b', {}, String(dups)), ' čísel víckrát'));
-    render();
+    stats(); render();
   } catch { $('stats').textContent = 'Kontakty se nepodařilo načíst. Zkus obnovit stránku.'; }
 }
 
@@ -155,6 +187,7 @@ $('tabT').addEventListener('click', () => setView('T'));
 $('tabN').addEventListener('click', () => setView('N'));
 $('q').addEventListener('input', render);
 $('onlyDup').addEventListener('change', render);
+$('hideDone').addEventListener('change', render);
 load();
 </script>
 </body>
