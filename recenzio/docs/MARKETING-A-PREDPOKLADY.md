@@ -43,7 +43,7 @@ Trh není omezení: v řádu desítek tisíc vhodných provozoven v CZ/SK stač�
 
 ## Co by se muselo ověřit jako první
 - Skutečná cena kliknutí a registrace v Google Ads (týden testu za ~10 000 Kč).
-- Kolik z 14denních zkoušek přejde na placený tarif.
+- Kolik z 7denních zkoušek přejde na placený tarif.
 - Odliv po prvních třech měsících.
 - Skutečná cena SMS u zvoleného poskytovatele (vliv na marži).
 
