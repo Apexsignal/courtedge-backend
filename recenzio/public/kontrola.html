@@ -1,0 +1,46 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kontrola recenzí – Plausio</title><meta name="description" content="Zdarma si spočítejte, kolik pětihvězdičkových recenzí potřebujete k lepšímu hodnocení na Googlu."><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<script src="/i18n.js"></script><script src="/i18n-client.js"></script><script src="/i18n-check.js"></script></head><body><div class="wrap">
+<h1>Kontrola recenzí</h1>
+<p class="muted">Zdarma a bez registrace. Zadejte své hodnocení na Googlu a uvidíte, kolik dalších pětihvězdičkových recenzí potřebujete k vyššímu hodnocení.</p>
+<div class="card">
+ <div id="live" style="display:none">
+  <label>Place ID vaší firmy (načteme hodnocení z Googlu)</label>
+  <input id="pid" placeholder="ChIJ…"><button id="load" type="button" style="margin-top:8px">Načíst z Googlu</button>
+  <p class="muted" id="liveMsg"></p><hr>
+ </div>
+ <div class="row">
+  <div><label>Vaše hodnocení na Googlu (např. 4,3)</label><input type="number" id="r" step="0.1" min="1" max="5" value="4.3"></div>
+  <div><label>Počet recenzí</label><input type="number" id="n" min="0" value="35"></div>
+  <div><label>Cílové hodnocení</label><input type="number" id="t" step="0.1" min="1" max="5" value="4.8"></div>
+  <div><label>Kolik % oslovených klientů recenzi napíše (váš odhad)</label><input type="number" id="c" min="1" max="100" value="10"></div>
+ </div>
+ <p id="out" style="font-size:1.05rem"></p>
+ <p class="muted">Jde o výpočet z vašich čísel. Google zobrazuje hodnocení zaokrouhlené, takže skutečný výsledek se může o málo lišit. Procento klientů, kteří napíšou recenzi, je jen váš odhad, nic neslibujeme.</p>
+</div>
+<div class="card"><h2>Jak na to s Plausio</h2>
+<p>Klient po návštěvě dostane zprávu s odkazem rovnou na formulář Google recenze vaší firmy. Souhlas klienta je doložitelný a o zprávy se starat nemusíte.</p>
+<p><a class="btn" href="/registrace">Vyzkoušet na 7 dní zdarma</a> <a href="/roi">Kalkulačka návratnosti →</a></p></div>
+<script>
+const $=s=>document.querySelector(s);
+function num(v){return parseFloat(String(v).replace(',','.'))}
+function calc(){
+ const r=num($('#r').value),n=Math.max(0,Math.floor(num($('#n').value)||0)),t=num($('#t').value),c=num($('#c').value)/100;
+ const o=$('#out');
+ if(!(r>=1&&r<=5)||!(t>=1&&t<=5)||!(c>0)){o.textContent=T('Zadejte hodnocení od 1 do 5.');return}
+ if(r>=t){o.textContent=T('Cílové hodnocení už máte ({0}). Udržte ho pravidelným sbíráním nových recenzí.',r.toLocaleString(LOCALE));return}
+ if(t>=5){o.textContent=T('Hodnocení 5,0 nelze touto cestou dosáhnout, zvolte nižší cíl.');return}
+ const need=Math.ceil((t*n-r*n)/(5-t));
+ const clients=Math.ceil(need/c);
+ o.innerHTML=T('Potřebujete přibližně <b>{0}</b> dalších pětihvězdičkových recenzí. Při {1} % ochotných klientů je potřeba oslovit asi <b>{2}</b> klientů.',need.toLocaleString(LOCALE),Math.round(c*100),clients.toLocaleString(LOCALE));
+}
+document.querySelectorAll('input').forEach(e=>e.oninput=calc);calc();
+fetch('/api/check/info').then(x=>x.json()).then(j=>{if(j.live)$('#live').style.display='block'}).catch(()=>{});
+$('#load').onclick=async()=>{
+ const m=$('#liveMsg');m.textContent='';
+ try{const x=await fetch('/api/check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place_id:$('#pid').value})});const j=await x.json();
+  if(!x.ok){m.textContent=T(j.error||'Nepodařilo se načíst.');return}
+  $('#r').value=j.rating;$('#n').value=j.count;m.textContent=T('Načteno z Googlu.');calc();
+ }catch{m.textContent=T('Nepodařilo se načíst.')}
+};
+</script></div></body></html>

@@ -68,6 +68,18 @@ async function handler(req, res) {
   let a;
   try {
     if (p === '/health') return json(res, 200, { ok: true });
+    if (p === '/kontrola') return page(res, 'kontrola.html');
+    if (p === '/api/check/info') return json(res, 200, { live: core.googleConfigured() });
+    if (p === '/api/check' && m === 'POST') {
+      if (limited(req, 10, 'check')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      if (!core.googleConfigured()) return json(res, 503, { error: 'Načítání z Googlu zatím není zapnuté. Zadejte čísla ručně.' });
+      const b = await readBody(req);
+      const pid = placeIdOf(String(b.place_id || '').trim());
+      if (!pid) return json(res, 422, { error: 'Zadejte Place ID ve tvaru ChIJ…' });
+      const g = await core.googleData({ place_id: pid });
+      if (!g) return json(res, 404, { error: 'Firmu se nepodařilo najít.' });
+      return json(res, 200, { rating: g.rating, count: g.count });
+    }
     if (p === '/' || p === '/roi' || p === '/app' || p === '/registrace') return page(res, { '/': 'index.html', '/app': 'app.html', '/roi': 'roi.html', '/registrace': 'signup.html' }[p]);
     if (p === '/soukromi') return page(res, 'privacy.html');
     if (p === '/podminky') return page(res, 'terms.html');
@@ -121,7 +133,7 @@ async function handler(req, res) {
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
       });
     }
-    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {

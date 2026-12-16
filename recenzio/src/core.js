@@ -327,7 +327,7 @@ async function widgetData(b, staffId = null) {
   const own = count >= WIDGET_MIN_OWN ? { count, avg: Math.round(dist.reduce((a, x, i) => a + x * (i + 1), 0) / count * 10) / 10, dist } : null;
   return { enabled: true, name: person ? person.name : b.name, own, google: await googleData(person?.place_id ? person : person ? {} : b), writeUrl: person ? (googleUrl(person) || googleUrl(b)) : googleUrl(b) };
 }
-Object.assign(module.exports, { reviewTargets, targetUrl, widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });
+Object.assign(module.exports, { googleData, reviewTargets, targetUrl, widgetData, setGoogleFetcher, googleConfigured, WIDGET_MIN_OWN });
 
 // ---------- limit zaměstnanců podle tarifu ----------
 function activeStaffCount(b) { return db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1 AND name<>?').get(b.id, b.name).c; }
