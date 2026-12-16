@@ -57,8 +57,6 @@ function monthStart() { const d = new Date(); return new Date(d.getFullYear(), d
 const usedThisMonth = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>=?').get(bid, monthStart()).c;
 const usedTotal = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(bid).c;
 // Zkušební tarif má limit na celou zkoušku, ostatní na kalendářní měsíc.
-// NFC kartičky: cena celé objednávky včetně dopravy (Kč, nejsme plátci DPH). Změna ceny = jen tady.
-const CARD_PRICES = { 1: 349, 2: 449, 3: 549 };
 const usedFor = (bid, plan) => (plan.total ? usedTotal(bid) : usedThisMonth(bid));
 const trialEnded = (b) => b.plan === 'trial' && b.trial_ends_at && b.trial_ends_at < now();
 
@@ -226,7 +224,7 @@ function stats(bid, days = 30) {
     usage: { used: usedFor(bid, plan), limit: plan.contacts, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
 }
 
-module.exports = { CARD_PRICES, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };
+module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;

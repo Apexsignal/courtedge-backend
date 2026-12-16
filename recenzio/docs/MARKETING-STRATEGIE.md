@@ -11,7 +11,6 @@
 - Hlavní sdělení: **„Klient vám za 20 sekund napíše Google recenzi. Souhlas, SMS a statistiky řešíme za vás.“**
 - Zkouška 7 dní zdarma, **nastavení uděláme my za 10 minut** (to je pro malou firmu největší důvod říct ano).
 - Zakladatelská nabídka pro prvních ~10 firem: např. Start za 690 Kč místo 990 Kč po dobu 12 měsíců, výměnou za zpětnou vazbu a souhlas s uvedením reference. (Návrh, musíte schválit.)
-- NFC kartička jako „dárek za objednávku na rok“ nebo za doporučení.
 
 ## 3. Fáze
 
@@ -24,7 +23,7 @@
 ### Fáze B, měsíce 2–4: přímý prodej (cíl +10 firem)
 - **Seznam:** 300 kadeřnictví a kosmetik z Mapy.cz / Firmy.cz / Google Maps ve vašem městě. Tabulka: název, telefon, počet a hodnocení recenzí (slabé hodnocení nebo málo recenzí = nejlepší kandidát).
 - **Kanály, nejlepší první:**
-  1. **Osobní návštěva** v klidné době (dopoledne v týdnu): 3 minuty, ukážete demo na mobilu, nechte NFC kartičku nebo leták. Konverze na zkoušku kolem 20–30 %.
+  1. **Osobní návštěva** v klidné době (dopoledne v týdnu): 3 minuty, ukážete demo na mobilu, nechte leták s QR. Konverze na zkoušku kolem 20–30 %.
   2. **Telefon** podle scénáře (cíl: domluvit 5minutové ukázání přes videohovor nebo návštěvu).
   3. **Instagram/Facebook zpráva** firmě s krátkým videem „takhle to vypadá u vás“.
   4. E-mail: jen na kontaktní adresy firem, s odkazem na odhlášení a s právní kontrolou (obchodní sdělení v ČR, viz rizika).
@@ -42,8 +41,7 @@
 |---|---|
 | Google Ads (test + škálování) | 40 tis. |
 | Meta/Instagram reklama s videem | 20 tis. |
-| Video, leták, grafika, tisk | 20 tis. |
-| NFC kartičky a vzorky pro piloty a dárky | 15 tis. |
+| Video, leták, grafika, tisk | 35 tis. |
 | Cestovné, schůzky, drobné náklady na prodej | 15 tis. |
 | Provize partnerům a slevy za doporučení | 20 tis. |
 | Obsah, SEO, články | 10 tis. |
@@ -83,7 +81,7 @@ Pravidlo: po 6 týdnech v každém kanálu ponechte jen ten, který přivedl nej
 1. Sepsat 20 lidí z okolí a napsat jim nabídku pilotu.
 2. Postavit tabulku 300 salonů ve vašem městě.
 3. Natočit 45s video z mobilu (já připravím scénář).
-4. Vytisknout 50 letáků s QR na demo a objednat 10 NFC vzorků.
+4. Vytisknout 50 letáků s QR na demo.
 5. Zavolat 5 partnerům (rezervační systémy, dodavatelé).
 
 ## 9. Co můžu udělat já a co jen vy

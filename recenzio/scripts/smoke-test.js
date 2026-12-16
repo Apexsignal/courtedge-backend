@@ -114,10 +114,6 @@ const { start } = require('../src/server');
   const qr = await fetch(U(`/q/${pub}`), { redirect: 'manual' }); assert.equal(qr.status, 302); assert.ok(qr.headers.get('location').includes('google'));
   assert.equal(db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=?').get(b.id).c, 1);
   assert.equal((await fetch(U('/q/neexistuje'), { redirect: 'manual' })).status, 404);
-  { const cg = await (await fetch(U(`/api/admin/${b.admin_key}/cards`))).json(); assert.equal(cg.prices[2], 449);
-    const bad = await post(`/api/admin/${b.admin_key}/cards`, { qty: 5, name: 'A', email: 'a@b.cz', street: 'x', city: 'y', zip: '1' }); assert.equal(bad.status, 422);
-    const okc = await post(`/api/admin/${b.admin_key}/cards`, { qty: 3, name: 'Jan Novák', email: 'jan@example.cz', street: 'Hlavní 1', city: 'Brno', zip: '60200' }); assert.equal(okc.status, 201); assert.equal((await okc.json()).price, 549);
-    assert.equal(db.prepare('SELECT COUNT(*) c FROM card_orders WHERE business_id=?').get(b.id).c, 1); step('objednávka NFC kartiček: ceny 1–3 ks, validace, uložení'); }
   assert.equal((await fetch(U(`/q/${pub}?n=1`), { redirect: 'manual' })).status, 302);
   assert.ok((await (await fetch(U(`/qr/${pub}.svg?quick=1`))).text()).includes('<svg')); step('rychlé QR přesměruje rovnou na Google a jen anonymně spočítá sken');
   const vr = await fetch(U('/video/plausio-demo.mp4'), { headers: { Range: 'bytes=0-99' } }); assert.equal(vr.status, 206); assert.equal((await vr.arrayBuffer()).byteLength, 100);
@@ -147,7 +143,7 @@ const { start } = require('../src/server');
   delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; step('platby: checkout v Kč, webhook jen s platným podpisem, aktivace i zrušení tarifu');
   // měření a zásady: utm se uloží, stránky se načtou
   const ut = core.signup({ name: 'Z reklamy', email: 'reklama@example.cz', utm_source: 'google', utm_campaign: 'test1<script>' }).business; const ub = db.prepare('SELECT utm_source s, utm_campaign c FROM businesses WHERE id=?').get(ut.id); assert.deepEqual([ub.s, ub.c], ['google', 'test1script']);
-  for (const pth of ['/soukromi', '/podminky', '/souhlas', '/navod', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
+  for (const pth of ['/soukromi', '/podminky', '/souhlas', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');
@@ -157,7 +153,7 @@ const { start } = require('../src/server');
 
   // administrace
   const dash = await (await fetch(U(`/api/admin/${b.admin_key}/dashboard?days=30`))).json();
-  assert.equal(dash.stats.google, 2); assert.equal(dash.stats.rated, 2); assert.ok(dash.stats.callBack.length >= 1); { const dq = await (await fetch(U(`/api/admin/${b.admin_key}/dashboard?days=30`))).json(); assert.equal(dq.quick.nfcScans, 1); assert.ok(dq.quick.nfcUrl.endsWith('?n=1')); } step('dashboard: konverze, hodnocení, koho zavolat');
+  assert.equal(dash.stats.google, 2); assert.equal(dash.stats.rated, 2); assert.ok(dash.stats.callBack.length >= 1); { const dq = await (await fetch(U(`/api/admin/${b.admin_key}/dashboard?days=30`))).json(); assert.ok(dq.quick.url.includes('/q/')); } step('dashboard: konverze, hodnocení, koho zavolat');
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { name: b.name, channel: 'email', delay_minutes: 30 })).status, 200); step('majitel přepne kanál na e-mail');
   db.prepare("UPDATE businesses SET plan='start' WHERE id=?").run(b.id);
   const rid = db.prepare("SELECT id FROM requests WHERE contact_value='anna@example.cz'").get().id;

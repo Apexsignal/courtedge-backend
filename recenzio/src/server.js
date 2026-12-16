@@ -71,7 +71,6 @@ async function handler(req, res) {
     if (p === '/soukromi') return page(res, 'privacy.html');
     if (p === '/podminky') return page(res, 'terms.html');
     if (p === '/souhlas') return page(res, 'souhlas.html');
-    if (p === '/navod') return page(res, 'navod.html');
     if (p === '/config.js') return send(res, 200, `window.PLAUSIO_CFG=${JSON.stringify({ gtag: /^(G|AW)-[A-Z0-9]+$/i.test(process.env.GTAG_ID || '') ? process.env.GTAG_ID : null, adsLabel: /^[\w-]+$/.test(process.env.GADS_SIGNUP_LABEL || '') ? process.env.GADS_SIGNUP_LABEL : null })};`, 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if (p === '/api/recover' && m === 'POST') { // „ztratil jsem odkaz“: pošleme odkazy na e-mail majitele (odpověď je vždy stejná)
       if (limited(req, 3, 'recover', 3600_000)) return json(res, 429, { error: 'Příliš mnoho žádostí. Zkuste to později.' });
@@ -113,12 +112,11 @@ async function handler(req, res) {
       if (p.startsWith('/op/')) return page(res, 'op.html');
       const t = now();
       return json(res, 200, {
-        totals: { businesses: db.prepare('SELECT COUNT(*) c FROM businesses').get().c, paying: db.prepare("SELECT COUNT(*) c FROM businesses WHERE plan IN ('start','standard','pro')").get().c, leads: db.prepare('SELECT COUNT(*) c FROM leads').get().c, orders: db.prepare('SELECT COUNT(*) c FROM card_orders').get().c },
+        totals: { businesses: db.prepare('SELECT COUNT(*) c FROM businesses').get().c, paying: db.prepare("SELECT COUNT(*) c FROM businesses WHERE plan IN ('start','standard','pro')").get().c, leads: db.prepare('SELECT COUNT(*) c FROM leads').get().c },
         businesses: db.prepare(`SELECT b.id, b.name, b.plan, b.owner_email, b.created_at, b.trial_ends_at, b.utm_source,
           (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.created_at>?) req30, (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.rating IS NOT NULL) rated
           FROM businesses b ORDER BY b.id DESC LIMIT 200`).all(t - 30 * DAY_MS),
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
-        orders: db.prepare('SELECT o.id, o.qty, o.price, o.name, o.email, o.phone, o.street, o.city, o.zip, o.note, o.status, o.created_at, b.name business FROM card_orders o JOIN businesses b ON b.id=o.business_id ORDER BY o.id DESC LIMIT 100').all(),
       });
     }
     if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
@@ -219,7 +217,7 @@ async function handler(req, res) {
         return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ohodnotit</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="${base}&t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
       }
       t = t || targets[0];
-      db.prepare('INSERT INTO quick_scans (business_id, staff_id, target, at, src) VALUES (?,?,?,?,?)').run(b.id, stf?.id ?? null, t.id, now(), u.searchParams.get('n') === '1' ? 'nfc' : null);
+      db.prepare('INSERT INTO quick_scans (business_id, staff_id, target, at, src) VALUES (?,?,?,?,?)').run(b.id, stf?.id ?? null, t.id, now(), null);
       return send(res, 302, '', 'text/plain', { Location: core.targetUrl(b, stf, t.id) });
     }
 
@@ -293,7 +291,7 @@ async function handler(req, res) {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.send_at, r.sent_at, r.opened_at, r.rated_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, stripe_customer, stripe_sub, ...safe } = b;
-        return json(res, 200, { support: process.env.SUPPORT_EMAIL || null, business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, nfcScans: db.prepare("SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>? AND src='nfc'").get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, nfcUrl: `${core.BASE_URL()}/q/${b.public_key}?n=1`, hasGoogle: !!core.googleUrl(b) },
+        return json(res, 200, { support: process.env.SUPPORT_EMAIL || null, business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
           setup: { google: !!core.googleUrl(b), staff: !b.use_staff || db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {
@@ -312,24 +310,6 @@ async function handler(req, res) {
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.weekly_report, b.weekly_report), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         return json(res, 200, { ok: true });
-      }
-      if (what === 'cards' && m === 'GET') return json(res, 200, { prices: core.CARD_PRICES, bank: process.env.CARD_BANK_ACCOUNT || null, orders: db.prepare('SELECT id, qty, price, status, created_at FROM card_orders WHERE business_id=? ORDER BY id DESC LIMIT 10').all(b.id) });
-      if (what === 'cards' && m === 'POST') { // objednávka NFC kartiček (volitelná, placená zvlášť)
-        const o = await readBody(req);
-        const qty = Number(o.qty), price = core.CARD_PRICES[qty];
-        const t = (x, n) => String(x || '').trim().slice(0, n);
-        if (!price) return json(res, 422, { error: 'Vyberte 1 až 3 kartičky.' });
-        const f = { name: t(o.name, 80), email: t(o.email, 120), phone: t(o.phone, 30), street: t(o.street, 100), city: t(o.city, 60), zip: t(o.zip, 12), note: t(o.note, 300) };
-        if (!f.name || !f.street || !f.city || !f.zip) return json(res, 422, { error: 'Vyplňte jméno a doručovací adresu.' });
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) return json(res, 422, { error: 'Vyplňte platný e-mail.' });
-        if (db.prepare("SELECT COUNT(*) c FROM card_orders WHERE business_id=? AND created_at>?").get(b.id, now() - 3600e3).c >= 3) return json(res, 429, { error: 'Příliš mnoho objednávek, zkuste to později.' });
-        const r = db.prepare('INSERT INTO card_orders (business_id, qty, price, name, email, phone, street, city, zip, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(b.id, qty, price, f.name, f.email, f.phone || null, f.street, f.city, f.zip, f.note || null, now());
-        const id = Number(r.lastInsertRowid), pv = require('./providers');
-        const pay = process.env.CARD_BANK_ACCOUNT ? `Platba převodem na účet ${process.env.CARD_BANK_ACCOUNT}, variabilní symbol ${id}, částka ${price} Kč.` : 'Platební údaje vám pošleme e-mailem.';
-        pv.send({ channel: 'email', to: f.email, subject: `Objednávka NFC kartiček č. ${id}`, text: `Děkujeme za objednávku.\n\nNFC kartičky: ${qty} ks, cena ${price} Kč včetně dopravy (nejsme plátci DPH).\nDoručení na: ${f.name}, ${f.street}, ${f.zip} ${f.city}\n\n${pay}\nKartičky odešleme po přijetí platby a budou předem nastavené na odkaz vaší firmy.`, business: {}, vars: {} }).catch((e) => console.error('card mail', e.message));
-        if (process.env.ORDER_NOTIFY_EMAIL) pv.send({ channel: 'email', to: process.env.ORDER_NOTIFY_EMAIL, subject: `Nová objednávka kartiček č. ${id} (${b.name})`, text: `${b.name}\n${qty} ks, ${price} Kč\n${f.name}, ${f.email}, ${f.phone}\n${f.street}, ${f.zip} ${f.city}\n${f.note}\nNFC odkaz: ${core.BASE_URL()}/q/${b.public_key}?n=1`, business: {}, vars: {} }).catch((e) => console.error('card notify', e.message));
-        else console.log(`[objednávka kartiček #${id}] ${b.name}: ${qty} ks, ${price} Kč – nastavte ORDER_NOTIFY_EMAIL`);
-        return json(res, 201, { ok: true, id, qty, price, bank: process.env.CARD_BANK_ACCOUNT || null });
       }
       if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána
         if (!billing.enabled()) return json(res, 503, { error: 'Platby zatím nejsou zapnuty. Napište nám a tarif aktivujeme ručně.' });

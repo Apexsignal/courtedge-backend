@@ -8,12 +8,12 @@
 table{width:100%;border-collapse:collapse;font-size:.88rem}th{text-align:left;color:#64748b;font-weight:600;border-bottom:2px solid #cbd5e1;padding:6px 8px;white-space:nowrap}td{padding:7px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}.m{color:#94a3b8}
 .pill{display:inline-block;padding:.1rem .55rem;border-radius:99px;background:#e8f0fe;color:#1d4ed8;font-size:.78rem}
 </style></head><body><div class="w"><h1>Provozní přehled</h1><div class="k" id="k"></div>
-<div class="c"><h2>Firmy</h2><table id="b"></table></div><div class="c"><h2>Poptávky z webu</h2><table id="l"></table></div><div class="c"><h2>Objednávky NFC kartiček</h2><table id="o"></table></div></div>
+<div class="c"><h2>Firmy</h2><table id="b"></table></div><div class="c"><h2>Poptávky z webu</h2><table id="l"></table></div></div>
 <script>
 const key=location.pathname.split('/')[2],$=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dt=t=>t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 fetch('/api/op/'+key+'/overview').then(r=>r.json()).then(d=>{
-$('#k').innerHTML=[['Firem',d.totals.businesses],['Platících',d.totals.paying],['Poptávek',d.totals.leads],['Objednávek kartiček',d.totals.orders]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('');
+$('#k').innerHTML=[['Firem',d.totals.businesses],['Platících',d.totals.paying],['Poptávek',d.totals.leads]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('');
 $('#b').innerHTML='<tr><th>Vznik<th>Firma<th>Tarif<th>E-mail majitele<th>Zkouška do<th>Žádostí 30 d<th>Hodnocení<th>Zdroj</tr>'+d.businesses.map(b=>`<tr><td>${dt(b.created_at)}<td><b>${e(b.name)}</b><td><span class="pill">${e(b.plan)}</span><td>${e(b.owner_email)}<td>${b.plan==='trial'?dt(b.trial_ends_at):''}<td>${b.req30}<td>${b.rated}<td class="m">${e(b.utm_source)}</tr>`).join('');
 $('#l').innerHTML='<tr><th>Kdy<th>Jméno<th>Firma<th>Telefon<th>E-mail<th>Poznámka</tr>'+d.leads.map(l=>`<tr><td>${dt(l.created_at)}<td>${e(l.name)}<td>${e(l.business)}<td>${e(l.phone||l.contact)}<td>${e(l.email)}<td>${e(l.note)}</tr>`).join('');
-$('#o').innerHTML='<tr><th>Kdy<th>Firma<th>Ks<th>Cena<th>Komu<th>Adresa<th>Kontakt<th>Stav</tr>'+d.orders.map(o=>`<tr><td>${dt(o.created_at)}<td>${e(o.business)}<td>${o.qty}<td>${o.price} Kč<td>${e(o.name)}<td>${e(o.street)}, ${e(o.zip)} ${e(o.city)}<td>${e(o.email)} ${e(o.phone)}<td><span class="pill">${e(o.status)}</span>${o.note?'<br><span class="m">'+e(o.note)+'</span>':''}</tr>`).join('')}).catch(()=>{document.body.innerHTML='<p style="padding:2rem">Nenalezeno.</p>'});
+}).catch(()=>{document.body.innerHTML='<p style="padding:2rem">Nenalezeno.</p>'});
 </script></body></html>
