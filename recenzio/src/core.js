@@ -324,8 +324,21 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   }
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
 }
+// Uvítací e-mail majiteli v jazyce firmy (cizojazyčné texty jsou návrh bez rodilého mluvčího)
+const WELCOME = {
+  sk: { s: 'Plausio: vaše odkazy', h: 'Dobrý deň', f: (n, e, c) => `vaša firma ${n} je v Plausiu založená${e ? ` (skúšobná doba do ${e}, ${c} kontaktov zadarma)` : ''}.`, a: 'ADMINISTRÁCIA (len pre vás, neposielajte ďalej)', st: 'ODKAZ PRE ZAMESTNANCOV (uložte na plochu telefónu)', p: 'PLAGÁT S QR KÓDOM pre klientov (vytlačte)', how: 'Ako začať: 1) v administrácii doplňte odkaz na Google recenziu, 2) vytlačte plagát, 3) nechajte klientov naskenovať QR a udeliť súhlas.', rem: 'Pamätajte: správy smiete posielať len klientom, ktorí s tým súhlasili.', t: 'Tím Plausio' },
+  en: { s: 'Plausio: your links', h: 'Hello', f: (n, e, c) => `your business ${n} has been set up in Plausio${e ? ` (trial until ${e}, ${c} contacts free)` : ''}.`, a: 'ADMIN (for you only, do not forward)', st: 'STAFF LINK (save it to your phone home screen)', p: 'POSTER WITH QR CODE for clients (print it)', how: 'How to start: 1) add your Google review link in the admin, 2) print the poster, 3) let clients scan the QR code and give consent.', rem: 'Remember: you may only message clients who have given consent.', t: 'The Plausio team' },
+  de: { s: 'Plausio: Ihre Links', h: 'Guten Tag', f: (n, e, c) => `Ihr Unternehmen ${n} wurde in Plausio angelegt${e ? ` (Testphase bis ${e}, ${c} Kontakte kostenlos)` : ''}.`, a: 'ADMINISTRATION (nur für Sie, nicht weitergeben)', st: 'LINK FÜR MITARBEITER (auf dem Startbildschirm des Telefons speichern)', p: 'PLAKAT MIT QR-CODE für Kunden (ausdrucken)', how: 'So starten Sie: 1) Google-Bewertungslink in der Administration eintragen, 2) Plakat ausdrucken, 3) Kunden den QR-Code scannen und einwilligen lassen.', rem: 'Bitte beachten: Nachrichten dürfen Sie nur Kunden senden, die eingewilligt haben.', t: 'Ihr Plausio-Team' },
+  pl: { s: 'Plausio: Twoje linki', h: 'Dzień dobry', f: (n, e, c) => `Twoja firma ${n} została utworzona w Plausio${e ? ` (okres próbny do ${e}, ${c} kontaktów gratis)` : ''}.`, a: 'ADMINISTRACJA (tylko dla Ciebie, nie przekazuj dalej)', st: 'LINK DLA PRACOWNIKÓW (zapisz na ekranie głównym telefonu)', p: 'PLAKAT Z KODEM QR dla klientów (wydrukuj)', how: 'Jak zacząć: 1) w administracji uzupełnij link do opinii Google, 2) wydrukuj plakat, 3) poproś klientów o zeskanowanie kodu QR i wyrażenie zgody.', rem: 'Pamiętaj: wiadomości wolno wysyłać tylko klientom, którzy wyrazili zgodę.', t: 'Zespół Plausio' },
+};
 function welcomeEmail(b) {
   const base = BASE_URL();
+  const L = WELCOME[b.lang];
+  if (L) {
+    const ends = b.trial_ends_at ? new Date(b.trial_ends_at).toLocaleDateString(b.lang === 'en' ? 'en-GB' : b.lang) : null;
+    return { subject: `${L.s} – ${b.name}`,
+      text: `${L.h},\n\n${L.f(b.name, ends, PLANS.trial.contacts)}\n\n${L.a}:\n${base}/a/${b.admin_key}\n\n${L.st}:\n${base}/s/${b.staff_key}\n\n${L.p}:\n${base}/p/${b.public_key}\n\n${L.how}\n${L.rem}\n\n${L.t}` };
+  }
   const ends = b.trial_ends_at ? new Date(b.trial_ends_at).toLocaleDateString('cs-CZ') : null;
   return { subject: `Plausio: vaše odkazy – ${b.name}`,
     text: `Dobrý den,\n\nvaše firma ${b.name} je v Plausiu založena${ends ? ` (zkušební doba do ${ends}, ${PLANS.trial.contacts} kontaktů zdarma)` : ''}.\n\n` +
