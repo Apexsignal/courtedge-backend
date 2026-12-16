@@ -243,11 +243,36 @@ function markHandled(bid, id, note) {
   const r = db.prepare('SELECT id FROM requests WHERE id=? AND business_id=?').get(id, bid); if (!r) return false;
   db.prepare('UPDATE requests SET handled_at=?, handled_note=? WHERE id=?').run(now(), String(note || '').slice(0, 500) || null, id); return true;
 }
-module.exports = { markHandled, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
+// ---------- partnerský program (provize z plateb přivedených firem) ----------
+const COMMISSION_MONTHS = 12;
+function createPartner({ name, email = null, ico = null, rate_pct = 20 }) {
+  const nm = String(name || '').trim().slice(0, 80); if (!nm) return { error: 'Vyplňte jméno partnera.' };
+  let code = nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'partner';
+  while (db.prepare('SELECT 1 FROM partners WHERE code=?').get(code)) code = code.slice(0, 16) + '-' + token(3).toLowerCase().replace(/[^a-z0-9]/g, 'x');
+  const pct = Math.min(50, Math.max(0, Math.round(Number(rate_pct)) || 20));
+  const id = db.prepare('INSERT INTO partners (name, email, ico, code, access_key, rate_pct, created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(nm, String(email || '').slice(0, 120) || null, String(ico || '').replace(/\D/g, '').slice(0, 8) || null, code, longKey(), pct, now()).lastInsertRowid;
+  return { partner: db.prepare('SELECT * FROM partners WHERE id=?').get(id) };
+}
+// odhad měsíční provize: jen firmy, které teď platí a jsou v 12měsíčním období; vyplácí se až po skutečné platbě (ručně)
+function partnerStats(pt) {
+  const list = db.prepare('SELECT id, name, plan, country, created_at, paid_since FROM businesses WHERE partner_id=? ORDER BY created_at DESC').all(pt.id);
+  let est = 0; const cur = {};
+  const rows = list.map((x) => {
+    const paying = !!PLANS[x.plan]?.price;
+    const inPeriod = paying && (!x.paid_since || now() - x.paid_since < COMMISSION_MONTHS * 30 * DAY);
+    const c = i18n.country(x.country).cur; const price = paying ? i18n.priceFor(c, x.plan) : 0;
+    const commission = inPeriod && price ? Math.round(price * pt.rate_pct) / 100 : 0;
+    if (commission) cur[c] = Math.round(((cur[c] || 0) + commission) * 100) / 100;
+    return { name: x.name, plan: PLANS[x.plan]?.label || x.plan, since: x.created_at, paying, commission, currency: c };
+  });
+  return { name: pt.name, code: pt.code, rate_pct: pt.rate_pct, months: COMMISSION_MONTHS, signups: list.length, paying: rows.filter((r) => r.paying).length, monthly: cur, firms: rows };
+}
+module.exports = { createPartner, partnerStats, markHandled, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;
-function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null, country = 'CZ', lang = null }) {
+function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null, country = 'CZ', lang = null, ref = null }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);
   if (!n) return { error: 'Zadejte název firmy.' };
@@ -269,6 +294,8 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   const clean = (x) => (String(x || '').replace(/[^\w.\-]/g, '').slice(0, 60) || null);
   const cc = i18n.COUNTRIES[country] ? country : 'CZ', ll = i18n.LANGS.includes(lang) ? lang : i18n.langOf(cc);
   db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=?, country=?, lang=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), cc, ll, b.id);
+  const pr = ref ? db.prepare('SELECT id FROM partners WHERE code=? AND active=1').get(String(ref).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40)) : null;
+  if (pr) db.prepare('UPDATE businesses SET partner_id=? WHERE id=?').run(pr.id, b.id);
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
 }
 function welcomeEmail(b) {

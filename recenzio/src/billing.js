@@ -57,7 +57,7 @@ function handleEvent(evt) {
   if (evt.type === 'checkout.session.completed' && o.mode === 'subscription') {
     const planKey = o.metadata?.plan; const id = Number(o.client_reference_id || o.metadata?.business_id);
     if (!core.PLANS[planKey]?.price || !id) return false;
-    db.prepare('UPDATE businesses SET plan=?, trial_ends_at=NULL, stripe_customer=?, stripe_sub=? WHERE id=?').run(planKey, o.customer || null, o.subscription || null, id);
+    db.prepare('UPDATE businesses SET plan=?, trial_ends_at=NULL, stripe_customer=?, stripe_sub=?, paid_since=COALESCE(paid_since, ?) WHERE id=?').run(planKey, o.customer || null, o.subscription || null, Date.now(), id);
     return true;
   }
   if (evt.type === 'customer.subscription.deleted' || (evt.type === 'customer.subscription.updated' && ['canceled', 'unpaid', 'incomplete_expired'].includes(o.status))) {

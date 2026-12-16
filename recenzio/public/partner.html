@@ -1,0 +1,18 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Partner – Plausio</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head><body><div class="wrap">
+<h1 id="h">Partner</h1>
+<div class="card"><h2>Váš odkaz</h2><p class="muted">Tento odkaz posílejte firmám. Registrace přes něj se vám přiřadí.</p><input id="l" readonly><button id="cp" type="button" style="margin-top:8px">Zkopírovat</button></div>
+<div class="grid"><div class="kpi"><b id="s">0</b>registrací</div><div class="kpi"><b id="p">0</b>platících firem</div><div class="kpi"><b id="c">–</b>odhad provize za měsíc</div></div>
+<div class="card"><h2>Vaše firmy</h2><table id="t"></table><p class="muted" id="note"></p></div>
+<script>
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dt=t=>new Date(t).toLocaleDateString('cs-CZ');
+fetch('/api/partner/'+location.pathname.split('/')[2]).then(r=>r.json()).then(d=>{
+ if(d.error){h.textContent=d.error;return}
+ h.textContent='Partner: '+d.name;l.value=d.link;s.textContent=d.signups;p.textContent=d.paying;
+ const m=Object.entries(d.monthly).map(([c,v])=>v.toLocaleString('cs-CZ')+' '+c).join(' + ');c.textContent=m||'0';
+ t.innerHTML='<tr><th>Firma<th>Registrace<th>Tarif<th>Provize / měsíc</tr>'+d.firms.map(x=>`<tr><td>${e(x.name)}<td>${dt(x.since)}<td>${x.paying?e(x.plan):'zkušební doba'}<td>${x.commission?x.commission.toLocaleString('cs-CZ')+' '+x.currency:'–'}</tr>`).join('');
+ note.textContent=`Provize ${d.rate_pct} % z ceny tarifu po dobu ${d.months} měsíců od prvního zaplacení. Částky jsou odhad. Vyplácí se jen za platby, které firma skutečně zaplatila, na základě vaší faktury.`;
+});
+cp.onclick=()=>{navigator.clipboard?.writeText(l.value);cp.textContent='Zkopírováno'};
+</script></div></body></html>

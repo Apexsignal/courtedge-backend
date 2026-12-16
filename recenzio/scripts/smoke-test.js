@@ -298,6 +298,19 @@ const { start } = require('../src/server');
     assert.equal(core.markHandled(de.id, rq.id, 'Volal jsem'), true); st = core.stats(de.id, 0); assert.ok(!st.todo.some((x) => x.id === rq.id));
     assert.equal(core.markHandled(sk.id, rq.id, 'x'), false); step('seznam K vyřízení: vyřízeno zmizí, cizí firma nemůže');
   }
+  { // partnerský program
+    const OK = 'testoperatorkey123456'; process.env.OPERATOR_KEY = OK;
+    const pr = await fetch(U(`/api/op/${OK}/partner`), pj({ name: 'Agentura Čtyřlístek', email: 'a@agentura.cz', ico: '12345678' })); assert.equal(pr.status, 201);
+    const pj2 = await pr.json(); assert.ok(/ref=agentura-ctyrlistek/.test(pj2.link) && /\/pt\//.test(pj2.page));
+    const pkey = pj2.page.split('/pt/')[1];
+    const sg = core.signup({ name: 'Firma od partnera', email: 'p1@firma.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: 'agentura-ctyrlistek' }); assert.ok(sg.business.partner_id);
+    const sg2 = core.signup({ name: 'Firma bez partnera', email: 'p2@firma.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: 'neexistuje' }); assert.ok(!sg2.business.partner_id); step('partner: registrace přes odkaz se přiřadí, neplatný kód ne');
+    db.prepare("UPDATE businesses SET plan='standard', paid_since=? WHERE id=?").run(Date.now(), sg.business.id);
+    let ps = await (await fetch(U('/api/partner/' + pkey))).json(); assert.equal(ps.signups, 1); assert.equal(ps.paying, 1); assert.equal(ps.monthly.CZK, 358); step('partner: odhad provize 20 % ze Standardu (1 790 Kč) = 358 Kč');
+    db.prepare('UPDATE businesses SET paid_since=? WHERE id=?').run(Date.now() - 400 * 864e5, sg.business.id); ps = await (await fetch(U('/api/partner/' + pkey))).json(); assert.equal(ps.monthly.CZK, undefined); step('partner: po 12 měsících provize končí');
+    assert.equal((await fetch(U('/api/partner/neplatny'))).status, 404); assert.equal((await fetch(U('/partneri'))).status, 200); assert.equal((await fetch(U('/pt/' + pkey))).status, 200);
+    assert.equal((await fetch(U(`/api/op/${OK}/overview`))).status, 200); delete process.env.OPERATOR_KEY; step('partnerské stránky a přehled u provozovatele');
+  }
   assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);
 })().catch((e) => { console.log = log; console.error('SELHALO:', e); process.exit(1); });

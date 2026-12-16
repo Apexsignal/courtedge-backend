@@ -69,6 +69,13 @@ async function handler(req, res) {
   try {
     if (p === '/health') return json(res, 200, { ok: true });
     if (p === '/kontrola') return page(res, 'kontrola.html');
+    if (p === '/partneri') return page(res, 'partneri.html');
+    if (p.startsWith('/pt/') && m === 'GET') return page(res, 'partner.html');
+    if ((a = p.match(/^\/api\/partner\/([\w-]+)$/)) && m === 'GET') {
+      if (limited(req, 60, 'partner')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      const pt = db.prepare('SELECT * FROM partners WHERE access_key=? AND active=1').get(a[1]);
+      return pt ? json(res, 200, { ...core.partnerStats(pt), link: `${core.BASE_URL()}/registrace?ref=${pt.code}` }) : json(res, 404, { error: 'Nenalezeno' });
+    }
     if (p === '/api/check/info') return json(res, 200, { live: core.googleConfigured() });
     if (p === '/api/check' && m === 'POST') {
       if (limited(req, 10, 'check')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
@@ -103,7 +110,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', utm_source: b.utm_source, utm_campaign: b.utm_campaign, country: b.country, lang: b.lang });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', ref: b.ref, utm_source: b.utm_source, utm_campaign: b.utm_campaign, country: b.country, lang: b.lang });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -119,21 +126,26 @@ async function handler(req, res) {
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     // ---------- provozní přehled pro provozovatele (jen s tajným klíčem z OPERATOR_KEY) ----------
-    if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/overview$/))) {
+    if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/(?:overview|partner)$/))) {
       const key = process.env.OPERATOR_KEY || '';
       const ok = key.length >= 16 && a[1].length === key.length && require('node:crypto').timingSafeEqual(Buffer.from(a[1]), Buffer.from(key));
       if (!ok) { limited(req, 10, 'op'); return send(res, 404, 'Nenalezeno', 'text/plain'); }
       if (p.startsWith('/op/')) return page(res, 'op.html');
+      if (p.endsWith('/partner') && m === 'POST') {
+        const r = core.createPartner(await readBody(req)); if (r.error) return json(res, 422, { error: r.error });
+        return json(res, 201, { ok: true, code: r.partner.code, link: `${core.BASE_URL()}/registrace?ref=${r.partner.code}`, page: `${core.BASE_URL()}/pt/${r.partner.access_key}` });
+      }
       const t = now();
       return json(res, 200, {
         totals: { businesses: db.prepare('SELECT COUNT(*) c FROM businesses').get().c, paying: db.prepare("SELECT COUNT(*) c FROM businesses WHERE plan IN ('start','standard','pro')").get().c, leads: db.prepare('SELECT COUNT(*) c FROM leads').get().c },
         businesses: db.prepare(`SELECT b.id, b.name, b.plan, b.owner_email, b.created_at, b.trial_ends_at, b.utm_source,
           (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.created_at>?) req30, (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.rating IS NOT NULL) rated
           FROM businesses b ORDER BY b.id DESC LIMIT 200`).all(t - 30 * DAY_MS),
+        partners: db.prepare('SELECT p.id, p.name, p.email, p.ico, p.code, p.rate_pct, p.access_key, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id) signups, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id AND b.plan IN (\'start\',\'standard\',\'pro\')) paying FROM partners p ORDER BY p.id DESC').all(),
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
       });
     }
-    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/partneri', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {

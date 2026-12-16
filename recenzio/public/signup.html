@@ -53,9 +53,9 @@ $('#cc').onchange=()=>{$('#ccNote').hidden=$('#cc').value==='CZ'};$('#cc').oncha
 $('#f').onsubmit=async ev=>{ev.preventDefault();$('#er').textContent='';
   if(!$('#a').checked){$('#er').textContent='Potvrďte prosím prohlášení o souhlasu klientů.';return}
   $('#go').disabled=true;
-  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utm_source:new URLSearchParams(location.search).get('utm_source'),utm_campaign:new URLSearchParams(location.search).get('utm_campaign'),name:$('#n').value,email:$('#e').value,use_staff:$('#more').open,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,country:$('#cc').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:new URLSearchParams(location.search).get('ref')||sessionStorage.getItem('plausio_ref'),utm_source:new URLSearchParams(location.search).get('utm_source'),utm_campaign:new URLSearchParams(location.search).get('utm_campaign'),name:$('#n').value,email:$('#e').value,use_staff:$('#more').open,staff:$('#s').value,review_target:document.querySelector('input[name=rt]:checked').value,country:$('#cc').value,place_id:$('#g').value,website:$('#w').value,agree:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#er').textContent=d.error||'Něco se nepovedlo.';return}
   $('#form').hidden=true;$('#done').hidden=false;window.plausioTrack&&plausioTrack('sign_up');$('#msg').textContent=d.message||'Hotovo.';
   if(d.devLinks){$('#dev').hidden=false;for(const [i,k] of [['l1','admin'],['l2','staff'],['l3','poster']]){const a=$('#'+i);a.href=a.textContent=d.devLinks[k]}}};
-</script><script src="/config.js"></script><script src="/consent-banner.js"></script></body></html>
+</script><script src="/config.js"></script><script src="/consent-banner.js"></script><script>try{var r=new URLSearchParams(location.search).get('ref');if(r)sessionStorage.setItem('plausio_ref',r.slice(0,40))}catch(e){}</script></body></html>

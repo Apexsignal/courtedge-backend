@@ -151,6 +151,11 @@ addColumn('leads', 'email', 'TEXT');
 addColumn('requests', 'handled_at', 'INTEGER');                         // vyřízeno majitelem (nízké hodnocení / zpětná vazba)
 addColumn('requests', 'handled_note', 'TEXT');
 addColumn('businesses', 'alert_email', 'TEXT');                         // kam posílat upozornění na nízké hodnocení (jinak e-mail majitele)
+db.exec(`CREATE TABLE IF NOT EXISTS partners (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, ico TEXT, code TEXT NOT NULL UNIQUE, access_key TEXT NOT NULL UNIQUE,
+  rate_pct INTEGER NOT NULL DEFAULT 20, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)`);
+addColumn('businesses', 'partner_id', 'INTEGER');                      // partner, který firmu přivedl (provize)
+addColumn('businesses', 'paid_since', 'INTEGER');                      // od kdy firma platí (konec provizního období partnera = +12 měsíců)
 addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička
 
 module.exports = db;
