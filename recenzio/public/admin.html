@@ -34,6 +34,10 @@
 <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-list"/></svg></span><span>Poslední žádosti</span></h2><div style="overflow:auto;max-height:560px"><table id="recent"></table></div><p><a id="csv" class="btn sec">Export CSV</a></p></div>
 </div>
 
+<div data-tab="ov">
+<div class="card"><h2>Šablony odpovědí na recenze</h2><p class="muted">Na Googlu byste měli odpovídat na recenze slušně a věcně. Vyberte šablonu, upravte ji a vložte do odpovědi na Googlu. Do odpovědi nikdy nepište osobní ani zdravotní údaje klienta.</p>
+<div id="tpls"></div></div>
+</div>
 <div data-tab="get">
 <div class="card" id="gCard"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-link"/></svg></span><span>1 · Váš odkaz na Google recenzi</span></h2>
 <p class="muted">Bez něj nic nefunguje. Vložíte ho jednou a použije se všude (zprávy i QR).</p>
@@ -187,6 +191,9 @@ $('#days').onchange=load;
 $('#wOn').onchange=()=>{$('#wSet').checked=$('#wOn').checked;$('#set').requestSubmit()};
 $('#wCopy').onclick=()=>{navigator.clipboard?.writeText($('#wCode').value);toast('Zkopírováno')};
 $('#copy').onclick=()=>{navigator.clipboard?.writeText($('#slink').value);toast('Zkopírováno')};
+const TPLS=[['Spokojený klient (4–5 ★)','Děkujeme za hezké hodnocení a za důvěru. Těší nás, že jste byli spokojeni. Budeme se těšit na další návštěvu.'],['Neutrální (3 ★)','Děkujeme za vaše hodnocení. Rádi bychom věděli, co jsme mohli udělat lépe. Napište nám prosím nebo zavolejte, ozveme se vám a pokusíme se to napravit.'],['Nespokojený klient (1–2 ★)','Mrzí nás, že jste odešli nespokojeni. Bereme si vaši zpětnou vazbu k srdci. Prosíme, kontaktujte nás, rádi věc s vámi probereme a vyřešíme ji.']];
+$('#tpls').innerHTML=TPLS.map((t,i)=>`<div style="margin-bottom:10px"><b>${T(t[0])}</b><p class="muted" style="margin:.3rem 0">${T(t[1])}</p><button type="button" class="sec" data-tp="${i}">${T('Kopírovat')}</button></div>`).join('');
+document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(T(TPLS[+b.dataset.tp][1]));toast(T('Zkopírováno'))});
 $('#set').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,o={};for(const el of f.elements){if(!el.name)continue;o[el.name]=el.type==='checkbox'?el.checked:el.value}
   const r=await fetch(api('settings'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const d=await r.json();r.ok?(toast('Uloženo'),load()):toast(d.error,1)};
 $('#addS').onsubmit=async ev=>{ev.preventDefault();const n=$('#sname').value.trim();if(!n)return;const r=await fetch(api('staff'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,place_id:$('#slink2').value})});const j=await r.json();if(!r.ok)return toast(j.error,1);$('#sname').value='';$('#slink2').value='';load()};
