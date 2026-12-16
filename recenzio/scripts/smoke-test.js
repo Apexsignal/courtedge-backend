@@ -324,6 +324,7 @@ const { start } = require('../src/server');
     assert.equal(pst.invites[0].status, 'paying'); assert.equal(pst.invites[0].commission, 198); assert.equal(pst.balance.CZK, 198); step('partner vidí komu poslal odkaz, zda se zaregistroval, zda platí a provizi (20 % z 990 Kč)');
     assert.equal((await fetch(U(`/api/op/${OK}/payout`), pj({ partner_id: pend.id, amount: 198, currency: 'CZK', note: 'FA 1' }))).status, 201);
     pst = await (await fetch(U('/api/partner/' + pend.access_key))).json(); assert.equal(pst.balance.CZK, 0); assert.equal(pst.payouts.length, 1); step('výplata se odečte od zůstatku');
+    const sgs = core.signup({ name: 'Vlastní firma partnera', email: 'novak@freelance.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: pend.code }); assert.ok(!sgs.business?.partner_id && !sgs.existing?.partner_id); step('partner si nepřivede sám sebe (stejný e-mail)');
     delete process.env.OPERATOR_KEY;
   }
   assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);

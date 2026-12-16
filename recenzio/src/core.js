@@ -315,7 +315,8 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   const clean = (x) => (String(x || '').replace(/[^\w.\-]/g, '').slice(0, 60) || null);
   const cc = i18n.COUNTRIES[country] ? country : 'CZ', ll = i18n.LANGS.includes(lang) ? lang : i18n.langOf(cc);
   db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=?, country=?, lang=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), cc, ll, b.id);
-  const pr = ref ? db.prepare("SELECT id FROM partners WHERE code=? AND active=1 AND status='approved'").get(String(ref).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40)) : null;
+  let pr = ref ? db.prepare("SELECT id, email FROM partners WHERE code=? AND active=1 AND status='approved'").get(String(ref).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40)) : null;
+  if (pr && String(pr.email || '').toLowerCase() === String(c.value).toLowerCase()) pr = null; // partner si nepřivede sám sebe
   if (pr) {
     db.prepare('UPDATE businesses SET partner_id=? WHERE id=?').run(pr.id, b.id);
     const iv = inv && db.prepare('SELECT id FROM partner_invites WHERE code=? AND partner_id=? AND business_id IS NULL').get(String(inv).replace(/[^\w-]/g, '').slice(0, 20), pr.id);
