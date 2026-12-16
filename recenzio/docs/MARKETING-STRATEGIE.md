@@ -64,7 +64,7 @@ Pravidlo: po 6 týdnech v každém kanálu ponechte jen ten, který přivedl nej
 
 **Telefon (20 s):** „Dobrý den, tady [jméno] z Plausia. Pomáháme salonům získat víc Google recenzí: klientka dostane po návštěvě SMS a za 20 sekund napíše hodnocení. Všechno včetně souhlasu a statistik nastavíme za vás a prvních 7 dní je zdarma. Mohu se zastavit na 5 minut a ukázat to na mobilu?“
 
-**E-mail:** předmět „Víc Google recenzí pro [název salonu] bez práce navíc“. Tělo: 3 věty (problém, řešení, zkouška zdarma), odkaz na demo, odkaz na odhlášení, údaje odesílatele.
+**E-mail:** předmět „Víc Google recenzí pro [název salonu]“. Tělo: 3 věty (problém, řešení, zkouška zdarma), odkaz na demo, odkaz na odhlášení, údaje odesílatele.
 
 **Námitky:**
 - „Nemám čas“ → „Nastavení uděláme my, vám to zabere 10 minut jednou.“
