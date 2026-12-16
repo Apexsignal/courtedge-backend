@@ -40,13 +40,13 @@ const { start } = require('../src/server');
   // zákazník
   const tok = db.prepare("SELECT token FROM requests WHERE contact_value='+420777123456'").get().token;
   assert.equal((await fetch(U('/api/r/' + tok))).status, 200);
-  await post(`/api/r/${tok}/rate`, { rating: 5 });
+  assert.equal((await post(`/api/r/${tok}/rate`, { rating: 5 })).status, 410); db.prepare('UPDATE requests SET rating=5, rated_at=? WHERE token=?').run(Date.now(), tok);
   const g = await fetch(U('/g/' + tok), { redirect: 'manual' });
   assert.equal(g.status, 302); assert.ok(g.headers.get('location').includes('placeid=ChIJtest123')); step('5 hvězd → přesměrování na Google review (a klik se zaznamená)');
   const tok2 = db.prepare("SELECT token FROM requests WHERE contact_value='anna@example.cz'").get().token;
-  await post(`/api/r/${tok2}/rate`, { rating: 2 });
+  db.prepare('UPDATE requests SET rating=2, rated_at=? WHERE token=?').run(Date.now(), tok2);
   assert.equal((await fetch(U('/g/' + tok2), { redirect: 'manual' })).status, 302); step('2 hvězdy dostanou stejný odkaz na Google (bez review gatingu)');
-  assert.equal((await post(`/api/r/${tok2}/feedback`, { text: 'Dlouho jsem čekal' })).status, 200); step('soukromá zpětná vazba navíc → majiteli');
+  assert.equal((await post(`/api/r/${tok2}/feedback`, { text: 'x' })).status, 410); assert.equal((await fetch(U('/r/' + tok2), { redirect: 'manual' })).headers.get('location'), '/g/' + tok2); step('hodnotit na naší stránce nejde, starý odkaz /r/ vede na Google');
 
   // připomínka
   const r3 = await mk({ contact: '608111222' }); await r3.json(); await core.processDue();
@@ -84,7 +84,7 @@ const { start } = require('../src/server');
   assert.equal(proof.method, 'client_self'); assert.equal(proof.textVersion, 1); assert.ok(proof.text.includes('Souhlasím')); step('doklad o souhlasu: způsob, čas, verze a text');
   // částečná aktualizace nastavení nesmí nic tiše vypnout
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: 'Podívejte se na http://x.cz' })).status, 422);
-  assert.equal((await fetch(U('/api/r/abc/rate'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' })).status, 400); assert.equal((await fetch(U('/'), { method: 'PUT' })).status, 405); step('neplatný JSON → 400, nepovolená metoda → 405');
+  assert.equal((await fetch(U(`/api/admin/${b.admin_key}/settings`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' })).status, 400); assert.equal((await fetch(U('/'), { method: 'PUT' })).status, 405); step('neplatný JSON → 400, nepovolená metoda → 405');
   { const rb = await (await fetch(U('/robots.txt'))).text(); assert.ok(rb.includes('Disallow: /a/') && rb.includes('Sitemap:')); assert.ok((await (await fetch(U('/sitemap.xml'))).text()).includes('<loc>')); const hp = await fetch(U('/')); assert.equal(hp.headers.get('x-frame-options'), 'DENY'); const wp = await fetch(U(`/w/${b.public_key}`)); assert.equal(wp.headers.get('x-frame-options'), null); step('robots.txt, sitemap.xml, ochrana proti vložení do rámu (kromě widgetu)'); }
   assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; GPTBot/1.0)' } })).status, 403); assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'python-requests/2.31' } })).status, 403);
   assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })).status, 200); assert.equal((await fetch(U('/'), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SeznamBot/4.0)' } })).status, 200); step('škodliví a scrapovací boti dostanou 403, Google a Seznam projdou');
@@ -253,7 +253,7 @@ const { start } = require('../src/server');
   assert.ok(core.signup({ name: 'X Firma', email: 'x@firma.cz', staff: 'A | https://www.google.com/maps/place/x', use_staff: true }).error); step('registrace odmítne odkaz z Map');
   const wp = await (await fetch(U(`/api/widget/${tb2.public_key}?staff=${evaId}`))).json(); assert.ok(wp && !wp.error); step('widget umí hodnocení jedné osoby');
   const dsh = await (await fetch(U(`/api/admin/${tb2.admin_key}/dashboard`))).json(); assert.ok(dsh.setup.google && dsh.setup.staff && !dsh.setup.first === false || dsh.setup.first === true || dsh.setup.first === false); step('přehled vrací checklist „Začínáme“');
-  for (const pg of ['/', '/app', '/roi', `/s/${b.staff_key}`, `/a/${b.admin_key}`, '/r/' + tok, '/style.css']) assert.equal((await fetch(U(pg))).status, 200, pg); step('všechny stránky se načtou');
+  for (const pg of ['/', '/app', '/roi', `/s/${b.staff_key}`, `/a/${b.admin_key}`, '/style.css']) assert.equal((await fetch(U(pg))).status, 200, pg); step('všechny stránky se načtou');
   // --- limit zaměstnanců, obnovení přístupu, týdenní report, provozní přehled ---
   const sl = core.signup({ name: 'Limit Salon', email: 'limit@salon.cz', staff: 'A\nB\nC', use_staff: true }); assert.ok(!sl.error, sl.error);
   const lb = db.prepare("SELECT * FROM businesses WHERE owner_email='limit@salon.cz'").get(); db.prepare("UPDATE businesses SET plan='start' WHERE id=?").run(lb.id);
@@ -280,7 +280,7 @@ const { start } = require('../src/server');
   assert.equal(db.prepare('SELECT lang FROM requests WHERE id=?').get(rs.id).lang, 'en'); step('klient si zvolil angličtinu: uloženo u žádosti');
   db.prepare("UPDATE requests SET send_at=0 WHERE id=?").run(rs.id); const obx = outbox.length; await core.processDue();
   const mm = outbox.slice(obx).find((m) => m.to === 'b@kunde.de'); assert.ok(mm && /Commercial message/.test(mm.text) && /We are sending this message/.test(mm.text)); step('zpráva odešla v jazyce klienta (angličtina)');
-  assert.equal(core.messagePath(sk, { token: 'tk', staff_id: null }), '/g/tk'); assert.equal(core.messagePath({ ...sk, link_mode: 'rate' }, { token: 'tk', staff_id: null }), '/r/tk'); step('odkaz ve zprávě: rovnou na Google, volitelně přes hodnocení');
+  assert.equal(core.messagePath(sk, { token: 'tk', staff_id: null }), '/g/tk'); assert.equal(core.messagePath({ ...sk, link_mode: 'rate' }, { token: 'tk', staff_id: null }), '/g/tk'); step('odkaz ve zprávě: rovnou na Google, volitelně přes hodnocení');
   const i18n = require('../src/i18n'); assert.equal(i18n.priceFor('EUR', 'start'), 39); assert.equal(i18n.country('PL').cur, 'PLN'); step('měny a ceny podle země');
   for (const f of ['i18n.js', 'i18n-client.js', 'i18n-biz.js', 'i18n-legal.js']) assert.equal((await fetch(U('/' + f))).status, 200); step('překladové skripty dostupné');
   assert.equal((await fetch(U('/kontrola'))).status, 200); assert.equal((await fetch(U('/i18n-check.js'))).status, 200);
@@ -291,16 +291,12 @@ const { start } = require('../src/server');
   assert.equal((await fetch(U('/api/check'), pj({ place_id: 'nesmysl' }))).status, 422); step('kontrola recenzí: načtení hodnocení a ověření vstupu');
   delete process.env.GOOGLE_PLACES_API_KEY;
   { // K vyřízení: nízké hodnocení → upozornění, seznam, vyřízeno
-    const bz = db.prepare('SELECT * FROM businesses WHERE id=?').get(de.id); db.prepare('UPDATE businesses SET alert_email=? WHERE id=?').run('hlidac@firma.de', bz.id);
-    const rq = core.createRequest(de, { contact: 'low@kunde.de', consent: true, method: 'client_self' }); const tk = db.prepare('SELECT token FROM requests WHERE id=?').get(rq.id).token;
-    const o0 = outbox.length; const rr = await fetch(U('/api/r/' + tk + '/rate'), pj({ rating: 2 })); assert.equal(rr.status, 200);
-    assert.ok(outbox.slice(o0).some((m) => m.to === 'hlidac@firma.de' && /2 ★/.test(m.subject))); step('nízké hodnocení: upozornění na e-mail pro upozornění');
+    db.prepare('UPDATE businesses SET alert_email=? WHERE id=?').run('hlidac@firma.de', de.id); const bz = db.prepare('SELECT * FROM businesses WHERE id=?').get(de.id);
+    const rq = core.createRequest(bz, { contact: 'low@kunde.de', consent: true, method: 'paper', mood: 1 }); assert.ok(rq.id, JSON.stringify(rq));
+    assert.ok(outbox.some((m) => m.to === 'hlidac@firma.de'), 'upozornění na nízký dojem jde na e-mail pro upozornění'); step('nízký dojem zaměstnance: upozornění na e-mail pro upozornění');
     let st = core.stats(de.id, 0); assert.ok(st.todo.some((x) => x.id === rq.id));
-    const o1 = outbox.length; await fetch(U('/api/r/' + tk + '/rate'), pj({ rating: 1 })); assert.equal(outbox.length, o1); step('opakované nízké hodnocení nepošle další e-mail');
     assert.equal(core.markHandled(de.id, rq.id, 'Volal jsem'), true); st = core.stats(de.id, 0); assert.ok(!st.todo.some((x) => x.id === rq.id));
     assert.equal(core.markHandled(sk.id, rq.id, 'x'), false); step('seznam K vyřízení: vyřízeno zmizí, cizí firma nemůže');
-    const rq5 = core.createRequest(de, { contact: 'hi@kunde.de', consent: true, method: 'client_self' }); const t5 = db.prepare('SELECT token FROM requests WHERE id=?').get(rq5.id).token;
-    const o2 = outbox.length; await fetch(U('/api/r/' + t5 + '/rate'), pj({ rating: 5 })); assert.equal(outbox.length, o2); step('hodnocení 5 ★ upozornění nespouští');
   }
   assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);

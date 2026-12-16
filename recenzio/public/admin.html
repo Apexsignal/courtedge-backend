@@ -22,7 +22,6 @@
 
 <div data-tab="ov">
 <div class="row">
- <div class="card"><h2><span class="tile c-blue"><svg class="ic"><use href="/img/icons.svg#i-chart"/></svg></span><span>Rozložení hodnocení</span></h2><div id="dist"></div></div>
  <div class="card" id="staffStatsCard"><h2><span class="tile c-violet"><svg class="ic"><use href="/img/icons.svg#i-users"/></svg></span><span>Zaměstnanci</span></h2><table id="staffT"></table></div>
 </div>
 </div>
@@ -85,7 +84,6 @@
 <div class="row"><div><label>Vlastní věta ve zprávě <small class="muted" style="font-weight:400">(nepovinné)</small></label><input type="text" name="custom_line" maxlength="100" placeholder="Děkujeme za návštěvu!"><small class="muted" id="clHint" style="display:block;margin-top:.3rem">Nahradí první větu zprávy. Bez odkazů a telefonů. Zbytek zprávy, označení „Obchodní sdělení“ a odhlášení zůstávají pevné.</small></div></div>
 <div class="row"><div><label>Země firmy</label><select name="country"><option value="CZ">Česko</option><option value="SK">Slovensko</option><option value="PL">Polsko</option><option value="DE">Německo</option><option value="AT">Rakousko</option><option value="IE">Irsko</option><option value="OTHER">Jiná země EU (angličtina)</option></select></div><div><label>Jazyk zpráv a stránek pro klienty</label><select name="lang" data-noi18n><option value="cs">Čeština</option><option value="sk">Slovenčina</option><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option></select></div></div>
 <p class="muted" id="legalNote" style="margin:.3rem 0 .8rem"></p>
-<div class="row"><div><label>Kam vede odkaz ve zprávě</label><select name="link_mode"><option value="google">Rovnou na Google formulář (doporučeno)</option><option value="rate">Nejdřív naše hodnocení hvězdičkami</option></select></div></div>
 <div class="row"><div><label>Čím posílat zprávy klientům</label><select name="channel"><option value="sms">SMS</option><option value="email">E-mail</option></select></div></div>
 <label class="check"><input type="checkbox" name="use_staff"><span><b>Hodnocení i po jednotlivých lidech</b>: přidáte zaměstnance, klient může hodnotit konkrétního člověka a uvidíte výsledky po lidech. Bez toho klienti hodnotí jen firmu.</span></label>
 <div class="row" id="rtRow"><div><label>Komu klienti píší recenzi?</label><select name="review_target"><option value="business">Firmě (jedna společná recenze)</option><option value="person">Konkrétnímu člověku (když nemá odkaz, jde na firmu)</option><option value="choice">Klient si vybere: firma nebo člověk</option></select><small class="muted">U osoby nastavte odkaz každému zaměstnanci níže.</small></div></div>
@@ -146,11 +144,9 @@ async function load(){
   if(d.error){document.body.innerHTML='<p class="wrap">'+e(d.error)+'</p>';return}
   const b=d.business,s=d.stats;I18N.hint(b.lang);$('#legalNote').textContent=T('Právní profil země: {0}. Dozorový úřad: {1}. Stav: návrh připravený bez právníka. Před ostrým provozem v této zemi ho nechte zkontrolovat místním právníkem.',b.legal.law,b.legal.authority)+(b.legal.strict?' '+T('V této zemi je ústní souhlas vypnutý, klient musí zadat kontakt sám (QR) nebo podepsat papír.'):'');$('#biz').textContent=b.name;document.title=T('Přehled')+' – '+b.name;$('#slink').value=d.links.staff;
   const ICON=n=>`<svg class="ic"><use href="/img/icons.svg#i-${n}"/></svg>`;
-  $('#kpis').innerHTML=[['Odesláno',s.sent,T('z {0} zadaných',s.total),'blue','send'],['Otevřelo',s.opened,T('{0} z odeslaných',pct(s.opened,s.sent)),'violet','eye'],['Ohodnotilo',s.rated,T('{0} z odeslaných',pct(s.rated,s.sent)),'amber','star'],
-   ['Klik na Google',s.google,T('{0} z odeslaných',pct(s.google,s.sent)),'green','trend'],['Průměr',s.avg??'–','hvězdy','teal','chart'],['Zpětná vazba',s.feedback,'soukromé zprávy','rose','msg']]
+  $('#kpis').innerHTML=[['Odesláno',s.sent,T('z {0} zadaných',s.total),'blue','send'],['Otevřelo',s.opened,T('{0} z odeslaných',pct(s.opened,s.sent)),'violet','eye'],['Klik na Google',s.google,T('{0} z odeslaných',pct(s.google,s.sent)),'green','trend']]
    .map(k=>`<div class="kpi"><div class="tile c-${k[3]}">${ICON(k[4])}</div><span class="muted">${k[0]}</span><b>${k[1]}</b><span class="muted">${k[2]}</span></div>`).join('');
-  const mx=Math.max(1,...s.dist);$('#dist').innerHTML=[5,4,3,2,1].map(n=>`<div class="row" style="align-items:center;flex-wrap:nowrap"><span style="flex:0 0 40px">${n} ★</span><div class="bar"><i style="width:${100*s.dist[n-1]/mx}%"></i></div><span style="flex:0 0 30px;text-align:right">${s.dist[n-1]}</span></div>`).join('');
-  $('#staffT').innerHTML='<tr><th>Jméno<th>Žádostí<th>Hodnoceno<th>Ø<th>Google</tr>'+s.byStaff.map(r=>`<tr><td>${e(r.name)}<td>${r.requests}<td>${r.rated||0}<td>${r.avg??'–'}<td><b>${r.google||0}</b></tr>`).join('');
+  $('#staffT').innerHTML='<tr><th>Jméno<th>Žádostí<th>Google</tr>'+s.byStaff.map(r=>`<tr><td>${e(r.name)}<td>${r.requests}<td><b>${r.google||0}</b></tr>`).join('');
   $('#todoCard').hidden=!s.todo.length;$('#todoN').textContent='('+s.todo.length+')';
   $('#todoT').innerHTML=s.todo.length?'<tr><th>Klient<th>Kontakt<th>U koho<th>Hodnocení<th>Zpráva<th></tr>'+s.todo.map(r=>`<tr><td>${e(r.contact_name||'–')}<td>${e(r.contact_value||'–')}<td>${e(r.staff||'')}<td>${r.rating?r.rating+' ★':r.mood?T('dojem {0}/5',r.mood):'–'}<td>${e(r.feedback||'')}<td><button type="button" class="sec" data-handle="${r.id}">Vyřízeno</button></tr>`).join(''):'';
   document.querySelectorAll('[data-handle]').forEach(btn=>btn.onclick=async()=>{const note=prompt(T('Poznámka (nepovinná): co jste udělali?'))??null;if(note===null)return;const x=await fetch(api('handle'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:+btn.dataset.handle,note})});x.ok?(toast(T('Označeno jako vyřízené')),load()):toast(T('Nepodařilo se uložit.'),1)});

@@ -236,7 +236,7 @@ async function handler(req, res) {
     }
 
     // ---------- zákazník ----------
-    if ((a = p.match(/^\/r\/([\w-]+)$/))) return page(res, 'rate.html');
+    if ((a = p.match(/^\/r\/([\w-]+)$/))) return send(res, 302, '', 'text/plain', { Location: '/g/' + a[1] }); // starší zprávy: hodnotí se jen na Googlu
     if ((a = p.match(/^\/api\/r\/([\w-]+)$/)) && m === 'GET') {
       const r = db.prepare('SELECT r.*, b.name business FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
       if (!r || r.status === 'erased') return json(res, 404, { error: 'Odkaz už není platný.' });
@@ -246,25 +246,7 @@ async function handler(req, res) {
       const targets = core.reviewTargets(biz, stf);
       return json(res, 200, { business: r.business, staff: stf?.name || null, consentAt: r.consent_at, rating: r.rating, targets, hasGoogle: targets.length > 0, feedbackSent: !!r.feedback, lang: r.lang || biz.lang || 'cs' });
     }
-    if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
-      if (limited(req, 30, 'rate')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
-      const rating = Number((await readBody(req)).rating);
-      if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
-      const r = db.prepare('SELECT id FROM requests WHERE token=?').get(a[1]); if (!r) return json(res, 404, { error: 'Neplatný odkaz' });
-      const prev = db.prepare('SELECT rating FROM requests WHERE id=?').get(r.id).rating;
-      db.prepare('UPDATE requests SET rating=?, rated_at=? WHERE id=?').run(rating, now(), r.id);
-      if (rating <= 3 && (prev == null || prev > 3)) core.notifyLowRating(r.id, rating);
-      return json(res, 200, { ok: true, rating });
-    }
-    if ((a = p.match(/^\/api\/r\/([\w-]+)\/feedback$/)) && m === 'POST') {
-      if (limited(req, 20, 'feedback')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
-      const text = String((await readBody(req)).text || '').trim().slice(0, 2000);
-      const r = db.prepare('SELECT r.id, COALESCE(b.alert_email, b.owner_email) owner_email, b.name FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
-      if (!r || !text) return json(res, 422, { error: 'Napište prosím zprávu.' });
-      db.prepare('UPDATE requests SET feedback=?, feedback_at=? WHERE id=?').run(text, now(), r.id);
-      if (r.owner_email) require('./providers').send({ channel: 'email', to: r.owner_email, subject: `Nová zpětná vazba (${r.name})`, text: `Zákazník napsal:\n\n${text}\n\nDetail najdete v administraci.`, business: {}, vars: {} }).catch(() => {});
-      return json(res, 200, { ok: true });
-    }
+    if (/^\/api\/r\/[\w-]+\/(rate|feedback)$/.test(p) && m === 'POST') return json(res, 410, { error: 'Hodnotit se dá jen na Googlu.' });
     if ((a = p.match(/^\/g\/([\w-]+)$/))) { // sledovaný přesměrovávač na Google
       const r = db.prepare('SELECT * FROM requests WHERE token=?').get(a[1]);
       const biz = r && db.prepare('SELECT * FROM businesses WHERE id=?').get(r.business_id);
@@ -338,7 +320,6 @@ async function handler(req, res) {
         if (i18n.COUNTRIES[s.country]) db.prepare('UPDATE businesses SET country=? WHERE id=?').run(s.country, b.id);
         if (i18n.LANGS.includes(s.lang)) db.prepare('UPDATE businesses SET lang=? WHERE id=?').run(s.lang, b.id);
         if (s.alert_email !== undefined) { const ae = String(s.alert_email || '').trim().slice(0, 120); if (ae && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ae)) return json(res, 422, { error: 'E-mail pro upozornění nemá správný tvar.' }); db.prepare('UPDATE businesses SET alert_email=? WHERE id=?').run(ae || null, b.id); }
-        if (s.link_mode === 'google' || s.link_mode === 'rate') db.prepare('UPDATE businesses SET link_mode=? WHERE id=?').run(s.link_mode, b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána

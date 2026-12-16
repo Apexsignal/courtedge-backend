@@ -108,18 +108,18 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
       tok, m, method, 'scheduled', t + b.delay_minutes * MIN,
       b.reminder_days > 0 ? t + b.delay_minutes * MIN + b.reminder_days * DAY : null, t, method, ct.id, t, ipHash);
   const id = Number(r.lastInsertRowid);
-  if (m && m <= 2 && b.owner_email) {
-    providers.send({ channel: 'email', to: b.owner_email, subject: `Pozor: nižší spokojenost klienta (${b.name})`,
+  if (m && m <= 2 && (b.alert_email || b.owner_email)) {
+    providers.send({ channel: 'email', to: b.alert_email || b.owner_email, subject: `Pozor: nižší spokojenost klienta (${b.name})`,
       text: `Zaměstnanec ${staff?.name || ''} zadal klienta ${contactName || '(bez jména)'} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s prosbou o hodnocení odejde všem klientům stejně.`,
       business: b, vars: {} }).catch(() => {});
   }
   return { id, token: tok, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
 }
 
-// Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/; při volbě firma/člověk jen dvě tlačítka); bez nastaveného Google nebo při režimu „rate“ naše stránka /r/.
+// Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/; při volbě firma/člověk jen dvě tlačítka); hodnotit se na naší stránce nedá, vše vede na Google.
 function messagePath(b, req) {
   const stf = req.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(req.staff_id) : null;
-  return b.link_mode !== 'rate' && reviewTargets(b, stf).length >= 1 ? `/g/${req.token}` : `/r/${req.token}`;
+  return `/g/${req.token}`;
 }
 
 async function deliver(req, kind) {
@@ -243,13 +243,7 @@ function markHandled(bid, id, note) {
   const r = db.prepare('SELECT id FROM requests WHERE id=? AND business_id=?').get(id, bid); if (!r) return false;
   db.prepare('UPDATE requests SET handled_at=?, handled_note=? WHERE id=?').run(now(), String(note || '').slice(0, 500) || null, id); return true;
 }
-// upozornění na nízké hodnocení (e-mail na alert_email, jinak majitele); bez kontaktu klienta
-function notifyLowRating(requestId, rating) {
-  const r = db.prepare('SELECT r.id, b.name, b.owner_email, b.alert_email FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.id=?').get(requestId);
-  const to = r && (r.alert_email || r.owner_email); if (!to) return;
-  require('./providers').send({ channel: 'email', to, subject: `Nové nízké hodnocení ${rating} ★ (${r.name})`, text: `Klient dal hodnocení ${rating} z 5. Doporučujeme se mu brzy ozvat a věc vyřešit.\n\nV administraci v části „K vyřízení“ najdete detail a můžete ho označit jako vyřízený.`, business: {}, vars: {} }).catch(() => {});
-}
-module.exports = { markHandled, notifyLowRating, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
+module.exports = { markHandled, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;
