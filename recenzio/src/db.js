@@ -154,6 +154,15 @@ addColumn('businesses', 'alert_email', 'TEXT');                         // kam p
 db.exec(`CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, ico TEXT, code TEXT NOT NULL UNIQUE, access_key TEXT NOT NULL UNIQUE,
   rate_pct INTEGER NOT NULL DEFAULT 20, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS partner_invites (
+  id INTEGER PRIMARY KEY, partner_id INTEGER NOT NULL, label TEXT NOT NULL, code TEXT NOT NULL UNIQUE, business_id INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS partner_payouts (
+  id INTEGER PRIMARY KEY, partner_id INTEGER NOT NULL, amount REAL NOT NULL, currency TEXT NOT NULL, note TEXT, paid_at INTEGER NOT NULL)`);
+addColumn('partners', 'iban', 'TEXT');
+addColumn('partners', 'status', "TEXT NOT NULL DEFAULT 'approved'");   // pending = žádost čeká na schválení, approved, rejected
+addColumn('partners', 'phone', 'TEXT');
+addColumn('partners', 'note', 'TEXT');
+addColumn('partners', 'terms_at', 'INTEGER');
 addColumn('businesses', 'partner_id', 'INTEGER');                      // partner, který firmu přivedl (provize)
 addColumn('businesses', 'paid_since', 'INTEGER');                      // od kdy firma platí (konec provizního období partnera = +12 měsíců)
 addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička

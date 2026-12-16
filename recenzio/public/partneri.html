@@ -5,14 +5,16 @@
 <div class="card"><h2>Jak to funguje</h2>
 <ol><li>Dostanete svůj odkaz a stránku s přehledem.</li><li>Doporučíte Plausio firmě. Když se přes váš odkaz zaregistruje a začne platit, vzniká vám provize.</li><li>Provize je <b>20 % z ceny tarifu</b> po dobu <b>12 měsíců</b> od prvního zaplacení firmy.</li><li>Vyplácíme jednou měsíčně na základě vaší faktury, a to až za platby, které firma skutečně zaplatila.</li></ol></div>
 <div class="card"><h2>Pravidla</h2>
-<ul><li>Partner musí mít IČO a vystavuje nám fakturu za provizi.</li><li>Žádné nevyžádané SMS ani hromadné e-maily. Firmy oslovujte osobně, telefonem nebo ze svých kontaktů, které s tím souhlasily.</li><li>Žádné sliby typu „zaručíme 5 hvězd“, žádné falešné ani kupované recenze.</li><li>Nevystupujete jako zaměstnanec Plausio.</li><li>Podmínky programu jsou zatím pracovní návrh a před spuštěním je zkontroluje právník. Konkrétní znění vám pošleme před podpisem.</li></ul></div>
-<div class="card"><h2>Mám zájem</h2>
-<form id="f"><label>Jméno nebo název</label><input id="n" required><label>IČO</label><input id="i" inputmode="numeric"><label>E-mail</label><input id="e" type="email" required>
-<label>Komu byste Plausio doporučoval/a? (nepovinné)</label><input id="o"><input id="w" style="display:none" tabindex="-1" autocomplete="off">
-<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="c" required style="width:auto;margin-top:4px"><span>Souhlasím se zpracováním údajů za účelem odpovědi na tuto poptávku (viz <a href="/soukromi">Ochrana údajů</a>).</span></label>
-<button style="margin-top:10px">Odeslat</button><p id="m"></p></form></div>
+<ul><li>Partner musí mít IČO a vystavuje nám fakturu za provizi.</li><li>Žádné nevyžádané SMS ani hromadné e-maily. Firmy oslovujte osobně, telefonem nebo ze svých kontaktů, které s tím souhlasily.</li><li>Žádné sliby typu „zaručíme 5 hvězd“, žádné falešné ani kupované recenze.</li><li>Nevystupujete jako zaměstnanec Plausio.</li><li>Podmínky programu jsou zatím pracovní návrh a před ostrým spuštěním je zkontroluje právník.</li></ul></div>
+<div class="card"><h2>Chci být partner</h2><p class="muted">Vyplňte žádost. Posoudíme ji a ozveme se vám. Po schválení dostanete e-mailem přístup na stránku partnera, kde uvidíte, komu jste odkaz poslali, kdo se zaregistroval, kdo platí a kolik vám patří.</p>
+<form id="f"><label>Jméno nebo název firmy</label><input id="n" required><label>IČO</label><input id="i" inputmode="numeric" required><label>E-mail</label><input id="e" type="email" required><label>Telefon</label><input id="ph" type="tel"><label>Komu a jak byste Plausio nabízeli? (stručně)</label><input id="no"><input id="w" style="display:none" tabindex="-1" autocomplete="off">
+<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="c" required style="width:auto;margin-top:4px"><span>Mám IČO, souhlasím s pravidly výše a se zpracováním údajů za účelem vedení partnerského účtu (viz <a href="/soukromi">Ochrana údajů</a>).</span></label>
+<button style="margin-top:10px">Odeslat žádost</button><p id="m"></p></form>
+<hr><form id="r"><label>Už jste partner a ztratili jste odkaz? Zadejte e-mail</label><input id="re" type="email"><button class="sec" style="margin-top:8px">Poslat přístup</button><p id="rm"></p></form></div>
 <script>
+const post=(u,o)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(async r=>({ok:r.ok,d:await r.json()}));
 document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const m=document.getElementById('m');
-const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n.value,business:'PARTNER IČO '+i.value,email:e.value,note:'Partnerský program. '+o.value,consent:c.checked,website:w.value})});
-const d=await r.json();m.textContent=r.ok?'Děkujeme, ozveme se vám.':(d.error||'Nepodařilo se odeslat.')};
+const {ok,d}=await post('/api/partner/signup',{name:n.value,ico:i.value,email:e.value,phone:ph.value,note:no.value,agree:c.checked,website:w.value});
+m.textContent=ok?d.message:(d.error||'Nepodařilo se odeslat.')};
+document.getElementById('r').onsubmit=async ev=>{ev.preventDefault();const {d}=await post('/api/partner/recover',{email:re.value});document.getElementById('rm').textContent=d.message||d.error};
 </script></div></body></html>

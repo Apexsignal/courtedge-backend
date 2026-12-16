@@ -1,21 +1,38 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Provozní přehled – Plausio</title><link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <style>
-*{box-sizing:border-box;margin:0}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;background:#f4f7fb;padding:16px}
-.w{max-width:1100px;margin:0 auto}h1{font-size:1.5rem;color:#0b1f3a;margin:.4rem 0 1rem}h2{font-size:1.1rem;color:#0b1f3a;margin:0 0 .6rem}
-.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.k div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 8px 24px -18px rgba(11,31,58,.45)}.k b{display:block;font-size:1.7rem;color:#2563eb}
-.c{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px -18px rgba(11,31,58,.45);overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.88rem}th{text-align:left;color:#64748b;font-weight:600;border-bottom:2px solid #cbd5e1;padding:6px 8px;white-space:nowrap}td{padding:7px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}.m{color:#94a3b8}
-.pill{display:inline-block;padding:.1rem .55rem;border-radius:99px;background:#e8f0fe;color:#1d4ed8;font-size:.78rem}
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#334155;background:#f4f7fb;padding:14px}
+.w{max-width:900px;margin:0 auto}h1{font-size:1.45rem;color:#0b1f3a;margin:.3rem 0 .9rem}h2{font-size:1.1rem;color:#0b1f3a;margin:0 0 .7rem}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.k div{background:#fff;border-radius:14px;padding:12px;box-shadow:0 8px 24px -18px rgba(11,31,58,.4);font-size:.85rem;color:#64748b}.k b{display:block;font-size:1.6rem;color:#2563eb}
+.c{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 8px 24px -18px rgba(11,31,58,.45)}
+.it{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.it .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}.it b{color:#0b1f3a}
+.it .m{font-size:.85rem;color:#64748b;word-break:break-word}.it .m span{display:inline-block;margin-right:12px}
+.pill{display:inline-block;padding:.1rem .55rem;border-radius:99px;background:#e8f0fe;color:#1d4ed8;font-size:.78rem}.pill.w{background:#fef3c7;color:#92400e}.pill.g{background:#dcfce7;color:#166534}.pill.r{background:#fee2e2;color:#991b1b}
+form{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}input,select{font:inherit;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;flex:1 1 130px;min-width:0}
+button{font:inherit;padding:9px 14px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}button.s{background:#e2e8f0;color:#0f172a}button.d{background:#fee2e2;color:#991b1b}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}a{color:#2563eb}.empty{color:#94a3b8;font-size:.9rem}
 </style></head><body><div class="w"><h1>Provozní přehled</h1><div class="k" id="k"></div>
-<div class="c"><h2>Firmy</h2><table id="b"></table></div><div class="c"><h2>Partneři</h2><form id="pf" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><input id="pn" placeholder="Jméno" required><input id="pe" placeholder="E-mail"><input id="pi" placeholder="IČO"><button>Přidat partnera</button></form><p id="pm"></p><table id="pt"></table></div><div class="c"><h2>Poptávky z webu</h2><table id="l"></table></div></div>
+<div class="c"><h2>Žádosti o partnerství <span id="pn"></span></h2><div id="pend"></div></div>
+<div class="c"><h2>Partneři</h2><div id="pl"></div>
+<h2 style="margin-top:14px">Přidat partnera ručně</h2><form id="pf"><input id="pn1" placeholder="Jméno" required><input id="pe" placeholder="E-mail"><input id="pi" placeholder="IČO"><button>Přidat</button></form><p id="pm" class="m"></p>
+<h2 style="margin-top:14px">Zapsat výplatu</h2><form id="pof"><input id="po1" placeholder="ID partnera" required><input id="po2" placeholder="Částka" required><select id="po3"><option>CZK</option><option>EUR</option><option>PLN</option></select><input id="po4" placeholder="Poznámka (č. faktury)"><button>Zapsat</button></form></div>
+<div class="c"><h2>Firmy</h2><div id="b"></div></div>
+<div class="c"><h2>Poptávky z webu</h2><div id="l"></div></div></div>
 <script>
-const key=location.pathname.split('/')[2],$=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dt=t=>t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-fetch('/api/op/'+key+'/overview').then(r=>r.json()).then(d=>{
+const key=location.pathname.split('/')[2],$=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dt=t=>t?new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:'2-digit'}):'';
+const mo=o=>Object.entries(o||{}).map(([c,v])=>v+' '+c).join(', ')||'0';
+const post=(u,o)=>fetch('/api/op/'+key+'/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+function load(){fetch('/api/op/'+key+'/overview').then(r=>r.json()).then(d=>{
 $('#k').innerHTML=[['Firem',d.totals.businesses],['Platících',d.totals.paying],['Poptávek',d.totals.leads]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('');
-$('#b').innerHTML='<tr><th>Vznik<th>Firma<th>Tarif<th>E-mail majitele<th>Zkouška do<th>Žádostí 30 d<th>Hodnocení<th>Zdroj</tr>'+d.businesses.map(b=>`<tr><td>${dt(b.created_at)}<td><b>${e(b.name)}</b><td><span class="pill">${e(b.plan)}</span><td>${e(b.owner_email)}<td>${b.plan==='trial'?dt(b.trial_ends_at):''}<td>${b.req30}<td>${b.rated}<td class="m">${e(b.utm_source)}</tr>`).join('');
-$('#pt').innerHTML='<tr><th>Partner<th>Kód<th>%<th>Registrací<th>Platících<th>Stránka partnera</tr>'+d.partners.map(x=>`<tr><td>${e(x.name)}<br><small>${e(x.email||'')} ${e(x.ico||'')}</small><td>${e(x.code)}<td>${x.rate_pct}<td>${x.signups}<td>${x.paying}<td><a href="/pt/${e(x.access_key)}">/pt/…</a></tr>`).join('');
-$('#l').innerHTML='<tr><th>Kdy<th>Jméno<th>Firma<th>Telefon<th>E-mail<th>Poznámka</tr>'+d.leads.map(l=>`<tr><td>${dt(l.created_at)}<td>${e(l.name)}<td>${e(l.business)}<td>${e(l.phone||l.contact)}<td>${e(l.email)}<td>${e(l.note)}</tr>`).join('');
-}).catch(()=>{document.body.innerHTML='<p style="padding:2rem">Nenalezeno.</p>'});
-$('#pf').onsubmit=async ev=>{ev.preventDefault();const r=await fetch('/api/op/'+key+'/partner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#pn').value,email:$('#pe').value,ico:$('#pi').value})});const j=await r.json();$('#pm').textContent=r.ok?('Odkaz pro partnera: '+j.link+'  |  Jeho stránka: '+j.page):(j.error||'Chyba')};
+const pend=d.partners.filter(x=>x.status==='pending'),ok=d.partners.filter(x=>x.status!=='pending');
+$('#pn').innerHTML=pend.length?'<span class="pill w">'+pend.length+' čeká</span>':'';
+$('#pend').innerHTML=pend.length?pend.map(x=>`<div class="it"><div class="t"><b>${e(x.name)}</b><span class="m">${dt(x.created_at)}</span></div><div class="m"><span>IČO ${e(x.ico||'–')}</span><span>${e(x.email||'')}</span><span>${e(x.phone||'')}</span></div><div class="m">${e(x.note||'')}</div><div class="acts"><button data-d="approve" data-id="${x.id}">Schválit</button><button class="d" data-d="reject" data-id="${x.id}">Zamítnout</button>${x.phone?`<a href="tel:${e(x.phone)}"><button type="button" class="s">Zavolat</button></a>`:''}${x.email?`<a href="mailto:${e(x.email)}"><button type="button" class="s">Napsat</button></a>`:''}</div></div>`).join(''):'<p class="empty">Žádné čekající žádosti.</p>';
+$('#pl').innerHTML=ok.length?ok.map(x=>`<div class="it"><div class="t"><b>#${x.id} ${e(x.name)}</b><span class="pill ${x.status==='approved'?'g':'r'}">${x.status==='approved'?'schválen':'zamítnut'}</span></div><div class="m"><span>kód ${e(x.code)}</span><span>${x.rate_pct} %</span><span>registrací ${x.signups}</span><span>platících ${x.paying}</span><span>k vyplacení ${mo(x.balance)}</span></div><div class="m">${e(x.email||'')} ${e(x.ico||'')} ${x.iban?'· účet '+e(x.iban):''}</div>${x.status==='approved'?`<div class="m"><a href="/pt/${e(x.access_key)}">stránka partnera</a></div>`:''}</div>`).join(''):'<p class="empty">Zatím žádní partneři.</p>';
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(b.dataset.d==='reject'&&!confirm('Opravdu zamítnout?'))return;const r=await post('decision',{id:+b.dataset.id,decision:b.dataset.d});r.ok?load():alert('Chyba')});
+$('#b').innerHTML=d.businesses.length?d.businesses.map(b=>`<div class="it"><div class="t"><b>${e(b.name)}</b><span class="pill">${e(b.plan)}</span></div><div class="m"><span>${dt(b.created_at)}</span><span>${e(b.owner_email)}</span>${b.plan==='trial'?'<span>zkouška do '+dt(b.trial_ends_at)+'</span>':''}<span>žádostí 30 d: ${b.req30}</span>${b.utm_source?'<span>zdroj '+e(b.utm_source)+'</span>':''}</div></div>`).join(''):'<p class="empty">Zatím žádné firmy.</p>';
+$('#l').innerHTML=d.leads.length?d.leads.map(l=>`<div class="it"><div class="t"><b>${e(l.name)}</b><span class="m">${dt(l.created_at)}</span></div><div class="m"><span>${e(l.business)}</span><span>${e(l.phone||l.contact)}</span><span>${e(l.email)}</span></div><div class="m">${e(l.note)}</div></div>`).join(''):'<p class="empty">Zatím žádné poptávky.</p>';
+}).catch(()=>{document.body.innerHTML='<p style="padding:2rem">Nenalezeno.</p>'})}
+load();
+$('#pof').onsubmit=async ev=>{ev.preventDefault();const r=await post('payout',{partner_id:+$('#po1').value,amount:+$('#po2').value,currency:$('#po3').value,note:$('#po4').value});$('#pm').textContent=r.ok?'Výplata zapsána.':'Chyba';if(r.ok)load()};
+$('#pf').onsubmit=async ev=>{ev.preventDefault();const r=await post('partner',{name:$('#pn1').value,email:$('#pe').value,ico:$('#pi').value});const j=await r.json();$('#pm').textContent=r.ok?('Odkaz pro partnera: '+j.link+'  |  Jeho stránka: '+j.page):(j.error||'Chyba');if(r.ok)load()};
 </script></body></html>

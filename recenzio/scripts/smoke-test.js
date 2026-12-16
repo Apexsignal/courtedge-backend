@@ -309,7 +309,22 @@ const { start } = require('../src/server');
     let ps = await (await fetch(U('/api/partner/' + pkey))).json(); assert.equal(ps.signups, 1); assert.equal(ps.paying, 1); assert.equal(ps.monthly.CZK, 358); step('partner: odhad provize 20 % ze Standardu (1 790 Kč) = 358 Kč');
     db.prepare('UPDATE businesses SET paid_since=? WHERE id=?').run(Date.now() - 400 * 864e5, sg.business.id); ps = await (await fetch(U('/api/partner/' + pkey))).json(); assert.equal(ps.monthly.CZK, undefined); step('partner: po 12 měsících provize končí');
     assert.equal((await fetch(U('/api/partner/neplatny'))).status, 404); assert.equal((await fetch(U('/partneri'))).status, 200); assert.equal((await fetch(U('/pt/' + pkey))).status, 200);
-    assert.equal((await fetch(U(`/api/op/${OK}/overview`))).status, 200); delete process.env.OPERATOR_KEY; step('partnerské stránky a přehled u provozovatele');
+    assert.equal((await fetch(U(`/api/op/${OK}/overview`))).status, 200); step('partnerské stránky a přehled u provozovatele');
+    // žádost o partnerství → schválení; odkaz pro konkrétní firmu; výplata
+    const ap = await fetch(U('/api/partner/signup'), pj({ name: 'Freelancer Novák', ico: '87654321', email: 'novak@freelance.cz', phone: '777111222', note: 'Kadeřnictví v okolí', agree: true })); assert.equal(ap.status, 201);
+    const pend = db.prepare("SELECT * FROM partners WHERE email='novak@freelance.cz'").get(); assert.equal(pend.status, 'pending');
+    assert.equal((await fetch(U('/api/partner/' + pend.access_key))).status, 404);
+    const sgp = core.signup({ name: 'Firma pending', email: 'pp@firma.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: pend.code }); assert.ok(!sgp.business.partner_id); step('žádost o partnerství čeká na schválení, přístup ani přiřazení před schválením nejde');
+    const ob = outbox.length; assert.equal((await fetch(U(`/api/op/${OK}/decision`), pj({ id: pend.id, decision: 'approve' }))).status, 200);
+    assert.ok(outbox.slice(ob).some((m) => m.to === 'novak@freelance.cz' && /\/pt\//.test(m.text))); assert.equal((await fetch(U('/api/partner/' + pend.access_key))).status, 200); step('schválení: partnerovi přijde přístup');
+    const iv = await (await fetch(U(`/api/partner/${pend.access_key}/invite`), pj({ label: 'Salon Růže' }))).json(); assert.ok(/ref=.*&i=/.test(iv.link));
+    const ic = new URL(iv.link).searchParams.get('i'); const sgi = core.signup({ name: 'Salon Růže', email: 'ruze@salon.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: pend.code, inv: ic });
+    let pst = await (await fetch(U('/api/partner/' + pend.access_key))).json(); assert.equal(pst.invites[0].status, 'registered');
+    db.prepare("UPDATE businesses SET plan='start', paid_since=? WHERE id=?").run(Date.now(), sgi.business.id); pst = await (await fetch(U('/api/partner/' + pend.access_key))).json();
+    assert.equal(pst.invites[0].status, 'paying'); assert.equal(pst.invites[0].commission, 198); assert.equal(pst.balance.CZK, 198); step('partner vidí komu poslal odkaz, zda se zaregistroval, zda platí a provizi (20 % z 990 Kč)');
+    assert.equal((await fetch(U(`/api/op/${OK}/payout`), pj({ partner_id: pend.id, amount: 198, currency: 'CZK', note: 'FA 1' }))).status, 201);
+    pst = await (await fetch(U('/api/partner/' + pend.access_key))).json(); assert.equal(pst.balance.CZK, 0); assert.equal(pst.payouts.length, 1); step('výplata se odečte od zůstatku');
+    delete process.env.OPERATOR_KEY;
   }
   assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);

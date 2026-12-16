@@ -71,9 +71,34 @@ async function handler(req, res) {
     if (p === '/kontrola') return page(res, 'kontrola.html');
     if (p === '/partneri') return page(res, 'partneri.html');
     if (p.startsWith('/pt/') && m === 'GET') return page(res, 'partner.html');
+    if (p === '/api/partner/signup' && m === 'POST') {
+      if (limited(req, 5, 'psignup', 3600_000)) return json(res, 429, { error: 'Příliš mnoho žádostí z této adresy. Zkuste to později.' });
+      const b = await readBody(req); if (b.website) return json(res, 201, { ok: true });
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím pravidla partnerského programu.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(res, 422, { error: 'E-mail nevypadá správně.' });
+      if (db.prepare('SELECT 1 FROM partners WHERE lower(email)=?').get(email)) return json(res, 200, { ok: true, message: 'Na tento e-mail už žádost nebo partner existuje. Pokud jste schválený partner, použijte „Ztratil jsem odkaz“.' });
+      const r = core.createPartner({ name: b.name, email, ico: b.ico, phone: b.phone, note: b.note, terms: true, status: 'pending' }); if (r.error) return json(res, 422, { error: r.error });
+      if (process.env.SUPPORT_EMAIL) require('./providers').send({ channel: 'email', to: process.env.SUPPORT_EMAIL, subject: 'Nová žádost o partnerství: ' + r.partner.name, text: `Jméno: ${r.partner.name}\nIČO: ${r.partner.ico || ''}\nE-mail: ${email}\nTelefon: ${r.partner.phone || ''}\nPoznámka: ${r.partner.note || ''}\n\nSchválit nebo zamítnout můžete na provozní stránce.`, business: {}, vars: {} }).catch(() => {});
+      return json(res, 201, { ok: true, message: 'Děkujeme, žádost jsme přijali. Posoudíme ji a ozveme se vám (e-mailem nebo telefonem).' });
+    }
+    if (p === '/api/partner/recover' && m === 'POST') {
+      if (limited(req, 3, 'precover', 3600_000)) return json(res, 429, { error: 'Příliš mnoho žádostí. Zkuste to později.' });
+      const b = await readBody(req); const pt = db.prepare("SELECT * FROM partners WHERE lower(email)=? AND active=1 AND status='approved'").get(String(b.email || '').trim().toLowerCase());
+      if (pt) { const mail = core.partnerEmail(pt); require('./providers').send({ channel: 'email', to: pt.email, subject: mail.subject, text: mail.text, business: {}, vars: {} }).catch(() => {}); }
+      return json(res, 200, { ok: true, message: 'Pokud k tomuto e-mailu máme partnera, poslali jsme na něj přístup.' });
+    }
+    if ((a = p.match(/^\/api\/partner\/([\w-]+)\/(invite|settings)$/)) && m === 'POST') {
+      if (limited(req, 60, 'partner')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
+      const pt = db.prepare("SELECT * FROM partners WHERE access_key=? AND active=1 AND status='approved'").get(a[1]); if (!pt) return json(res, 404, { error: 'Nenalezeno' });
+      const b = await readBody(req);
+      if (a[2] === 'invite') { const r = core.createInvite(pt, b.label); return r.error ? json(res, 422, { error: r.error }) : json(res, 201, r); }
+      db.prepare('UPDATE partners SET iban=?, name=? WHERE id=?').run(String(b.iban || '').replace(/\s/g, '').slice(0, 34) || null, String(b.name || pt.name).trim().slice(0, 80) || pt.name, pt.id);
+      return json(res, 200, { ok: true });
+    }
     if ((a = p.match(/^\/api\/partner\/([\w-]+)$/)) && m === 'GET') {
       if (limited(req, 60, 'partner')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
-      const pt = db.prepare('SELECT * FROM partners WHERE access_key=? AND active=1').get(a[1]);
+      const pt = db.prepare("SELECT * FROM partners WHERE access_key=? AND active=1 AND status='approved'").get(a[1]);
       return pt ? json(res, 200, { ...core.partnerStats(pt), link: `${core.BASE_URL()}/registrace?ref=${pt.code}` }) : json(res, 404, { error: 'Nenalezeno' });
     }
     if (p === '/api/check/info') return json(res, 200, { live: core.googleConfigured() });
@@ -110,7 +135,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', ref: b.ref, utm_source: b.utm_source, utm_campaign: b.utm_campaign, country: b.country, lang: b.lang });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', ref: b.ref, inv: b.i, utm_source: b.utm_source, utm_campaign: b.utm_campaign, country: b.country, lang: b.lang });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -126,11 +151,24 @@ async function handler(req, res) {
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     // ---------- provozní přehled pro provozovatele (jen s tajným klíčem z OPERATOR_KEY) ----------
-    if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/(?:overview|partner)$/))) {
+    if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/(?:overview|partner|payout|decision)$/))) {
       const key = process.env.OPERATOR_KEY || '';
       const ok = key.length >= 16 && a[1].length === key.length && require('node:crypto').timingSafeEqual(Buffer.from(a[1]), Buffer.from(key));
       if (!ok) { limited(req, 10, 'op'); return send(res, 404, 'Nenalezeno', 'text/plain'); }
       if (p.startsWith('/op/')) return page(res, 'op.html');
+      if (p.endsWith('/decision') && m === 'POST') {
+        const b = await readBody(req); const pt = db.prepare('SELECT * FROM partners WHERE id=?').get(Number(b.id));
+        if (!pt || !['approve', 'reject'].includes(b.decision)) return json(res, 422, { error: 'Neplatná žádost.' });
+        db.prepare('UPDATE partners SET status=?, active=? WHERE id=?').run(b.decision === 'approve' ? 'approved' : 'rejected', b.decision === 'approve' ? 1 : 0, pt.id);
+        if (b.decision === 'approve' && pt.email) { const mail = core.partnerEmail(pt); require('./providers').send({ channel: 'email', to: pt.email, subject: mail.subject, text: mail.text, business: {}, vars: {} }).catch(() => {}); }
+        return json(res, 200, { ok: true, status: b.decision === 'approve' ? 'approved' : 'rejected', page: `${core.BASE_URL()}/pt/${pt.access_key}` });
+      }
+      if (p.endsWith('/payout') && m === 'POST') {
+        const b = await readBody(req); const amt = Number(b.amount); const cur = String(b.currency || 'CZK').toUpperCase();
+        if (!db.prepare('SELECT 1 FROM partners WHERE id=?').get(Number(b.partner_id)) || !(amt > 0) || !['CZK', 'EUR', 'PLN'].includes(cur)) return json(res, 422, { error: 'Neplatný partner, částka nebo měna.' });
+        db.prepare('INSERT INTO partner_payouts (partner_id, amount, currency, note, paid_at) VALUES (?,?,?,?,?)').run(Number(b.partner_id), amt, cur, String(b.note || '').slice(0, 200) || null, Date.now());
+        return json(res, 201, { ok: true });
+      }
       if (p.endsWith('/partner') && m === 'POST') {
         const r = core.createPartner(await readBody(req)); if (r.error) return json(res, 422, { error: r.error });
         return json(res, 201, { ok: true, code: r.partner.code, link: `${core.BASE_URL()}/registrace?ref=${r.partner.code}`, page: `${core.BASE_URL()}/pt/${r.partner.access_key}` });
@@ -141,7 +179,7 @@ async function handler(req, res) {
         businesses: db.prepare(`SELECT b.id, b.name, b.plan, b.owner_email, b.created_at, b.trial_ends_at, b.utm_source,
           (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.created_at>?) req30, (SELECT COUNT(*) FROM requests r WHERE r.business_id=b.id AND r.rating IS NOT NULL) rated
           FROM businesses b ORDER BY b.id DESC LIMIT 200`).all(t - 30 * DAY_MS),
-        partners: db.prepare('SELECT p.id, p.name, p.email, p.ico, p.code, p.rate_pct, p.access_key, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id) signups, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id AND b.plan IN (\'start\',\'standard\',\'pro\')) paying FROM partners p ORDER BY p.id DESC').all(),
+        partners: db.prepare('SELECT p.id, p.name, p.email, p.ico, p.phone, p.note, p.status, p.created_at, p.code, p.rate_pct, p.access_key, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id) signups, (SELECT COUNT(*) FROM businesses b WHERE b.partner_id=p.id AND b.plan IN (\'start\',\'standard\',\'pro\')) paying, p.iban FROM partners p ORDER BY p.id DESC').all().map((x) => ({ ...x, balance: core.partnerStats({ id: x.id, rate_pct: x.rate_pct }).balance })),
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
       });
     }
