@@ -31,3 +31,7 @@ Všechny texty mimo češtinu a právní profil každé země jsou **návrh při
 | OTHER | en | EUR | GDPR a místní pravidla | vypnut |
 
 Na webu ani v prospektu proto nepíšeme „funguje v celé Evropě“, ale „připraveno pro Evropu, právně ověřujeme po zemích“.
+
+## Stav k poslední úpravě
+- Hotovo: 5 jazyků, země firmy, měny, souhlas podle jazyka, zákaz ústního souhlasu v DE/AT/ostatní, podklady pro právníka (`PODKLADY-PRO-PRAVNIKA.md`).
+- Stále jen česky: úvodní stránka, e-maily majitelům, stránky podle oborů, partnerské stránky, widget.
