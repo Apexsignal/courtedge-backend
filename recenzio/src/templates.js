@@ -1,13 +1,9 @@
 'use strict';
 const { stripDiacritics } = require('./util');
+const i18n = require('./i18n');
 
 // Text souhlasu, který klient vidí a odsouhlasí. Při jakékoli změně vznikne nová verze (core.consentText).
-function consentText(b) {
-  const msgs = b.reminder_days > 0 ? 'nejvýše jednu zprávu a jednu připomínku' : 'jednu zprávu';
-  return `Souhlasím, že mi ${b.name} pošle na uvedený kontakt (SMS nebo e-mail) ${msgs} s prosbou o hodnocení svých služeb. Jde o obchodní sdělení. ` +
-    `Kontakt použije jen k tomuto účelu a nejpozději za ${b.retention_days} dní ho smaže. Souhlas mohu kdykoli odvolat odkazem v každé zprávě. ` +
-    `Správcem osobních údajů je ${b.name}; zprávu technicky odesílá služba Plausio jako zpracovatel.`;
-}
+function consentText(b, lang) { return i18n.consentText(b, lang || b.lang || 'cs'); }
 
 // Vlastní věta firmy: jedna krátká věta bez odkazů, e-mailů a řádkování. Povinné části zprávy zůstávají pevné.
 function cleanLine(v) {
@@ -17,17 +13,20 @@ function cleanLine(v) {
 }
 
 // Texty jsou záměrně neutrální: každý zákazník dostane stejnou zprávu bez ohledu na dojem zaměstnance.
-function render({ channel, kind, business, staffName, rateUrl, stopUrl, consentDate }) {
-  const who = staffName ? `u ${staffName}` : 'u nás';
+function render({ channel, kind, business, staffName, rateUrl, stopUrl, consentDate, lang }) {
+  const L = i18n.LANGS.includes(lang) ? lang : (business.lang || 'cs'), t = i18n.M[L] || i18n.M.cs;
+  const who = staffName ? t.at(staffName) : t.us;
+  const low = (x) => (L === 'cs' || L === 'sk' ? x.charAt(0).toLowerCase() + x.slice(1) : x);
   let subject = null, text;
   if (channel === 'sms') {
     text = kind === 'reminder'
-      ? `${business.name}: Jen krátká připomínka, jak jste byli spokojeni ${who}? 10 s: ${rateUrl} Obchodní sdělení, odhlásit: ${stopUrl}`
-      : `${business.name}: ${business.custom_line || 'Děkujeme za návštěvu!'} Jak jste byli spokojeni ${who}? 10 s: ${rateUrl} Obchodní sdělení, odhlásit: ${stopUrl}`;
+      ? `${business.name}: ${t.rem} ${low(t.q(who))} ${t.ten}: ${rateUrl} ${t.ad}, ${t.unsub}: ${stopUrl}`
+      : `${business.name}: ${business.custom_line || t.thanks} ${t.q(who)} ${t.ten}: ${rateUrl} ${t.ad}, ${t.unsub}: ${stopUrl}`;
     if (business.strip_diacritics) text = stripDiacritics(text);
   } else {
-    subject = `Obchodní sdělení: Jak jste byli spokojeni ${who}? – ${business.name}`;
-    text = `Obchodní sdělení od ${business.name}\n\nDobrý den,\n\n${business.custom_line ? business.custom_line.replace(/[.!?]+$/, '') + '.' : 'děkujeme za návštěvu.'} Budeme rádi za vaše hodnocení ${who} – zabere jen 10 sekund:\n${rateUrl}\n\nVaše zpětná vazba nám pomáhá se zlepšovat a pomáhá i dalším zákazníkům s rozhodováním.\n\nZprávu posíláme na základě vašeho souhlasu${consentDate ? ' ze dne ' + consentDate : ''}; kontakt použijeme jen k tomuto účelu. Další zprávy nechcete? Odhlásit: ${stopUrl}`;
+    subject = `${t.ad}: ${t.q(who)} – ${business.name}`;
+    const line = business.custom_line ? business.custom_line.replace(/[.!?]+$/, '') + '.' : t.thanksMail + '.';
+    text = `${t.ad} ${t.from} ${business.name}\n\n${t.hello}\n\n${line} ${t.body(who, rateUrl)}\n\n${t.foot(consentDate, stopUrl)}`;
   }
   return { subject, text };
 }

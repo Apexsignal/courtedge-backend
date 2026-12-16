@@ -30,21 +30,24 @@ button{width:100%;margin-top:1rem;font:inherit;font-weight:600;background:#2563e
 <p class="fine">Souhlas se nezaškrtává předem. Odeslat lze jen s vaším zaškrtnutím.</p></div>
 <div id="done" class="done" hidden><div class="tick">✓</div><h1>Hotovo, děkujeme</h1><p class="sub" id="dmsg"></p><div id="now" style="margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid #e2e8f0"><p class="sub" style="margin-bottom:.6rem">Nechcete čekat?</p><a id="rateNow" style="display:block;border:2px solid #2563eb;color:#2563eb;text-decoration:none;font-weight:600;padding:.8rem;border-radius:12px;background:#fff">Raději ohodnotím hned</a><p class="sub" style="margin-top:.6rem;font-size:.85rem">Když ohodnotíte hned, zprávu už nepošleme.</p></div></div>
 </div>
+<script src="/i18n.js"></script><script src="/i18n-client.js"></script>
 <script>
 const pub=location.pathname.split('/')[2],$=s=>document.querySelector(s);
-fetch(`/api/consent/${pub}/info${location.search}`).then(r=>r.json()).then(d=>{
+const info=(l)=>fetch(`/api/consent/${pub}/info${location.search}${l?(location.search?'&':'?')+'lang='+l:''}`).then(r=>r.json());
+info().then(async d=>{
   if(d.error){$('#box').innerHTML='<h1>'+d.error+'</h1>';return}
-  $('#biz').textContent=d.business;document.title=d.business+' – odkaz na hodnocení';$('#ct').textContent=d.consentText;
+  I18N.hint(d.lang);if(I18N.lang!==d.lang)d.consentText=(await info(I18N.lang)).consentText;
+  $('#biz').textContent=d.business;document.title=d.business+' – '+T('odkaz na hodnocení');$('#ct').textContent=d.consentText;
   $('#s').innerHTML+=d.staff.map(x=>`<option value="${x.id}" ${x.id===d.selected?'selected':''}>${x.name.replace(/</g,'&lt;')}</option>`).join('');
   window._d=d;
 });
 $('#f').onsubmit=async e=>{e.preventDefault();$('#e').textContent='';
   if(!$('#ok').checked){$('#e').textContent='Pro odeslání je potřeba zaškrtnout souhlas.';return}
   $('#go').disabled=true;
-  const r=await fetch('/api/consent/'+pub,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:$('#c').value,name:$('#n').value,staff_id:$('#s').value,website:$('#w').value,consent:true})});
+  const r=await fetch('/api/consent/'+pub,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:$('#c').value,name:$('#n').value,staff_id:$('#s').value,website:$('#w').value,lang:I18N.lang,consent:true})});
   const d=await r.json();$('#go').disabled=false;
   if(!r.ok){$('#e').textContent=d.error||'Něco se nepovedlo.';return}
   if(d.rateUrl)$('#rateNow').href=d.rateUrl;else $('#now').hidden=true;
   const h=_d.delayMinutes;$('#form').hidden=true;$('#done').hidden=false;
-  $('#dmsg').textContent=`Za ${h>=60?Math.round(h/60)+' h':h+' min'} vám pošleme zprávu s odkazem. V klidu, třeba v autě nebo doma, jedním kliknutím napíšete recenzi. Odhlásit se můžete odkazem v každé zprávě.`};
+  $('#dmsg').textContent=T('Za {0} vám pošleme zprávu s odkazem. V klidu, třeba v autě nebo doma, jedním kliknutím napíšete recenzi. Odhlásit se můžete odkazem v každé zprávě.',h>=60?Math.round(h/60)+' h':h+' min')};
 </script></body></html>

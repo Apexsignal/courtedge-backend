@@ -22,7 +22,7 @@ function hashContact(value) {
   return crypto.createHash('sha256').update((process.env.HASH_SALT || 'dev-salt') + '|' + value).digest('hex');
 }
 
-const stripDiacritics = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const stripDiacritics = (s) => s.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

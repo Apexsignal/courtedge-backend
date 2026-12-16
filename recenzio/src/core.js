@@ -2,6 +2,7 @@
 const db = require('./db');
 const providers = require('./providers');
 const { render, consentText: renderConsent } = require('./templates');
+const i18n = require('./i18n');
 const { token, longKey, normalizeContact, hashContact, parseGoogleTarget, placeIdOf } = require('./util');
 
 const BASE_URL = () => (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -29,13 +30,14 @@ function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start'
 
 // Aktuální verze textu souhlasu. Změní-li se text (název, retence, připomínka), vznikne nová verze;
 // staré verze zůstávají, aby šlo doložit, co klient odsouhlasil.
-function consentText(b) {
-  const text = renderConsent(b);
-  const last = db.prepare('SELECT * FROM consent_texts WHERE business_id=? ORDER BY version DESC LIMIT 1').get(b.id);
+function consentText(b, lang) {
+  lang = i18n.LANGS.includes(lang) ? lang : (b.lang || 'cs');
+  const text = renderConsent(b, lang);
+  const last = db.prepare('SELECT * FROM consent_texts WHERE business_id=? AND lang=? ORDER BY version DESC LIMIT 1').get(b.id, lang);
   if (last && last.text === text) return last;
-  const v = (last?.version || 0) + 1;
-  const r = db.prepare('INSERT INTO consent_texts (business_id, version, text, created_at) VALUES (?,?,?,?)').run(b.id, v, text, now());
-  return { id: Number(r.lastInsertRowid), business_id: b.id, version: v, text };
+  const v = (db.prepare('SELECT MAX(version) m FROM consent_texts WHERE business_id=?').get(b.id).m || 0) + 1;
+  const r = db.prepare('INSERT INTO consent_texts (business_id, version, text, created_at, lang) VALUES (?,?,?,?,?)').run(b.id, v, text, now(), lang);
+  return { id: Number(r.lastInsertRowid), business_id: b.id, version: v, text, lang };
 }
 
 // Kam může klient napsat Google recenzi (firma / člověk), podle nastavení firmy.
@@ -74,8 +76,10 @@ function pickChannel(b, contactType) {
 // method: 'client_self' (klient sám zadá kontakt a zaškrtne souhlas – nejsilnější doklad)
 //         'paper'       (klient podepsal papírový souhlas, který firma uschovává; majitel to může vypnout)
 //         'staff_verbal' (zaměstnanec potvrdí ústní souhlas; slabší doklad, majitel to může vypnout)
-function createRequest(b, { staffId, contactName, contact, mood, consent, method = 'staff_verbal', ipHash = null }) {
+function createRequest(b, { staffId, contactName, contact, mood, consent, method = 'staff_verbal', ipHash = null, lang = null }) {
+  lang = i18n.LANGS.includes(lang) ? lang : (b.lang || 'cs');
   if (!['client_self', 'paper', 'staff_verbal'].includes(method)) return { error: 'Neznámý způsob souhlasu.' };
+  if (method === 'staff_verbal' && i18n.country(b.country).strict) return { error: 'V zemi této firmy je ústní souhlas vypnutý. Klient podepíše papír nebo zadá kontakt sám (QR kód).', needsClient: true };
   if (method === 'staff_verbal' && !b.consent_staff_entry) return { error: 'Tato firma nepovoluje ústní souhlas. Klient podepíše papír nebo zadá kontakt sám (QR kód).', needsClient: true };
   if (method === 'paper' && !b.consent_paper) return { error: 'Tato firma nepovoluje papírový souhlas. Klient zadá kontakt sám (QR kód).', needsClient: true };
   if (!consent) return { error: method === 'client_self' ? 'Pro odeslání je potřeba souhlas.' : method === 'paper' ? 'Potvrďte, že klient podepsal papírový souhlas.' : 'Je potřeba potvrdit, že klient byl informován a souhlasí se zasláním zprávy.' };
@@ -96,11 +100,11 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
   const m = method !== 'client_self' && Number.isFinite(Number(mood)) && Number(mood) > 0 ? Math.min(5, Math.max(1, Math.round(Number(mood)))) : null;
   const t = now();
   const tok = token();
-  const ct = consentText(b);
-  const r = db.prepare(`INSERT INTO requests (business_id, staff_id, contact_name, contact_type, contact_value, contact_hash, channel,
+  const ct = consentText(b, lang);
+  const r = db.prepare(`INSERT INTO requests (lang, business_id, staff_id, contact_name, contact_type, contact_value, contact_hash, channel,
       token, mood, consent_basis, status, send_at, reminder_at, created_at, consent_method, consent_text_id, consent_at, consent_ip_hash)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(b.id, staff?.id ?? null, (contactName || '').trim().slice(0, 80) || null, c.type, c.value, hash, channel,
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(lang, b.id, staff?.id ?? null, (contactName || '').trim().slice(0, 80) || null, c.type, c.value, hash, channel,
       tok, m, method, 'scheduled', t + b.delay_minutes * MIN,
       b.reminder_days > 0 ? t + b.delay_minutes * MIN + b.reminder_days * DAY : null, t, method, ct.id, t, ipHash);
   const id = Number(r.lastInsertRowid);
@@ -112,10 +116,10 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
   return { id, token: tok, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
 }
 
-// Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/), pokud firma nastavila Google a má jediný cíl; jinak naše stránka /r/.
+// Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/; při volbě firma/člověk jen dvě tlačítka); bez nastaveného Google nebo při režimu „rate“ naše stránka /r/.
 function messagePath(b, req) {
   const stf = req.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(req.staff_id) : null;
-  return b.link_mode !== 'rate' && reviewTargets(b, stf).length === 1 ? `/g/${req.token}` : `/r/${req.token}`;
+  return b.link_mode !== 'rate' && reviewTargets(b, stf).length >= 1 ? `/g/${req.token}` : `/r/${req.token}`;
 }
 
 async function deliver(req, kind) {
@@ -123,7 +127,7 @@ async function deliver(req, kind) {
   const staff = req.staff_id ? db.prepare('SELECT name FROM staff WHERE id=?').get(req.staff_id) : null;
   const rateUrl = `${BASE_URL()}${messagePath(b, req)}`;
   const consentDate = req.consent_at ? new Date(req.consent_at).toLocaleDateString('cs-CZ') : null;
-  const { subject, text } = render({ channel: req.channel, kind, business: b, staffName: staff?.name, rateUrl, stopUrl: `${BASE_URL()}/o/${req.token}`, consentDate });
+  const { subject, text } = render({ channel: req.channel, kind, business: b, staffName: staff?.name, rateUrl, stopUrl: `${BASE_URL()}/o/${req.token}`, consentDate, lang: req.lang });
   try {
     const res = await providers.send({ channel: req.channel, to: req.contact_value, text, subject, business: b, vars: { staffName: staff?.name, rateUrl } });
     db.prepare('INSERT INTO messages (request_id, kind, channel, status, provider_id, created_at) VALUES (?,?,?,?,?,?)').run(req.id, kind, req.channel, 'sent', res.id, now());
@@ -235,7 +239,7 @@ module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusine
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;
-function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null }) {
+function signup({ name, email, staff = [], place_id = null, review_target = 'business', use_staff = false, utm_source = null, utm_campaign = null, country = 'CZ', lang = null }) {
   const n = String(name || '').trim().slice(0, 80);
   const c = normalizeContact(email);
   if (!n) return { error: 'Zadejte název firmy.' };
@@ -255,7 +259,8 @@ function signup({ name, email, staff = [], place_id = null, review_target = 'bus
   const rt = us && ['business', 'person', 'choice'].includes(review_target) ? review_target : 'business';
   const b = createBusiness({ name: n, place_id: gt.value, channel: 'sms', plan: 'trial', owner_email: c.value, staff: us && people.length ? people.slice(0, 15) : [n], review_target: rt, use_staff: us });
   const clean = (x) => (String(x || '').replace(/[^\w.\-]/g, '').slice(0, 60) || null);
-  db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), b.id);
+  const cc = i18n.COUNTRIES[country] ? country : 'CZ', ll = i18n.LANGS.includes(lang) ? lang : i18n.langOf(cc);
+  db.prepare('UPDATE businesses SET trial_ends_at=?, utm_source=?, utm_campaign=?, country=?, lang=? WHERE id=?').run(now() + TRIAL_DAYS * DAY, clean(utm_source), clean(utm_campaign), cc, ll, b.id);
   return { business: db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id) };
 }
 function welcomeEmail(b) {

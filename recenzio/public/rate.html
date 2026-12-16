@@ -14,6 +14,7 @@
 <p class="muted" style="text-align:center"><a href="" id="opt" style="color:inherit">Odhlásit se ze zpráv</a></p>
 <div class="brandfoot"><img src="/img/plausio-light.svg" alt="Plausio"></div>
 </div>
+<script src="/i18n.js"></script><script src="/i18n-client.js"></script>
 <script>
 const tok=location.pathname.split('/')[2],$=s=>document.querySelector(s);
 $('#opt').href='/o/'+tok;
@@ -21,17 +22,17 @@ let info;
 function after(rating){
   $('#after').hidden=false;$('#stars').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<rating));
   $('#thanks').innerHTML=rating>=4?'<b>Děkujeme, to nás těší!</b>':'<b>Děkujeme za upřímnost.</b>';
-  const T=info.targets||[];
-  if(T.length){$('#gnote').hidden=false;$('#gs').innerHTML='';
-    T.forEach((t,i)=>{const a=document.createElement('a');a.className='btn full'+(i?' sec':'');a.style.marginBottom='.6rem';a.target='_blank';a.rel='noopener';
-      a.href='/g/'+tok+'?t='+t.id;a.textContent=T.length>1?(t.id==='person'?'⭐ Ohodnotit '+t.label+' na Googlu':'⭐ Ohodnotit firmu '+t.label+' na Googlu'):'⭐ Sdílet hodnocení i na Googlu';$('#gs').append(a)})}
+  const TG=info.targets||[];
+  if(TG.length){$('#gnote').hidden=false;$('#gs').innerHTML='';
+    TG.forEach((t,i)=>{const a=document.createElement('a');a.className='btn full'+(i?' sec':'');a.style.marginBottom='.6rem';a.target='_blank';a.rel='noopener';
+      a.href='/g/'+tok+'?t='+t.id;a.textContent=TG.length>1?(t.id==='person'?T('⭐ Ohodnotit {0} na Googlu',t.label):T('⭐ Ohodnotit firmu {0} na Googlu',t.label)):T('⭐ Sdílet hodnocení i na Googlu');$('#gs').append(a)})}
   // Google odkaz dostane KAŽDÝ stejně; soukromá zpráva je jen navíc a nižším hodnocením se nic neskrývá.
   if(rating<=3&&!info.feedbackSent)$('#fb').hidden=false;
 }
 fetch('/api/r/'+tok).then(r=>r.json()).then(d=>{
   if(d.error){$('#h').textContent=d.error;return}
-  info=d;if(d.consentAt)$('#why').textContent=`Tuto zprávu vám posíláme na základě vašeho souhlasu ze dne ${new Date(d.consentAt).toLocaleDateString('cs-CZ')}.`;$('#h').textContent='Jak jste byli spokojeni s návštěvou?';$('#sub').textContent=d.staff?`${d.business} · ${d.staff}`:d.business;
-  for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.setAttribute('aria-label',i+' z 5');
+  I18N.hint(d.lang);info=d;if(d.consentAt)$('#why').textContent=T('Tuto zprávu vám posíláme na základě vašeho souhlasu ze dne {0}.',new Date(d.consentAt).toLocaleDateString(LOCALE));$('#h').textContent='Jak jste byli spokojeni s návštěvou?';$('#sub').textContent=d.staff?`${d.business} · ${d.staff}`:d.business;
+  for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.setAttribute('aria-label',T('{0} z 5',i));
     b.onclick=async()=>{await fetch(`/api/r/${tok}/rate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:i})});after(i)};$('#stars').append(b)}
   if(d.rating)after(d.rating);
 });

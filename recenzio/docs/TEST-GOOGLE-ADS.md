@@ -26,7 +26,7 @@ Nadpisy (12):
 - Víc Google recenzí pro firmu  (28)
 - Recenze od klientů za 10 s  (26)
 - Plausio: sběr Google recenzí  (28)
-- 14 dní zdarma, bez karty  (24)
+- 7 dní zdarma, bez karty  (23)
 - SMS s odkazem na recenzi  (24)
 - Pro salony, zubaře, servisy  (27)
 - Souhlas klienta podle GDPR  (26)

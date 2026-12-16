@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const core = require('./core');
+const i18n = require('./i18n');
 const billing = require('./billing');
 const { esc, hashContact, parseGoogleTarget, placeIdOf } = require('./util');
 const qrcode = require('../vendor/qrcode.js');
@@ -90,7 +91,7 @@ async function handler(req, res) {
       const b = await readBody(req);
       if (b.website) return json(res, 201, { ok: true }); // honeypot
       if (!b.agree) return json(res, 422, { error: 'Potvrďte prosím, že jednáte za firmu a že zprávy budete posílat jen se souhlasem klientů.' });
-      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', utm_source: b.utm_source, utm_campaign: b.utm_campaign });
+      const r = core.signup({ name: b.name, email: b.email, staff: b.staff, place_id: b.place_id, review_target: b.review_target, use_staff: b.use_staff === true || b.use_staff === 'true', utm_source: b.utm_source, utm_campaign: b.utm_campaign, country: b.country, lang: b.lang });
       if (r.error) return json(res, 422, { error: r.error });
       const biz = r.business || r.existing;
       const mail = core.welcomeEmail(biz);
@@ -102,6 +103,7 @@ async function handler(req, res) {
     }
 
     // ---------- widget pro web firmy ----------
+    if ((a = p.match(/^\/(i18n(?:-[a-z]+)?)\.js$/))) return send(res, 200, fs.readFileSync(path.join(PUB, a[1] + '.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     // ---------- provozní přehled pro provozovatele (jen s tajným klíčem z OPERATOR_KEY) ----------
@@ -163,7 +165,7 @@ async function handler(req, res) {
       const st = db.prepare('SELECT id, name FROM staff WHERE business_id=? AND active=1 ORDER BY name').all(b.id);
       const today = db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=? AND created_at>?').get(b.id, new Date().setHours(0, 0, 0, 0)).c;
       return json(res, 200, { business: b.name, useStaff: !!b.use_staff, staff: b.use_staff ? st : [], delayMinutes: b.delay_minutes, today, usage: core.stats(b.id, 1).usage,
-        publicKey: b.public_key, consentStaffEntry: !!b.consent_staff_entry, consentPaper: !!b.consent_paper, consentText: core.consentText(b).text, retentionDays: b.retention_days });
+        publicKey: b.public_key, consentStaffEntry: !!b.consent_staff_entry, consentPaper: !!b.consent_paper, lang: b.lang, strict: i18n.country(b.country).strict, consentText: core.consentText(b).text, retentionDays: b.retention_days });
     }
     if ((a = p.match(/^\/api\/staff\/([\w-]+)\/requests$/)) && m === 'POST') {
       if (limited(req, 60, 'staff-create')) return json(res, 429, { error: 'Příliš mnoho požadavků, zkuste to za chvíli.' });
@@ -184,14 +186,14 @@ async function handler(req, res) {
     if ((a = p.match(/^\/api\/consent\/([\w-]+)\/info$/)) && m === 'GET') {
       const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Odkaz není platný.' });
       const sel = Number(u.searchParams.get('s')) || null;
-      return json(res, 200, { business: b.name, useStaff: !!b.use_staff, staff: staffOf(b), selected: sel, consentText: core.consentText(b).text, delayMinutes: b.delay_minutes, retentionDays: b.retention_days });
+      return json(res, 200, { business: b.name, useStaff: !!b.use_staff, staff: staffOf(b), selected: sel, lang: b.lang, langs: i18n.LANGS, consentText: core.consentText(b, u.searchParams.get('lang')).text, delayMinutes: b.delay_minutes, retentionDays: b.retention_days });
     }
     if ((a = p.match(/^\/api\/consent\/([\w-]+)$/)) && m === 'POST') {
       if (limited(req, 6, 'consent')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Odkaz není platný.' });
       const body = await readBody(req);
       if (body.website) return json(res, 201, { ok: true }); // honeypot
-      const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, method: 'client_self',
+      const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, method: 'client_self', lang: body.lang,
         ipHash: hashContact('ip|' + ipOf(req)), consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
       if (r.error) return json(res, 422, { error: r.error });
       return json(res, 201, { ok: true, delayMinutes: b.delay_minutes, rateUrl: core.messagePath(b, { token: r.token, staff_id: Number(body.staff_id) || null }) });
@@ -214,7 +216,7 @@ async function handler(req, res) {
       let t = targets.find((x) => x.id === want);
       if (!t && targets.length > 1) { // firma nechala klienta vybrat: firma nebo člověk
         const base = `/q/${b.public_key}?s=${stf.id}`;
-        return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ohodnotit</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="${base}&t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
+        return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ohodnotit</title><script>window.PLAUSIO_LANG_HINT='${b.lang || 'cs'}'</script><script src="/i18n.js"></script><script src="/i18n-client.js"></script><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="${base}&t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
       }
       t = t || targets[0];
       db.prepare('INSERT INTO quick_scans (business_id, staff_id, target, at, src) VALUES (?,?,?,?,?)').run(b.id, stf?.id ?? null, t.id, now(), null);
@@ -230,7 +232,7 @@ async function handler(req, res) {
       const biz = db.prepare('SELECT * FROM businesses WHERE id=?').get(r.business_id);
       const stf = r.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(r.staff_id) : null;
       const targets = core.reviewTargets(biz, stf);
-      return json(res, 200, { business: r.business, staff: stf?.name || null, consentAt: r.consent_at, rating: r.rating, targets, hasGoogle: targets.length > 0, feedbackSent: !!r.feedback });
+      return json(res, 200, { business: r.business, staff: stf?.name || null, consentAt: r.consent_at, rating: r.rating, targets, hasGoogle: targets.length > 0, feedbackSent: !!r.feedback, lang: r.lang || biz.lang || 'cs' });
     }
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/rate$/)) && m === 'POST') {
       if (limited(req, 30, 'rate')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
@@ -255,6 +257,11 @@ async function handler(req, res) {
       const stf = r?.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(r.staff_id) : null;
       const targets = biz ? core.reviewTargets(biz, stf) : [];
       const want = u.searchParams.get('t');
+      const esc = (x) => String(x).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+      if (r && !r.opened_at) db.prepare('UPDATE requests SET opened_at=? WHERE id=?').run(now(), r.id);
+      if (!want && targets.length > 1) { // firma nechala klienta vybrat firmu nebo člověka: jen dvě tlačítka, žádné hvězdičky
+        return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Plausio</title><script>window.PLAUSIO_LANG_HINT='${r.lang || biz.lang || 'cs'}'</script><script src="/i18n.js"></script><script src="/i18n-client.js"></script><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="/g/${a[1]}?t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
+      }
       const t = targets.find((x) => x.id === want) || targets[0];   // jen cíle, které firma povolila
       const url = t && core.targetUrl(biz, stf, t.id); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
       db.prepare('UPDATE requests SET opened_at=COALESCE(opened_at,?), google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), now(), t.id, r.id);
@@ -263,8 +270,9 @@ async function handler(req, res) {
 
     // ---------- odhlášení ----------
     if ((a = p.match(/^\/o\/([\w-]+)$/))) {
-      if (m === 'POST') { core.optOutByToken(a[1]); return send(res, 200, '<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Hotovo ✔</h2><p>Už vám nebudeme posílat žádné zprávy s prosbou o hodnocení.</p>', 'text/html; charset=utf-8'); }
-      return send(res, 200, `<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><h2>Odhlášení ze zpráv</h2><p>Potvrďte, že už nechcete dostávat zprávy s prosbou o hodnocení.</p><form method=post><button style="padding:.8rem 1.4rem;font-size:1rem">Odhlásit</button></form>`, 'text/html; charset=utf-8');
+      const ro = db.prepare('SELECT r.lang, b.lang bl FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]); const L = (ro && (ro.lang || ro.bl)) || 'cs';
+      if (m === 'POST') { core.optOutByToken(a[1]); return send(res, 200, `<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><script>window.PLAUSIO_LANG_HINT='${L}'</script><script src="/i18n.js"></script><script src="/i18n-client.js"></script><h2>Hotovo ✔</h2><p>Už vám nebudeme posílat žádné zprávy s prosbou o hodnocení.</p>`, 'text/html; charset=utf-8'); }
+      return send(res, 200, `<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;max-width:480px;margin:3rem auto;padding:0 1rem"><script>window.PLAUSIO_LANG_HINT='${L}'</script><script src="/i18n.js"></script><script src="/i18n-client.js"></script><h2>Odhlášení ze zpráv</h2><p>Potvrďte, že už nechcete dostávat zprávy s prosbou o hodnocení.</p><form method=post><button style="padding:.8rem 1.4rem;font-size:1rem">Odhlásit</button></form>`, 'text/html; charset=utf-8');
     }
     // Stripe webhook: tělo potřebujeme v původní podobě kvůli podpisu
     if (p === '/webhooks/stripe' && m === 'POST') {
@@ -291,7 +299,7 @@ async function handler(req, res) {
         const recent = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.channel, r.status, r.send_at, r.sent_at, r.opened_at, r.rated_at, r.rating, r.google_clicked_at, r.feedback, r.mood, r.created_at, r.consent_method, s.name staff
           FROM requests r LEFT JOIN staff s ON s.id=r.staff_id WHERE r.business_id=? ORDER BY r.created_at DESC LIMIT 50`).all(b.id);
         const { admin_key, staff_key, public_key, stripe_customer, stripe_sub, ...safe } = b;
-        return json(res, 200, { support: process.env.SUPPORT_EMAIL || null, business: { ...safe, googleUrl: core.googleUrl(b) }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
+        return json(res, 200, { support: process.env.SUPPORT_EMAIL || null, business: { ...safe, googleUrl: core.googleUrl(b), legal: i18n.country(b.country), currency: i18n.country(b.country).cur, prices: i18n.PRICES[i18n.country(b.country).cur] }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
           setup: { google: !!core.googleUrl(b), staff: !b.use_staff || db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
       if (what === 'settings' && m === 'POST') {
@@ -309,6 +317,8 @@ async function handler(req, res) {
         db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, custom_line=?, weekly_report=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.weekly_report, b.weekly_report), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
+        if (i18n.COUNTRIES[s.country]) db.prepare('UPDATE businesses SET country=? WHERE id=?').run(s.country, b.id);
+        if (i18n.LANGS.includes(s.lang)) db.prepare('UPDATE businesses SET lang=? WHERE id=?').run(s.lang, b.id);
         if (s.link_mode === 'google' || s.link_mode === 'rate') db.prepare('UPDATE businesses SET link_mode=? WHERE id=?').run(s.link_mode, b.id);
         return json(res, 200, { ok: true });
       }

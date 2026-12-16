@@ -26,7 +26,7 @@ Společné rysy: **dvě tlačítka v úvodu** (vyzkoušet + ukázka), **důkaz h
 
 **Do landing stránky (rychlé):**
 1. **Důkaz pod nadpisem.** Dnes ho nemáme a nesmíme si ho vymýšlet. Po pilotu doplnit skutečná čísla („+X recenzí za Y týdnů u N firem“) a první citace se souhlasem firmy.
-2. **Druhé tlačítko „Vyzkoušet zdarma“** *(hotovo: `/registrace`, 14 dní a 30 kontaktů)* vedle „Domluvit ukázku“. Konkurence má start zdarma, my jen poptávku. To vyžaduje samoobslužnou registraci.
+2. **Druhé tlačítko „Vyzkoušet zdarma“** *(hotovo: `/registrace`, 7 dní a 30 kontaktů)* vedle „Domluvit ukázku“. Konkurence má start zdarma, my jen poptávku. To vyžaduje samoobslužnou registraci.
 3. **Stránky podle oboru** (kadeřnictví, zubaři, autoservisy, fyzio…) s vlastním nadpisem a příkladem zprávy. Podium to dělá a pomáhá to i ve vyhledávání. Bez vyskakovacího okna, které návštěvníky zdržuje.
 4. **Skutečné snímky aplikace** místo nakresleného telefonu a pár českých fotografií lidí z provozoven.
 5. **Slogan typu „Bez smluv. Zrušíte kdykoli.“** (jen pokud to tak opravdu bude) a štítek „Nejčastější volba“ (už máme).

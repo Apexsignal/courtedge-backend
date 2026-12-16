@@ -17,6 +17,7 @@ button{width:100%;margin-top:.8rem;font:inherit;font-weight:600;background:#2563
 <p style="font-size:.9rem;margin:.6rem 0">Napište e-mail, který jste zadali při registraci. Pošleme vám odkazy znovu.</p>
 <form id="rf" style="display:grid;gap:.5rem"><input id="re" type="email" placeholder="váš@e-mail.cz" autocomplete="email" required><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button>Poslat odkazy</button><div class="err" id="rm" style="color:#0f7a4f"></div></form></details>
 <a class="back" href="/">← Zpět na úvodní stránku</a></div>
+<script src="/i18n.js"></script><script src="/i18n-biz.js"></script>
 <script>
 const stored=localStorage.getItem('plausio_path');if(stored&&location.search!=='?new')location.replace(stored);
 document.getElementById('rf').onsubmit=async ev=>{ev.preventDefault();const m=document.getElementById('rm');m.style.color='#0f7a4f';m.textContent='';

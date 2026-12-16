@@ -1,9 +1,11 @@
 'use strict';
-// Platby: Stripe Checkout (předplatné v Kč) bez SDK, jen HTTPS API. Zapne se nastavením STRIPE_SECRET_KEY.
+// Platby: Stripe Checkout (předplatné v měně podle země firmy: CZK, EUR, PLN) bez SDK, jen HTTPS API. Zapne se nastavením STRIPE_SECRET_KEY.
 // Webhook (/webhooks/stripe) ověřuje podpis; tarif se mění až podle něj, ne podle návratu z platební brány.
 const crypto = require('crypto');
 const db = require('./db');
 const core = require('./core');
+const i18n = require('./i18n');
+const LOCALES = { cs: 'cs', sk: 'sk', en: 'en', de: 'de', pl: 'pl' };
 
 let fetcher = (url, opts) => fetch(url, opts);
 const setFetcher = (f) => { fetcher = f; };
@@ -22,10 +24,11 @@ async function createCheckout(b, planKey) {
   const plan = core.PLANS[planKey];
   if (!plan || !plan.price) throw new Error('Neznámý tarif.');
   const base = core.BASE_URL();
+  const cur = i18n.country(b.country).cur, amount = i18n.priceFor(cur, planKey);
   const p = {
-    mode: 'subscription', locale: 'cs', allow_promotion_codes: 'true', client_reference_id: String(b.id),
+    mode: 'subscription', locale: LOCALES[b.lang] || 'auto', allow_promotion_codes: 'true', client_reference_id: String(b.id),
     success_url: `${base}/a/${b.admin_key}?paid=1`, cancel_url: `${base}/a/${b.admin_key}?paid=0`,
-    'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': 'czk', 'line_items[0][price_data][unit_amount]': plan.price * 100,
+    'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': cur.toLowerCase(), 'line_items[0][price_data][unit_amount]': amount * 100,
     'line_items[0][price_data][recurring][interval]': 'month', 'line_items[0][price_data][product_data][name]': `Plausio ${plan.label}`,
     'metadata[business_id]': b.id, 'metadata[plan]': planKey, 'subscription_data[metadata][business_id]': b.id, 'subscription_data[metadata][plan]': planKey,
   };

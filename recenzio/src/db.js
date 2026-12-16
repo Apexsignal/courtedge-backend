@@ -108,6 +108,8 @@ addColumn('businesses', 'utm_campaign', 'TEXT');
 addColumn('businesses', 'consent_paper', 'INTEGER NOT NULL DEFAULT 1');       // smí zaměstnanec zadat kontakt klienta, který podepsal papírový souhlas?
 addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
 addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec zkušební doby (jen plan='trial')
+addColumn('businesses', 'country', "TEXT NOT NULL DEFAULT 'CZ'");       // země firmy: určuje jazyk, měnu a právní profil
+addColumn('businesses', 'lang', "TEXT NOT NULL DEFAULT 'cs'");         // jazyk zpráv a stránek pro klienty
 addColumn('businesses', 'link_mode', "TEXT NOT NULL DEFAULT 'google'");   // kam vede odkaz ve zprávě: google = rovnou na Google formulář, rate = přes naši stránku s hvězdičkami
 addColumn('businesses', 'weekly_report', 'INTEGER NOT NULL DEFAULT 1');   // týdenní report e-mailem (Standard a Pro)
 addColumn('businesses', 'last_report_at', 'INTEGER');
@@ -120,6 +122,7 @@ if (addColumn('businesses', 'use_staff', 'INTEGER NOT NULL DEFAULT 0')) // hodno
 addColumn('requests', 'google_target', 'TEXT');                         // kam klient na Google klikl: business | person
 addColumn('requests', 'consent_method', 'TEXT');                        // client_self | paper | staff_verbal
 addColumn('requests', 'consent_text_id', 'INTEGER');
+addColumn('requests', 'lang', 'TEXT');                                  // jazyk, ve kterém klient souhlas dal a ve kterém dostane zprávu
 addColumn('requests', 'consent_at', 'INTEGER');
 addColumn('requests', 'consent_ip_hash', 'TEXT');                       // jen u souhlasu zadaného klientem (osolený hash)
 for (const b of db.prepare('SELECT id FROM businesses WHERE public_key IS NULL').all()) db.prepare('UPDATE businesses SET public_key=? WHERE id=?').run(token(8), b.id);
@@ -142,6 +145,7 @@ CREATE TABLE IF NOT EXISTS consent_texts (   -- neměnné verze textu, ke které
   UNIQUE (business_id, version)
 );
 `);
+addColumn('consent_texts', 'lang', "TEXT NOT NULL DEFAULT 'cs'");
 addColumn('leads', 'phone', 'TEXT');
 addColumn('leads', 'email', 'TEXT');
 addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička
