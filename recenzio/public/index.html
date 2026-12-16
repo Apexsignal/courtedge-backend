@@ -457,14 +457,11 @@ section.ss .eyebrow{background:#fff}
 <section class="ss" id="vyzkouset"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">Vyzkoušejte si to</span><h2>Takhle to zažije váš klient.</h2><p class="lead">Klikejte v telefonu. Trvá to 20 sekund.</p><p class="easy"><span>10 sekund na klienta</span><span>Bez školení</span><span>Bez instalace</span></p></div>
   <div class="try">
-    <ol id="tsteps"><li class="on"><i>1</i>Klient dostane SMS s odkazem</li><li><i>2</i>Ohodnotí jedním klepnutím</li><li><i>3</i>Jedním klikem je na Googlu</li></ol>
+    <ol id="tsteps"><li class="on"><i>1</i>Klient dostane SMS s odkazem</li><li><i>2</i>Jedním klepnutím je na Googlu</li></ol>
     <div class="tphw"><div class="tph" aria-label="Ukázka na telefonu"><i class="isl"></i><div class="sb"><b>9:41</b><span>5G&nbsp;▮▮▮▮</span></div><i class="hb"></i>
       <div class="scr on" id="t1"><div class="mh"><span class="av">K</span><b>Kadeřnictví Jana</b></div><div class="ts">Dnes 14:32</div>
-        <div class="bub">Dobrý den, děkujeme za návštěvu Kadeřnictví Jana. Ohodnotíte nás prosím? Zabere to 10 sekund: <span class="tapw"><a id="tlink">plausio.cz/r/Xk3p9</a><svg class="tapi" viewBox="0 0 24 24" aria-hidden="true"><circle class="rip" cx="9" cy="3.2" r="2"/><g fill="#fff" stroke="#0b1f3a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g></svg></span><br><small style="color:#777">Odhlásit: plausio.cz/o/Xk3p9</small></div>
+        <div class="bub">Dobrý den, děkujeme za návštěvu Kadeřnictví Jana. Ohodnotíte nás prosím? Zabere to 10 sekund: <span class="tapw"><a id="tlink">plausio.cz/g/Xk3p9</a><svg class="tapi" viewBox="0 0 24 24" aria-hidden="true"><circle class="rip" cx="9" cy="3.2" r="2"/><g fill="#fff" stroke="#0b1f3a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g></svg></span><br><small style="color:#777">Odhlásit: plausio.cz/o/Xk3p9</small></div>
         <div class="hint">Klepněte na odkaz ↑</div></div>
-      <div class="scr" id="t2"><div class="rcard"><h4>Jak jste byli spokojeni s návštěvou?</h4><div class="muted" style="font-size:.82rem;margin-bottom:.6rem">Kadeřnictví Jana · Jana</div><div class="stars" id="tstars"><button>★</button><button>★</button><button>★</button><button>★</button><button>★</button></div>
-        <div id="tthx" style="display:none"><p style="font-weight:600;color:var(--ink);margin-top:.6rem">Děkujeme, to nás těší!</p><button class="gbtn" id="tgo">⭐ Sdílet hodnocení i na Googlu</button></div></div>
-        <div class="hint">Klepněte na hvězdičky ↑</div></div>
       <div class="scr" id="t3"><div class="gm"><b>⭐⭐⭐⭐⭐</b><p style="font-weight:600;color:var(--ink)">Tady se otevře formulář Google recenze.</p><p style="font-size:.85rem;margin-top:.5rem">Ukázka. V provozu je to Google profil vaší firmy.</p><button class="gbtn" id="tagain" style="background:#fff;color:var(--ink);border:1px solid #cbd5e1;margin-top:18px">Zkusit znovu</button></div></div>
     </div></div>
   </div>
@@ -587,11 +584,9 @@ bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.r
 bs[0].click()})();
 /* interaktivní ukázka */
 (function(){var $=function(x){return document.getElementById(x)},li=document.querySelectorAll('#tsteps li');
-function go(n){['t1','t2','t3'].forEach(function(id,i){$(id).classList.toggle('on',i===n)});li.forEach(function(l,i){l.className=i<n?'done':i===n?'on':''})}
+function go(n){['t1','t3'].forEach(function(id,i){$(id).classList.toggle('on',i===n)});li.forEach(function(l,i){l.className=i<n?'done':i===n?'on':''})}
 $('tlink').onclick=function(){go(1)};
-var st=document.querySelectorAll('#tstars button');st.forEach(function(b,i){b.onclick=function(){st.forEach(function(x,j){x.classList.toggle('on',j<=i)});$('tthx').style.display='block'}});
-$('tgo').onclick=function(){go(2)};
-$('tagain').onclick=function(){st.forEach(function(x){x.classList.remove('on')});$('tthx').style.display='none';go(0)}})();
+$('tagain').onclick=function(){go(0)}})();
 document.getElementById('lead').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, m = document.getElementById('lmsg'), b = f.querySelector('button');

@@ -9,12 +9,7 @@ I18N.add({
 "Zu erledigen",
 "Do załatwienia"
 ],
-"Nízká hodnocení (1–3 ★), nízký dojem zaměstnance a soukromé zprávy od klientů. Ozvěte se klientovi a označte jako vyřízené.": [
-"Nízke hodnotenia (1–3 ★), nízky dojem zamestnanca a súkromné správy od klientov. Ozvite sa klientovi a označte ako vybavené.",
-"Low ratings (1–3 ★), a low staff impression and private messages from clients. Contact the client and mark it as handled.",
-"Niedrige Bewertungen (1–3 ★), ein niedriger Eindruck des Mitarbeiters und private Nachrichten von Kunden. Melden Sie sich beim Kunden und markieren Sie den Fall als erledigt.",
-"Niskie oceny (1–3 ★), niskie wrażenie pracownika i prywatne wiadomości od klientów. Skontaktuj się z klientem i oznacz jako załatwione."
-],
+"Klienti, u kterých zaměstnanec zadal nízký dojem z návštěvy. Ozvěte se jim a označte jako vyřízené.":["Klienti, pri ktorých zamestnanec zadal nízky dojem z návštevy. Ozvite sa im a označte ako vybavené.","Clients for whom a staff member entered a low impression of the visit. Contact them and mark as handled.","Kunden, bei denen ein Mitarbeiter einen niedrigen Eindruck vom Besuch eingetragen hat. Melden Sie sich bei ihnen und markieren Sie den Fall als erledigt.","Klienci, u których pracownik wpisał niskie wrażenie z wizyty. Skontaktuj się z nimi i oznacz jako załatwione."],
 "Vyřízeno": [
 "Vybavené",
 "Handled",
