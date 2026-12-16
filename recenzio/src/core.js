@@ -229,13 +229,27 @@ function stats(bid, days = 30) {
   const callBack = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.rating, r.mood, r.feedback, s.name staff FROM requests r LEFT JOIN staff s ON s.id=r.staff_id
       WHERE r.business_id=? AND r.created_at>=? AND r.contact_value IS NOT NULL AND ((r.rating IS NOT NULL AND r.rating<=3) OR (r.mood IS NOT NULL AND r.mood<=2))
       ORDER BY r.created_at DESC LIMIT 20`).all(bid, since);
+  const todo = db.prepare(`SELECT r.id, r.contact_name, r.contact_value, r.rating, r.mood, r.feedback, r.rated_at, r.created_at, s.name staff FROM requests r LEFT JOIN staff s ON s.id=r.staff_id
+      WHERE r.business_id=? AND r.handled_at IS NULL AND ((r.rating IS NOT NULL AND r.rating<=3) OR r.feedback IS NOT NULL OR (r.mood IS NOT NULL AND r.mood<=2))
+      ORDER BY COALESCE(r.rated_at, r.created_at) DESC LIMIT 50`).all(bid);
   const b = db.prepare('SELECT plan, trial_ends_at FROM businesses WHERE id=?').get(bid);
   const plan = PLANS[b.plan] || PLANS.start;
-  return { days, total, sent, failed, opened, rated, google, feedback: fb, avg: avg ? Math.round(avg * 100) / 100 : null, dist, byStaff, callBack,
+  return { todo, days, total, sent, failed, opened, rated, google, feedback: fb, avg: avg ? Math.round(avg * 100) / 100 : null, dist, byStaff, callBack,
     usage: { used: usedFor(bid, plan), limit: plan.contacts, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
 }
 
-module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
+// majitel označí nízké hodnocení / zpětnou vazbu jako vyřízené
+function markHandled(bid, id, note) {
+  const r = db.prepare('SELECT id FROM requests WHERE id=? AND business_id=?').get(id, bid); if (!r) return false;
+  db.prepare('UPDATE requests SET handled_at=?, handled_note=? WHERE id=?').run(now(), String(note || '').slice(0, 500) || null, id); return true;
+}
+// upozornění na nízké hodnocení (e-mail na alert_email, jinak majitele); bez kontaktu klienta
+function notifyLowRating(requestId, rating) {
+  const r = db.prepare('SELECT r.id, b.name, b.owner_email, b.alert_email FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.id=?').get(requestId);
+  const to = r && (r.alert_email || r.owner_email); if (!to) return;
+  require('./providers').send({ channel: 'email', to, subject: `Nové nízké hodnocení ${rating} ★ (${r.name})`, text: `Klient dal hodnocení ${rating} z 5. Doporučujeme se mu brzy ozvat a věc vyřešit.\n\nV administraci v části „K vyřízení“ najdete detail a můžete ho označit jako vyřízený.`, business: {}, vars: {} }).catch(() => {});
+}
+module.exports = { markHandled, notifyLowRating, PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;

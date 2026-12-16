@@ -148,6 +148,9 @@ CREATE TABLE IF NOT EXISTS consent_texts (   -- neměnné verze textu, ke které
 addColumn('consent_texts', 'lang', "TEXT NOT NULL DEFAULT 'cs'");
 addColumn('leads', 'phone', 'TEXT');
 addColumn('leads', 'email', 'TEXT');
+addColumn('requests', 'handled_at', 'INTEGER');                         // vyřízeno majitelem (nízké hodnocení / zpětná vazba)
+addColumn('requests', 'handled_note', 'TEXT');
+addColumn('businesses', 'alert_email', 'TEXT');                         // kam posílat upozornění na nízké hodnocení (jinak e-mail majitele)
 addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička
 
 module.exports = db;

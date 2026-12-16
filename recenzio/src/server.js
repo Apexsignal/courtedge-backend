@@ -251,13 +251,15 @@ async function handler(req, res) {
       const rating = Number((await readBody(req)).rating);
       if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) return json(res, 422, { error: 'Neplatné hodnocení.' });
       const r = db.prepare('SELECT id FROM requests WHERE token=?').get(a[1]); if (!r) return json(res, 404, { error: 'Neplatný odkaz' });
+      const prev = db.prepare('SELECT rating FROM requests WHERE id=?').get(r.id).rating;
       db.prepare('UPDATE requests SET rating=?, rated_at=? WHERE id=?').run(rating, now(), r.id);
+      if (rating <= 3 && (prev == null || prev > 3)) core.notifyLowRating(r.id, rating);
       return json(res, 200, { ok: true, rating });
     }
     if ((a = p.match(/^\/api\/r\/([\w-]+)\/feedback$/)) && m === 'POST') {
       if (limited(req, 20, 'feedback')) return json(res, 429, { error: 'Zkuste to prosím za chvíli.' });
       const text = String((await readBody(req)).text || '').trim().slice(0, 2000);
-      const r = db.prepare('SELECT r.id, b.owner_email, b.name FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
+      const r = db.prepare('SELECT r.id, COALESCE(b.alert_email, b.owner_email) owner_email, b.name FROM requests r JOIN businesses b ON b.id=r.business_id WHERE r.token=?').get(a[1]);
       if (!r || !text) return json(res, 422, { error: 'Napište prosím zprávu.' });
       db.prepare('UPDATE requests SET feedback=?, feedback_at=? WHERE id=?').run(text, now(), r.id);
       if (r.owner_email) require('./providers').send({ channel: 'email', to: r.owner_email, subject: `Nová zpětná vazba (${r.name})`, text: `Zákazník napsal:\n\n${text}\n\nDetail najdete v administraci.`, business: {}, vars: {} }).catch(() => {});
@@ -314,6 +316,10 @@ async function handler(req, res) {
         return json(res, 200, { support: process.env.SUPPORT_EMAIL || null, business: { ...safe, googleUrl: core.googleUrl(b), legal: i18n.country(b.country), currency: i18n.country(b.country).cur, prices: i18n.PRICES[i18n.country(b.country).cur] }, links: { staff: `${core.BASE_URL()}/s/${b.staff_key}`, consent: `${core.BASE_URL()}/k/${b.public_key}`, poster: `${core.BASE_URL()}/p/${b.public_key}` }, consentText: core.consentText(b), widget: { embed: `<script async src="${core.BASE_URL()}/widget.js" data-key="${b.public_key}"></script>`, previewUrl: `${core.BASE_URL()}/w/${b.public_key}`, googleConfigured: core.googleConfigured(), hasPlaceId: !!placeIdOf(b.place_id), minOwn: core.WIDGET_MIN_OWN }, stats: core.stats(b.id, sinceOf(u)), recent, staff: db.prepare('SELECT * FROM staff WHERE business_id=? ORDER BY active DESC, name').all(b.id), plans: core.PLANS, billing: { enabled: billing.enabled(), hasCustomer: !!b.stripe_customer, active: !!b.stripe_sub }, quick: { scans: db.prepare('SELECT COUNT(*) c FROM quick_scans WHERE business_id=? AND at>?').get(b.id, now() - 30 * 864e5).c, url: `${core.BASE_URL()}/q/${b.public_key}`, hasGoogle: !!core.googleUrl(b) },
           setup: { google: !!core.googleUrl(b), staff: !b.use_staff || db.prepare('SELECT COUNT(*) c FROM staff WHERE business_id=? AND active=1').get(b.id).c > 0, first: db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(b.id).c > 0 } });
       }
+      if (what === 'handle' && m === 'POST') {
+        const h = await readBody(req);
+        return core.markHandled(b.id, Number(h.id), h.note) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'Nenalezeno.' });
+      }
       if (what === 'settings' && m === 'POST') {
         const s = await readBody(req);
         const ch = ['sms', 'email'].includes(s.channel) ? s.channel : b.channel;
@@ -331,6 +337,7 @@ async function handler(req, res) {
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.weekly_report, b.weekly_report), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
         if (i18n.COUNTRIES[s.country]) db.prepare('UPDATE businesses SET country=? WHERE id=?').run(s.country, b.id);
         if (i18n.LANGS.includes(s.lang)) db.prepare('UPDATE businesses SET lang=? WHERE id=?').run(s.lang, b.id);
+        if (s.alert_email !== undefined) { const ae = String(s.alert_email || '').trim().slice(0, 120); if (ae && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ae)) return json(res, 422, { error: 'E-mail pro upozornění nemá správný tvar.' }); db.prepare('UPDATE businesses SET alert_email=? WHERE id=?').run(ae || null, b.id); }
         if (s.link_mode === 'google' || s.link_mode === 'rate') db.prepare('UPDATE businesses SET link_mode=? WHERE id=?').run(s.link_mode, b.id);
         return json(res, 200, { ok: true });
       }

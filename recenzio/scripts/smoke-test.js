@@ -290,5 +290,18 @@ const { start } = require('../src/server');
   const chk = await (await fetch(U('/api/check'), pj({ place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4' }))).json(); assert.equal(chk.rating, 4.2); assert.equal(chk.count, 31);
   assert.equal((await fetch(U('/api/check'), pj({ place_id: 'nesmysl' }))).status, 422); step('kontrola recenzí: načtení hodnocení a ověření vstupu');
   delete process.env.GOOGLE_PLACES_API_KEY;
+  { // K vyřízení: nízké hodnocení → upozornění, seznam, vyřízeno
+    const bz = db.prepare('SELECT * FROM businesses WHERE id=?').get(de.id); db.prepare('UPDATE businesses SET alert_email=? WHERE id=?').run('hlidac@firma.de', bz.id);
+    const rq = core.createRequest(de, { contact: 'low@kunde.de', consent: true, method: 'client_self' }); const tk = db.prepare('SELECT token FROM requests WHERE id=?').get(rq.id).token;
+    const o0 = outbox.length; const rr = await fetch(U('/api/r/' + tk + '/rate'), pj({ rating: 2 })); assert.equal(rr.status, 200);
+    assert.ok(outbox.slice(o0).some((m) => m.to === 'hlidac@firma.de' && /2 ★/.test(m.subject))); step('nízké hodnocení: upozornění na e-mail pro upozornění');
+    let st = core.stats(de.id, 0); assert.ok(st.todo.some((x) => x.id === rq.id));
+    const o1 = outbox.length; await fetch(U('/api/r/' + tk + '/rate'), pj({ rating: 1 })); assert.equal(outbox.length, o1); step('opakované nízké hodnocení nepošle další e-mail');
+    assert.equal(core.markHandled(de.id, rq.id, 'Volal jsem'), true); st = core.stats(de.id, 0); assert.ok(!st.todo.some((x) => x.id === rq.id));
+    assert.equal(core.markHandled(sk.id, rq.id, 'x'), false); step('seznam K vyřízení: vyřízeno zmizí, cizí firma nemůže');
+    const rq5 = core.createRequest(de, { contact: 'hi@kunde.de', consent: true, method: 'client_self' }); const t5 = db.prepare('SELECT token FROM requests WHERE id=?').get(rq5.id).token;
+    const o2 = outbox.length; await fetch(U('/api/r/' + t5 + '/rate'), pj({ rating: 5 })); assert.equal(outbox.length, o2); step('hodnocení 5 ★ upozornění nespouští');
+  }
+  assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);
 })().catch((e) => { console.log = log; console.error('SELHALO:', e); process.exit(1); });
