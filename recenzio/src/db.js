@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS businesses (
   place_id TEXT,                         -- Google Place ID nebo celý odkaz na recenzi
   channel TEXT NOT NULL DEFAULT 'sms',   -- sms | email  (volí majitel)
   fallback INTEGER NOT NULL DEFAULT 1,   -- když kontakt neodpovídá kanálu, zkusit jiný
-  delay_minutes INTEGER NOT NULL DEFAULT 120,
+  delay_minutes INTEGER NOT NULL DEFAULT 10,
   reminder_days INTEGER NOT NULL DEFAULT 3,   -- 0 = bez připomínky
   retention_days INTEGER NOT NULL DEFAULT 90, -- po kolika dnech smazat kontaktní údaje
   sms_sender TEXT,

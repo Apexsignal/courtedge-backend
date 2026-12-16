@@ -17,8 +17,8 @@ const PLANS = {
 };
 
 function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business', use_staff }) {
-  const r = db.prepare(`INSERT INTO businesses (name, place_id, channel, plan, owner_email, admin_key, staff_key, public_key, created_at)
-    VALUES (?,?,?,?,?,?,?,?,?)`).run(name, place_id, channel, plan, owner_email, longKey(), longKey(), token(8), now());
+  const r = db.prepare(`INSERT INTO businesses (name, place_id, channel, plan, owner_email, admin_key, staff_key, public_key, created_at, delay_minutes)
+    VALUES (?,?,?,?,?,?,?,?,?,10)`).run(name, place_id, channel, plan, owner_email, longKey(), longKey(), token(8), now());
   const id = Number(r.lastInsertRowid);
   if (['business', 'person', 'choice'].includes(review_target)) db.prepare('UPDATE businesses SET review_target=? WHERE id=?').run(review_target, id);
   const us = use_staff === undefined ? (review_target !== 'business' || staff.length > 1) : !!use_staff;
