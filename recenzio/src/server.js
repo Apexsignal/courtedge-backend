@@ -342,7 +342,7 @@ async function handler(req, res) {
       if (what === 'export' && m === 'GET') {
         const rows = db.prepare(`SELECT r.created_at, s.name staff, r.channel, r.status, r.rating, r.google_clicked_at, r.mood, r.consent_method, r.consent_at, r.google_target, t.version cv FROM requests r LEFT JOIN staff s ON s.id=r.staff_id LEFT JOIN consent_texts t ON t.id=r.consent_text_id WHERE r.business_id=? ORDER BY r.created_at`).all(b.id);
         const iso = (t) => t ? new Date(t).toISOString() : '';
-        const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance,zpusob_souhlasu,souhlas_cas,verze_textu_souhlasu,klik_cil', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? '', r.consent_method || '', iso(r.consent_at), r.cv ?? '', r.google_target || ''].join(','))].join('\n');
+        const csv = ['vytvoreno,zamestnanec,kanal,stav,hodnoceni,klik_na_google,dojem_zamestnance,zpusob_souhlasu,doklad_souhlasu,souhlas_cas,verze_textu_souhlasu,klik_cil', ...rows.map((r) => [iso(r.created_at), `"${(r.staff || '').replace(/"/g, '""')}"`, r.channel, r.status, r.rating ?? '', iso(r.google_clicked_at), r.mood ?? '', r.consent_method || '', ({ client_self: 'klient sam potvrdil', paper: 'podepsany papir ve firme', staff_verbal: 'zamestnanec potvrdil ustni souhlas (nejslabsi doklad)' })[r.consent_method] || '', iso(r.consent_at), r.cv ?? '', r.google_target || ''].join(','))].join('\n');
         return send(res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="plausio-export.csv"' });
       }
     }

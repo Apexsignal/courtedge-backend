@@ -190,6 +190,7 @@ function consentProof(bid, id) {
       WHERE r.id=? AND r.business_id=?`).get(id, bid);
   if (!r) return null;
   return { requestId: r.id, method: r.consent_method, methodLabel: r.consent_method === 'client_self' ? 'Klient sám (QR/odkaz)' : r.consent_method === 'paper' ? 'Podepsaný papírový souhlas (uložen ve firmě)' : 'Ústní souhlas potvrdil zaměstnanec',
+    attestation: r.consent_method === 'staff_verbal' ? `Zaměstnanec${r.staff ? ' ' + r.staff : ''} potvrdil, že klient mu ústně souhlasil se zasláním jedné zprávy s prosbou o hodnocení.` : null,
     consentAt: r.consent_at, staff: r.staff, contact: r.contact_value, contactName: r.contact_name, textVersion: r.version, text: r.text, sentAt: r.sent_at, status: r.status };
 }
 

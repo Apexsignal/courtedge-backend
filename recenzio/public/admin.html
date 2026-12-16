@@ -87,7 +87,7 @@
 <div class="row" id="rtRow"><div><label>Komu klienti píší recenzi?</label><select name="review_target"><option value="business">Firmě (jedna společná recenze)</option><option value="person">Konkrétnímu člověku (když nemá odkaz, jde na firmu)</option><option value="choice">Klient si vybere: firma nebo člověk</option></select><small class="muted">U osoby nastavte odkaz každému zaměstnanci níže.</small></div></div>
 <p class="muted" style="margin-bottom:0"><b>Které způsoby souhlasu mohou zaměstnanci použít?</b> QR kód je zapnutý vždy.</p>
 <label class="check"><input type="checkbox" name="consent_paper"><span><b>Papírový souhlas</b> s podpisem klienta (list si firma uschová). Dobrý doklad.</span></label>
-<label class="check"><input type="checkbox" name="consent_staff_entry"><span><b>Ústní souhlas</b>, který potvrdí zaměstnanec. Nejslabší doklad, doporučujeme vypnout.</span></label>
+<label class="check"><input type="checkbox" name="consent_staff_entry"><span><b>Ústní souhlas</b>, který potvrdí zaměstnanec. Nejslabší doklad: zaměstnanec při zápisu výslovně potvrdí souhlas, uloží se s jeho jménem a časem. Doporučujeme raději QR nebo papír.</span></label>
 <details style="margin-top:1rem"><summary><b>Pokročilé</b> <span class="muted">(většinou netřeba měnit)</span></summary><div style="margin-top:.6rem">
 <div class="row"><div><label>Odeslat po (minuty od návštěvy, doporučeno 5–10)</label><input type="number" name="delay_minutes" min="0" max="4320"></div>
 <div><label>Připomínka po (dní, 0 = vypnuto)</label><input type="number" name="reminder_days" min="0" max="14"></div>
