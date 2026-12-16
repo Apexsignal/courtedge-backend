@@ -68,6 +68,8 @@ async function handler(req, res) {
   let a;
   try {
     if (p === '/health') return json(res, 200, { ok: true });
+    if (p === '/obory') return send(res, 200, require('./obory').listPage(), 'text/html; charset=utf-8');
+    if ((a = p.match(/^\/obor\/([a-z-]+)$/))) { const h = require('./obory').page(a[1]); return h ? send(res, 200, h, 'text/html; charset=utf-8') : send(res, 404, 'Nenalezeno', 'text/plain'); }
     if (p === '/kontrola') return page(res, 'kontrola.html');
     if (p === '/partneri') return page(res, 'partneri.html');
     if (p.startsWith('/pt/') && m === 'GET') return page(res, 'partner.html');
@@ -183,7 +185,7 @@ async function handler(req, res) {
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
       });
     }
-    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/partneri', '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/partneri', '/obory', ...require('./obory').list().map((o) => '/obor/' + o.slug), '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {

@@ -327,6 +327,7 @@ const { start } = require('../src/server');
     const sgs = core.signup({ name: 'Vlastní firma partnera', email: 'novak@freelance.cz', place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4', ref: pend.code }); assert.ok(!sgs.business?.partner_id && !sgs.existing?.partner_id); step('partner si nepřivede sám sebe (stejný e-mail)');
     delete process.env.OPERATOR_KEY;
   }
+  assert.equal((await fetch(U('/obor/kadernictvi'))).status, 200); assert.equal((await fetch(U('/obor/neexistuje'))).status, 404); assert.ok((await (await fetch(U('/obory'))).text()).includes('/obor/zubar')); assert.ok((await (await fetch(U('/sitemap.xml'))).text()).includes('/obor/autoservis')); step('stránky podle oborů a sitemap');
   assert.equal((await fetch(U('/i18n-todo.js'))).status, 200);
   app.close(); log(`\n${n} kontrol OK`); process.exit(0);
 })().catch((e) => { console.log = log; console.error('SELHALO:', e); process.exit(1); });
