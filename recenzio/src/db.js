@@ -108,6 +108,7 @@ addColumn('businesses', 'utm_campaign', 'TEXT');
 addColumn('businesses', 'consent_paper', 'INTEGER NOT NULL DEFAULT 1');       // smí zaměstnanec zadat kontakt klienta, který podepsal papírový souhlas?
 addColumn('businesses', 'consent_staff_entry', 'INTEGER NOT NULL DEFAULT 1'); // smí zaměstnanec potvrdit souhlas ústně?
 addColumn('businesses', 'trial_ends_at', 'INTEGER');                    // konec zkušební doby (jen plan='trial')
+addColumn('businesses', 'link_mode', "TEXT NOT NULL DEFAULT 'google'");   // kam vede odkaz ve zprávě: google = rovnou na Google formulář, rate = přes naši stránku s hvězdičkami
 addColumn('businesses', 'weekly_report', 'INTEGER NOT NULL DEFAULT 1');   // týdenní report e-mailem (Standard a Pro)
 addColumn('businesses', 'last_report_at', 'INTEGER');
 addColumn('businesses', 'custom_line', 'TEXT');                        // vlastní věta firmy ve zprávě (místo „Děkujeme za návštěvu!“)

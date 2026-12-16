@@ -112,10 +112,16 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
   return { id, token: tok, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
 }
 
+// Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/), pokud firma nastavila Google a má jediný cíl; jinak naše stránka /r/.
+function messagePath(b, req) {
+  const stf = req.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(req.staff_id) : null;
+  return b.link_mode !== 'rate' && reviewTargets(b, stf).length === 1 ? `/g/${req.token}` : `/r/${req.token}`;
+}
+
 async function deliver(req, kind) {
   const b = db.prepare('SELECT * FROM businesses WHERE id=?').get(req.business_id);
   const staff = req.staff_id ? db.prepare('SELECT name FROM staff WHERE id=?').get(req.staff_id) : null;
-  const rateUrl = `${BASE_URL()}/r/${req.token}`;
+  const rateUrl = `${BASE_URL()}${messagePath(b, req)}`;
   const consentDate = req.consent_at ? new Date(req.consent_at).toLocaleDateString('cs-CZ') : null;
   const { subject, text } = render({ channel: req.channel, kind, business: b, staffName: staff?.name, rateUrl, stopUrl: `${BASE_URL()}/o/${req.token}`, consentDate });
   try {
@@ -224,7 +230,7 @@ function stats(bid, days = 30) {
     usage: { used: usedFor(bid, plan), limit: plan.contacts, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
 }
 
-module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, usedThisMonth, BASE_URL };
+module.exports = { PLANS, consentText, recordRefusal, consentProof, createBusiness, createRequest, processDue, runRetention, eraseRequest, optOutByToken, optOutByContact, stats, googleUrl, messagePath, usedThisMonth, BASE_URL };
 
 // ---------- registrace (zkušební doba) ----------
 const TRIAL_DAYS = 7;

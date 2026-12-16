@@ -194,7 +194,7 @@ async function handler(req, res) {
       const r = core.createRequest(b, { staffId: Number(body.staff_id) || null, contactName: body.name, contact: body.contact, method: 'client_self',
         ipHash: hashContact('ip|' + ipOf(req)), consent: body.consent === true || body.consent === 'true' || body.consent === 'on' });
       if (r.error) return json(res, 422, { error: r.error });
-      return json(res, 201, { ok: true, delayMinutes: b.delay_minutes, rateUrl: `/r/${r.token}` });
+      return json(res, 201, { ok: true, delayMinutes: b.delay_minutes, rateUrl: core.messagePath(b, { token: r.token, staff_id: Number(body.staff_id) || null }) });
     }
     if ((a = p.match(/^\/qr\/([\w-]+)\.svg$/))) { // QR kód odkazu pro klienta; ?s=<id zaměstnance> předvybere zaměstnance
       const b = bizBy('public_key', a[1]); if (!b) return send(res, 404, 'Nenalezeno', 'text/plain');
@@ -257,7 +257,7 @@ async function handler(req, res) {
       const want = u.searchParams.get('t');
       const t = targets.find((x) => x.id === want) || targets[0];   // jen cíle, které firma povolila
       const url = t && core.targetUrl(biz, stf, t.id); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
-      db.prepare('UPDATE requests SET google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), t.id, r.id);
+      db.prepare('UPDATE requests SET opened_at=COALESCE(opened_at,?), google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), now(), t.id, r.id);
       return send(res, 302, '', 'text/plain', { Location: url });
     }
 
@@ -309,6 +309,7 @@ async function handler(req, res) {
         db.prepare(`UPDATE businesses SET name=?, place_id=?, channel=?, fallback=?, delay_minutes=?, reminder_days=?, retention_days=?, sms_sender=?, custom_line=?, weekly_report=?, strip_diacritics=?, owner_email=?, consent_staff_entry=?, consent_paper=?, widget_enabled=?, review_target=?, use_staff=? WHERE id=?`)
           .run(String(s.name || b.name).slice(0, 80), gt.value, ch, flag(s.fallback, b.fallback), clamp(s.delay_minutes, 0, 4320, b.delay_minutes), clamp(s.reminder_days, 0, 14, b.reminder_days),
             clamp(s.retention_days, 7, 365, b.retention_days), s.sms_sender === undefined ? b.sms_sender : ((s.sms_sender || '').slice(0, 11) || null), customLine, flag(s.weekly_report, b.weekly_report), flag(s.strip_diacritics, b.strip_diacritics), s.owner_email === undefined ? b.owner_email : ((s.owner_email || '').trim() || null), flag(s.consent_staff_entry, b.consent_staff_entry), flag(s.consent_paper, b.consent_paper), flag(s.widget_enabled, b.widget_enabled), rt, flag(s.use_staff, b.use_staff), b.id);
+        if (s.link_mode === 'google' || s.link_mode === 'rate') db.prepare('UPDATE businesses SET link_mode=? WHERE id=?').run(s.link_mode, b.id);
         return json(res, 200, { ok: true });
       }
       if (what === 'checkout' && m === 'POST') { // výběr tarifu → platební brána

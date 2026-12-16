@@ -34,7 +34,7 @@ const { start } = require('../src/server');
   // odeslání
   await core.processDue();
   const sms = outbox.find((m) => m.channel === 'sms' && m.to === '+420777123456');
-  assert.ok(sms && /\/r\/[\w-]+/.test(sms.text) && /\/o\/[\w-]+/.test(sms.text)); assert.ok(!/[ěščřžýáíéúůťďň]/i.test(sms.text), 'bez diakritiky'); step('SMS odešla (odkaz na hodnocení + odhlášení, bez diakritiky)');
+  assert.ok(sms && /\/[rg]\/[\w-]+/.test(sms.text) && /\/o\/[\w-]+/.test(sms.text)); assert.ok(!/[ěščřžýáíéúůťďň]/i.test(sms.text), 'bez diakritiky'); step('SMS odešla (odkaz na hodnocení + odhlášení, bez diakritiky)');
   assert.equal(outbox.filter((m) => m.channel === 'email' && m.to === 'anna@example.cz').length, 1); step('e-mail odešel');
 
   // zákazník
@@ -71,7 +71,7 @@ const { start } = require('../src/server');
   assert.equal((await cpost({ contact: '603555111' })).status, 422); step('klient bez zaškrtnutého souhlasu: nic se nevytvoří');
   assert.equal((await cpost({ contact: '603555111', consent: true, website: 'bot' })).status, 201);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM requests WHERE contact_value='+420603555111'").get().c, 0); step('honeypot: bot se tváří, že uspěl, ale nic se nevytvoří');
-  const crs = await cpost({ contact: '603 555 111', name: 'Klára', staff_id: staffId, consent: true }); assert.equal(crs.status, 201); assert.ok(/^\/r\/[\w-]+$/.test((await crs.json()).rateUrl));
+  const crs = await cpost({ contact: '603 555 111', name: 'Klára', staff_id: staffId, consent: true }); assert.equal(crs.status, 201); assert.ok(/^\/[rg]\/[\w-]+$/.test((await crs.json()).rateUrl));
   const cr = db.prepare("SELECT * FROM requests WHERE contact_value='+420603555111'").get();
   const ctext = db.prepare('SELECT * FROM consent_texts WHERE id=?').get(cr.consent_text_id);
   assert.equal(cr.consent_method, 'client_self'); assert.ok(cr.consent_at && cr.consent_ip_hash && ctext.text === info.consentText && cr.mood === null); step('souhlas klienta se uloží: způsob, čas, hash IP, přesná verze textu');
