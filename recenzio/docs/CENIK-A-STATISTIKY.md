@@ -77,3 +77,10 @@ Cíle pro posouzení úspěchu pilotu: firmy získají desítky recenzí za prvn
 - Limit SMS za měsíc: 150 / 450 / 900 (zkouška 45 za celou zkoušku). Po vyčerpání se další SMS neodešlou, e-maily fungují dál a majitel dostane upozornění e-mailem (jednou za měsíc).
 - Připomínka se neposílá klientům, kteří už kliknuli na Google.
 - Starší tabulky níže jsou z původních cen.
+
+## Doplňková služba: Správa recenzí (prosinec 2026)
+- Od **1 490 Kč měsíčně** bez DPH, k jakémukoli tarifu (cena podle počtu recenzí; orientačně 1 490 do 20 recenzí, 2 490 do 50).
+- Ručně s pomocí AI: návrh odpovědi připraví Claude, člověk zkontroluje a odešle. Přístup přes roli správce v Google Business Profile (vlastníkem zůstává firma).
+- Domluva s klientem: řešíme interně (hrubý zaměstnanec, nabídka slevy příště) a vždy předem odsouhlasíme postup u špatného hodnocení.
+- Pravidla: odpovědi pravdivé, žádné falešné recenze, žádné odměny za hvězdičky.
+- TODO: doplnit do VOP (odpovědnost, odpovídání jménem firmy), ke kontrole právníkem.

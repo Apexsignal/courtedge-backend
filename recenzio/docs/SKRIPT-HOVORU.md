@@ -28,6 +28,7 @@ Vždy dvě konkrétní možnosti, ne „kdy chcete“. Pokud schůzku nechce: �
 ## Námitky
 | Řeknou | Odpověď |
 |---|---|
+| Nechci recenze vůbec sledovat | „Žádný problém, můžeme je spravovat za vás: odpovídáme hostům vaším jménem a ozveme se jen, když je potřeba něco řešit interně, třeba slevu na příště nebo postup u špatného hodnocení. Od 1 490 Kč měsíčně.“ |
 | Nemáme čas / nezajímá nás | „Rozumím, proto to nastavujeme my za vás. Konkurence recenze sbírá každý den. Stačí 10 minut, [úterý nebo čtvrtek]?“ Pokud odmítne podruhé, poděkovat a ukončit. Stav: Nezájem. |
 | Kolik to stojí? | „Od 1 290 Kč měsíčně, první týden zdarma. V ceně je 100 klientů a 150 SMS měsíčně.“ (tarify: Start 1 290 / Standard 2 190 / Pro 3 290 Kč) |
 | Slibujete 5 hvězdiček? | „Ne, nic neslibujeme. Každý klient dostane stejný odkaz, hodnotí na Googlu sám a podle pravdy. Pomůžeme, aby o recenzi vůbec někdo požádal.“ |
