@@ -208,7 +208,7 @@ async function handler(req, res) {
         .run(String(b.name || '').slice(0, 80), String(b.business || '').slice(0, 120), contact, phone || null, email || null, String(b.note || '').slice(0, 500), now());
       return json(res, 201, { ok: true });
     }
-    if (/^\/video\/plausio-(demo|pribeh)\.mp4$/.test(p)) { // video s podporou Range (Safari/iOS)
+    if (/^\/video\/plausio-demo\.mp4$/.test(p)) { // video s podporou Range (Safari/iOS)
       const f = path.join(PUB, 'video', path.basename(p)); if (!fs.existsSync(f)) return send(res, 404, 'Nenalezeno', 'text/plain');
       const size = fs.statSync(f).size, h = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
       const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
