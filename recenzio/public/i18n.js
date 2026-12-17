@@ -68,7 +68,7 @@
     s.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:600 .78rem system-ui,sans-serif;padding:.35rem .5rem;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;opacity:.92;cursor:pointer;max-width:9.5rem';
     LANGS.forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = NAMES[l]; if (l === lang) o.selected = true; s.appendChild(o); });
     s.onchange = function () { try { localStorage.setItem('plausio_lang', s.value); } catch (e) {} var u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString(); };
-    var st = document.createElement('style'); st.textContent = '@media(max-width:600px){#i18nSw{bottom:6px!important;right:6px!important;padding:.15rem .3rem!important;font-size:.68rem!important;opacity:.7!important;max-width:6.5rem!important;border-radius:7px!important}}'; document.head.appendChild(st);
+    var st = document.createElement('style'); st.textContent = '@media(max-width:600px){#i18nSw{position:static!important;display:block!important;margin:10px auto 14px!important;padding:.3rem .5rem!important;font-size:.75rem!important;opacity:.85!important;max-width:9rem!important}}'; document.head.appendChild(st);
     document.body.appendChild(s);
   }
   window.I18N = {
