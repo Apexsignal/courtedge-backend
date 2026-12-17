@@ -109,13 +109,36 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
       b.reminder_days > 0 ? t + b.delay_minutes * MIN + b.reminder_days * DAY : null, t, method, ct.id, t, ipHash);
   const id = Number(r.lastInsertRowid);
   if (m && m <= 2 && (b.alert_email || b.owner_email)) {
-    providers.send({ channel: 'email', to: b.alert_email || b.owner_email, subject: `Pozor: nižší spokojenost klienta (${b.name})`,
-      text: `Zaměstnanec ${staff?.name || ''} zadal klienta ${contactName || '(bez jména)'} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s prosbou o hodnocení odejde všem klientům stejně.`,
-      business: b, vars: {} }).catch(() => {});
+    const L = OMAIL[b.lang] || OMAIL.cs;
+    providers.send({ channel: 'email', to: b.alert_email || b.owner_email, subject: `${L.alertS} (${b.name})`,
+      text: L.alertT(staff?.name || '', contactName || L.noName, m), business: b, vars: {} }).catch(() => {});
   }
   return { id, token: tok, channel, sendAt: t + b.delay_minutes * MIN, consentVersion: ct.version };
 }
 
+// E-maily majiteli (týdenní přehled, upozornění) v jazyce firmy; cizojazyčné texty jsou návrh bez rodilého mluvčího.
+const OMAIL = {
+  cs: { weekS: 'Plausio: týdenní přehled', alertS: 'Pozor: klient odcházel méně spokojený', noName: '(bez jména)',
+    alertT: (st, c, m) => `Zaměstnanec ${st} zadal klienta ${c} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s odkazem na Google odejde všem klientům stejně.`,
+    weekT: (b, s, u) => `Dobrý den,\n\ntýdenní přehled pro ${b.name} (posledních 7 dní):\n\n• Zadáno klientů: ${s.total}\n• Odesláno zpráv: ${s.sent}\n• Otevřelo odkaz: ${s.opened}\n• Kliklo na Google: ${s.google}\n` +
+      (s.low ? `• K vyřízení: ${s.low} klient(ů) odešlo méně spokojených – doporučujeme se jim ozvat osobně.\n` : '') + (s.top ? `• Nejvíc kliknutí na Google přivedl(a): ${s.top}\n` : '') + `\nPodrobnosti: ${u}\n\nTýdenní přehled vypnete v Nastavení.\nTým Plausio` },
+  sk: { weekS: 'Plausio: týždenný prehľad', alertS: 'Pozor: klient odchádzal menej spokojný', noName: '(bez mena)',
+    alertT: (st, c, m) => `Zamestnanec ${st} zadal klienta ${c} s dojmom ${m}/5. Odporúčame sa klientovi ozvať osobne. Správa s odkazom na Google odíde všetkým klientom rovnako.`,
+    weekT: (b, s, u) => `Dobrý deň,\n\ntýždenný prehľad pre ${b.name} (posledných 7 dní):\n\n• Zadaných klientov: ${s.total}\n• Odoslaných správ: ${s.sent}\n• Otvorilo odkaz: ${s.opened}\n• Kliklo na Google: ${s.google}\n` +
+      (s.low ? `• Na vybavenie: ${s.low} klient(ov) odišlo menej spokojných – odporúčame sa im ozvať osobne.\n` : '') + (s.top ? `• Najviac kliknutí na Google priniesol(a): ${s.top}\n` : '') + `\nPodrobnosti: ${u}\n\nTýždenný prehľad vypnete v Nastaveniach.\nTím Plausio` },
+  en: { weekS: 'Plausio: weekly summary', alertS: 'Heads-up: a customer left less satisfied', noName: '(no name)',
+    alertT: (st, c, m) => `${st} entered customer ${c} with a mood of ${m}/5. We suggest contacting them personally. The message with the Google link goes out to every customer the same way.`,
+    weekT: (b, s, u) => `Hello,\n\nweekly summary for ${b.name} (last 7 days):\n\n• Customers added: ${s.total}\n• Messages sent: ${s.sent}\n• Opened the link: ${s.opened}\n• Clicked through to Google: ${s.google}\n` +
+      (s.low ? `• To follow up: ${s.low} customer(s) left less satisfied – we suggest reaching out personally.\n` : '') + (s.top ? `• Most Google clicks: ${s.top}\n` : '') + `\nDetails: ${u}\n\nYou can turn the weekly summary off in Settings.\nThe Plausio team` },
+  de: { weekS: 'Plausio: Wochenübersicht', alertS: 'Hinweis: Kunde ging weniger zufrieden', noName: '(ohne Namen)',
+    alertT: (st, c, m) => `${st} hat den Kunden ${c} mit einer Stimmung von ${m}/5 erfasst. Wir empfehlen, den Kunden persönlich zu kontaktieren. Die Nachricht mit dem Google-Link geht an alle Kunden gleich.`,
+    weekT: (b, s, u) => `Guten Tag,\n\nWochenübersicht für ${b.name} (letzte 7 Tage):\n\n• Erfasste Kunden: ${s.total}\n• Gesendete Nachrichten: ${s.sent}\n• Link geöffnet: ${s.opened}\n• Zu Google weitergeklickt: ${s.google}\n` +
+      (s.low ? `• Zu bearbeiten: ${s.low} Kunde(n) gingen weniger zufrieden – wir empfehlen, sie persönlich zu kontaktieren.\n` : '') + (s.top ? `• Die meisten Google-Klicks: ${s.top}\n` : '') + `\nDetails: ${u}\n\nDie Wochenübersicht können Sie in den Einstellungen ausschalten.\nIhr Plausio-Team` },
+  pl: { weekS: 'Plausio: podsumowanie tygodnia', alertS: 'Uwaga: klient wyszedł mniej zadowolony', noName: '(bez imienia)',
+    alertT: (st, c, m) => `${st} dodał(a) klienta ${c} z nastrojem ${m}/5. Zalecamy osobisty kontakt z klientem. Wiadomość z linkiem do Google trafia do wszystkich klientów tak samo.`,
+    weekT: (b, s, u) => `Dzień dobry,\n\npodsumowanie tygodnia dla ${b.name} (ostatnie 7 dni):\n\n• Dodani klienci: ${s.total}\n• Wysłane wiadomości: ${s.sent}\n• Otworzyli link: ${s.opened}\n• Kliknęli w Google: ${s.google}\n` +
+      (s.low ? `• Do załatwienia: ${s.low} klient(ów) wyszło mniej zadowolonych – zalecamy kontakt osobisty.\n` : '') + (s.top ? `• Najwięcej kliknięć w Google: ${s.top}\n` : '') + `\nSzczegóły: ${u}\n\nPodsumowanie tygodnia wyłączysz w Ustawieniach.\nZespół Plausio` },
+};
 // Odkaz ve zprávě: rovnou na Google (sledovaný přesměrovávač /g/; při volbě firma/člověk jen dvě tlačítka); hodnotit se na naší stránce nedá, vše vede na Google.
 function messagePath(b, req) {
   const stf = req.staff_id ? db.prepare('SELECT * FROM staff WHERE id=?').get(req.staff_id) : null;
@@ -429,15 +452,13 @@ function pragueNow(t = now()) {
   return { weekday: p.weekday, hour: Number(p.hour) };
 }
 function weeklyStats(b, since) {
-  const rows = db.prepare('SELECT status, opened_at, rating, google_clicked_at, staff_id FROM requests WHERE business_id=? AND created_at>=?').all(b.id, since);
-  const rated = rows.filter((r) => r.rating != null);
+  const rows = db.prepare('SELECT status, opened_at, google_clicked_at, staff_id, mood, handled_at FROM requests WHERE business_id=? AND created_at>=?').all(b.id, since);
   const byStaff = {};
-  for (const r of rated) if (r.staff_id) byStaff[r.staff_id] = (byStaff[r.staff_id] || 0) + 1;
+  for (const r of rows) if (r.staff_id && r.google_clicked_at) byStaff[r.staff_id] = (byStaff[r.staff_id] || 0) + 1;
   const topId = Object.entries(byStaff).sort((x, y) => y[1] - x[1])[0];
   const top = topId ? db.prepare('SELECT name FROM staff WHERE id=?').get(Number(topId[0]))?.name : null;
-  return { total: rows.length, sent: rows.filter((r) => r.status === 'sent').length, opened: rows.filter((r) => r.opened_at).length, rated: rated.length,
-    avg: rated.length ? Math.round(rated.reduce((s, r) => s + r.rating, 0) / rated.length * 10) / 10 : null, google: rows.filter((r) => r.google_clicked_at).length,
-    low: rated.filter((r) => r.rating <= 3).length, top };
+  return { total: rows.length, sent: rows.filter((r) => r.status === 'sent').length, opened: rows.filter((r) => r.opened_at).length,
+    google: rows.filter((r) => r.google_clicked_at).length, low: rows.filter((r) => r.mood != null && r.mood <= 2 && !r.handled_at).length, top };
 }
 async function sendWeeklyReports({ force = false } = {}) {
   const t = now();
@@ -448,11 +469,9 @@ async function sendWeeklyReports({ force = false } = {}) {
     const s = weeklyStats(b, t - 7 * DAY);
     db.prepare('UPDATE businesses SET last_report_at=? WHERE id=?').run(t, b.id);
     if (!s.total) continue;
-    const text = `Dobrý den,\n\ntýdenní přehled Plausia pro ${b.name} (posledních 7 dní):\n\n` +
-      `• Zadáno klientů: ${s.total}\n• Odesláno zpráv: ${s.sent}\n• Otevřelo odkaz: ${s.opened}\n• Ohodnotilo: ${s.rated}${s.avg ? ` (průměr ${String(s.avg).replace('.', ',')} ★)` : ''}\n• Kliklo na Google: ${s.google}\n` +
-      (s.low ? `• Nižší hodnocení (1–3 ★): ${s.low}. Doporučujeme se jim ozvat osobně.\n` : '') + (s.top ? `• Nejvíc hodnocení sbírá: ${s.top}\n` : '') +
-      `\nPodrobnosti: ${BASE_URL()}/a/${b.admin_key}\n\nTýdenní report vypnete v Nastavení.\nTým Plausio`;
-    try { await providers.send({ channel: 'email', to: b.owner_email, subject: `Plausio: týdenní přehled – ${b.name}`, text, business: b, vars: {} }); n++; } catch (e) { console.error('weekly', e.message); }
+    const L = OMAIL[b.lang] || OMAIL.cs;
+    const text = L.weekT(b, s, `${BASE_URL()}/a/${b.admin_key}`);
+    try { await providers.send({ channel: 'email', to: b.owner_email, subject: `${L.weekS} – ${b.name}`, text, business: b, vars: {} }); n++; } catch (e) { console.error('weekly', e.message); }
   }
   return n;
 }

@@ -267,6 +267,9 @@ const { start } = require('../src/server');
   const ob0 = outbox.length; await core.sendWeeklyReports({ force: true });
   assert.ok(outbox.slice(ob0).some((m) => m.to === 'limit@salon.cz')); assert.ok(db.prepare('SELECT last_report_at l FROM businesses WHERE id=?').get(lb.id).l);
   const ob1 = outbox.length; await core.sendWeeklyReports({ force: true }); assert.equal(outbox.length, ob1); step('týdenní report: odešel jednou');
+  { const wk = outbox.slice(ob0).find((m) => m.to === 'limit@salon.cz' && /přehled/.test(m.subject || '')); assert.ok(wk && !/★|Ohodnotilo/.test(wk.text) && /Kliklo na Google/.test(wk.text)); step('týdenní report: bez hodnocení, česky'); }
+  db.prepare("UPDATE businesses SET last_report_at=NULL, lang='en' WHERE id=?").run(lb.id); { const o = outbox.length; await core.sendWeeklyReports({ force: true }); const m = outbox.slice(o).find((x) => x.to === 'limit@salon.cz'); assert.ok(m && /weekly summary/.test(m.subject) && /Clicked through to Google/.test(m.text)); step('týdenní report: anglicky'); }
+  db.prepare("UPDATE businesses SET lang='cs' WHERE id=?").run(lb.id);
   db.prepare("UPDATE businesses SET last_report_at=NULL, weekly_report=0 WHERE id=?").run(lb.id); const ob2 = outbox.length; await core.sendWeeklyReports({ force: true }); assert.equal(outbox.length, ob2); step('týdenní report respektuje vypnutí');
   delete process.env.OPERATOR_KEY; assert.equal((await fetch(U('/op/abcdefghijklmnop1234'))).status, 404); step('provozní přehled bez klíče → 404');
   // --- země a jazyky ---
