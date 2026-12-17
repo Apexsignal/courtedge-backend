@@ -15,6 +15,6 @@
 const post=(u,o)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(async r=>({ok:r.ok,d:await r.json()}));
 document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const m=document.getElementById('m');
 const {ok,d}=await post('/api/partner/signup',{name:n.value,ico:i.value,email:e.value,phone:ph.value,note:no.value,agree:c.checked,website:w.value});
-m.textContent=ok?d.message:(d.error||'Nepodařilo se odeslat.')};
+m.textContent=ok?d.message:(d.error||T('Nepodařilo se odeslat.'))};
 document.getElementById('r').onsubmit=async ev=>{ev.preventDefault();const {d}=await post('/api/partner/recover',{email:re.value});document.getElementById('rm').textContent=d.message||d.error};
-</script></div></body></html>
+</script></div><script src="/i18n.js"></script><script src="/i18n-client.js"></script><script src="/i18n-rest.js"></script></body></html>

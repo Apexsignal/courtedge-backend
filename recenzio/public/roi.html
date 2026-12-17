@@ -10,7 +10,7 @@
 <ul><li>Recenze čtou téměř všichni, takže firma bez nich nebo s málo recenzemi je pro většinu lidí podezřelá.</li>
 <li>Počet a hodnocení recenzí patří podle odborníků mezi hlavní faktory pořadí v mapách (<a href="https://whitespark.ca/local-search-ranking-factors/" target="_blank" rel="noopener">průzkum Whitespark ↗</a>).</li>
 <li>Recenze nepíšou spokojení lidé sami od sebe. Musíte se zeptat, ve správnou chvíli a jednoduše.</li></ul>
-<p class="muted">Poctivě: <a href="https://papers.ssrn.com/abstract=1928601" target="_blank" rel="noopener">studie z Harvardu</a> se týká restaurací na Yelpu v USA, není to měření pro české kadeřnictví na Googlu. Berte ji jako řád velikosti, ne slib. Vlastní čísla získáme z pilotu.</p></div>
+<p class="muted">Poctivě: <a href="https://papers.ssrn.com/abstract=1928601" target="_blank" rel="noopener">studie z Harvardu</a> se týká restaurací na Yelpu v USA, není to měření pro české kadeřnictví na Googlu. Berte ji jako řád velikosti, ne slib. Vlastní čísla doplníme z provozu.</p></div>
 
 <div class="card"><h2>Kalkulačka návratnosti <span class="muted">(vaše odhady, ne slib)</span></h2>
 <div class="row">
@@ -25,9 +25,14 @@
 <div class="card"><h2>Pro koho</h2><p>Kadeřnictví a barber shopy, kosmetika a masáže, zubaři a fyzioterapeuté, autoservisy a pneuservisy, veterináři, řemeslníci a instalatéři, restaurace a kavárny, ubytování, advokáti a účetní, fitness a studia. Obecně každý, koho lidé hledají v mapách podle okolí.</p></div>
 <p class="muted">Zdroje: <a href="https://www.brightlocal.com/research/local-consumer-review-survey/">BrightLocal Local Consumer Review Survey</a> · <a href="https://papers.ssrn.com/abstract=1928601">Harvard: původní studie (SSRN)</a> · <a href="https://www.library.hbs.edu/working-knowledge/the-yelp-factor-are-consumer-reviews-good-for-business">HBS Working Knowledge – Yelp</a> · <a href="https://whitespark.ca/local-search-ranking-factors/">Whitespark Local Search Ranking Factors</a></p>
 </div>
+<script src="/i18n.js"></script><script src="/i18n-client.js"></script><script src="/i18n-rest.js"></script>
 <script>
-const $=s=>document.querySelector(s),f=n=>Math.round(n).toLocaleString('cs-CZ');
+const $=s=>document.querySelector(s),LG=document.documentElement.lang||'cs',CUR={cs:'Kč',pl:'zł'}[LG]||'€',f=n=>Math.round(n).toLocaleString({cs:'cs-CZ',sk:'sk-SK',en:'en-GB',de:'de-DE',pl:'pl-PL'}[LG]||'cs-CZ');
+const m=n=>f(n)+'\u00a0'+CUR;
 function calc(){const n=+$('#n').value,v=+$('#v').value,u=+$('#u').value/100,p=+$('#p').value;const extra=n*u*v;
-$('#out').innerHTML=`Navíc <b>${(n*u).toFixed(1)}</b> zákazníků měsíčně = <b>${f(extra)} Kč</b> tržeb. Služba stojí ${f(p)} Kč → návratnost <b>${p?(extra/p).toFixed(1):'–'}×</b>.`}
-document.querySelectorAll('input,select').forEach(e=>e.oninput=calc);calc();
+$('#out').innerHTML=T('Navíc <b>{0}</b> zákazníků měsíčně = <b>{1}</b> tržeb. Služba stojí {2} → návratnost <b>{3}×</b>.',(n*u).toFixed(1),m(extra),m(p),p?(extra/p).toFixed(1):'–')}
+function init(){const lg=document.documentElement.lang||'cs';const pr={cs:[990,1790,2490],pl:[169,299,429]}[lg]||[39,69,99];
+ if(lg!=='cs'){[...$('#p').options].forEach((o,i)=>o.value=pr[i]);$('#v').value=lg==='pl'?250:60}
+ calc()}
+document.querySelectorAll('input,select').forEach(e=>e.oninput=calc);calc();addEventListener('load',()=>setTimeout(init,50));
 </script></body></html>
