@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plausio – koho oslovit</title>
+<meta name="claude:search" content="Seznam místních firem k oslovení s hodnocením, počtem recenzí a krátkým popisem. U každé firmy se dá nastavit stav (osloven, schůzka, zájem), datum, e-mail a poznámka. Vypadá jako jednoduchý kontaktní přehled (CRM) s filtry a odkazy na mapu a web.">
+<style>
+:root{--b:#0b5cff;--bg:#f4f6fb;--t:#1d2433;--m:#667}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #dde;padding:10px 14px;z-index:5}
+h1{font-size:18px;margin:0 0 8px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea,button{font:inherit;padding:7px 9px;border:1px solid #c8d0e0;border-radius:8px;background:#fff;color:inherit}
+button{cursor:pointer}.pri{background:var(--b);color:#fff;border-color:var(--b)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{padding:4px 10px;border-radius:99px;background:#eef2fb;border:1px solid #d5ddf0;cursor:pointer;font-size:13px}
+.chip.on{background:var(--b);color:#fff;border-color:var(--b)}
+@media(max-width:700px){header{position:static}select,input{max-width:100%}#fd,#fo,#fs{flex:1 1 100%}}
+main{max-width:980px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid #dde;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.card h2{font-size:17px;margin:0}.sub{color:var(--m);font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#eef2fb;margin-right:4px}
+.sc{background:#e6f6ea;color:#12742e;font-weight:600}
+.why{background:#f6f9ff;border-left:3px solid var(--b);padding:7px 10px;margin:8px 0;font-size:14px}
+.links a{display:inline-block;margin:0 6px 6px 0;padding:6px 11px;border-radius:8px;background:#eef2fb;color:var(--b);text-decoration:none;font-weight:500}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px}.f label{font-size:12px;color:var(--m);display:block}
+.f input,.f select{width:100%}textarea{width:100%;min-height:60px;margin-top:6px}
+.st-Nový{border-left:5px solid #c8d0e0}.st-Osloven,.st-Zavoláno,.st-Mail{border-left:5px solid #f0b400}.st-Schůzka{border-left:5px solid #0b5cff}.st-Zájem,.st-Zákazník{border-left:5px solid #12a150}.st-Nezájem{border-left:5px solid #bbb;opacity:.65}
+.cnt{color:var(--m);font-size:13px;margin:6px 0}.hint{font-size:12px;color:var(--m)}
+</style></head><body>
+<header><h1>Plausio – koho oslovit (Praha)</h1>
+<div class="row"><input id="q" placeholder="Hledat název, adresu, poznámku…" style="flex:1;min-width:180px">
+<select id="fo"><option value="">Všechny obory</option></select><select id="fd"><option value="">Všechny části Prahy</option></select>
+<select id="fs"><option value="s">Řadit: nejlepší kandidáti</option><option value="c">Nejméně recenzí</option><option value="g">Nejlepší hodnocení</option><option value="u">Naposledy změněno</option></select>
+<label class="sub"><input type="checkbox" id="hide" checked> schovat „Nezájem“</label></div>
+<div class="row" style="margin-top:6px"><span class="sub">Min. skóre</span><input id="ms" type="number" value="60" style="width:70px"><button id="exc">Zkopírovat kontakty (CSV)</button><span class="sub" id="sync"></span></div>
+<div class="chips" id="chips"></div></header>
+<main><div class="cnt" id="cnt"></div><div id="list"></div><p class="hint">Stavy a poznámky se ukládají k vašemu účtu, takže jsou vidět na telefonu i na počítači (když se přihlásíte stejně). Údaje o firmách pocházejí z Google Maps a veřejných zdrojů, u firem ověřte aktuálnost před oslovením. E-mail s nabídkou posílejte jen po souhlasu (viz pole „Souhlas s e-mailem“).</p></main>
+<script>
+const D=/*DATA*/[];const ST=['Nový','Osloven','Zavoláno','Mail odeslán','Schůzka domluvena','Zájem / zkouška','Zákazník','Nezájem'];
+let S={};let fst='';let ftop=false;let DB=null;const T={};
+try{Object.assign(S,JSON.parse(localStorage.getItem('plausio_prospekty_v1')||'{}'))}catch(e){}
+const $=id=>document.getElementById(id);const sv=id=>{try{localStorage.setItem('plausio_prospekty_v1',JSON.stringify(S))}catch(e){}
+ if(DB&&id){clearTimeout(T[id]);T[id]=setTimeout(()=>{DB.doc('firm/'+id).set(S[id]).then(()=>{$('sync').textContent='Uloženo '+new Date().toLocaleTimeString('cs-CZ')}).catch(()=>{$('sync').textContent='Uložení se nepovedlo'})},500)}};
+(async()=>{try{const db=await claude.use('db');if(!db)return;const snap=await db.collection('firm').get();snap.docs.forEach(d=>{S[d.id]=Object.assign({},S[d.id],d.data())});DB=db;$('sync').textContent='Synchronizováno';render()}catch(e){}})();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+[...new Set(D.map(x=>x.o))].sort().forEach(o=>$('fo').add(new Option(o,o)));
+[...new Set(D.map(x=>x.d))].sort().forEach(o=>$('fd').add(new Option(o,o)));
+const stc=x=>(S[x.id]||{}).st||'Nový',cls=s=>s.split(' ')[0];
+function chips(){const c={};D.forEach(x=>c[stc(x)]=(c[stc(x)]||0)+1);$('chips').innerHTML=`<span class="chip ${ftop?'on':''}" data-top="1">⭐ TOP doporučení ${D.filter(x=>x.top).length}</span>`+['',...ST].map(s=>`<span class="chip ${fst===s?'on':''}" data-s="${s}">${s||'Vše'} ${s?(c[s]||0):''}</span>`).join('');
+ $('chips').querySelectorAll('.chip').forEach(e=>e.onclick=()=>{if(e.dataset.top){ftop=!ftop;if(ftop)fst='';}else{fst=e.dataset.s;ftop=false}render()});}
+function render(){chips();const q=$('q').value.toLowerCase(),o=$('fo').value,d=$('fd').value,ms=+$('ms').value||0,h=$('hide').checked,so=$('fs').value;
+ let L=D.filter(x=>{const s=S[x.id]||{};return (ftop?!!x.top:x.s>=ms)&&(!o||x.o==o)&&(!d||x.d==d)&&(!fst||stc(x)==fst)&&!(h&&!fst&&stc(x)=='Nezájem')&&(!q||(x.n+' '+x.a+' '+(s.note||'')).toLowerCase().includes(q))});
+ L.sort((a,b)=>ftop?a.top-b.top:so=='c'?a.c-b.c:so=='g'?b.g-a.g:so=='u'?((S[b.id]||{}).ts||0)-((S[a.id]||{}).ts||0):b.s-a.s);
+ $('cnt').textContent=`Zobrazeno ${Math.min(L.length,100)} z ${L.length} firem (celkem ${D.length})`;
+ $('list').innerHTML=L.slice(0,100).map(x=>{const s=S[x.id]||{};const w=x.w&&!/^https?:\/\//.test(x.w)?'http://'+x.w:x.w;
+ return `<div class="card st-${cls(stc(x))}" data-id="${x.id}"><div class="row" style="justify-content:space-between"><h2>${esc(x.n)}</h2><span>${x.top?`<span class="badge" style="background:#fff3c4">⭐ TOP #${x.top}</span>`:''}<span class="badge sc">skóre ${x.s}</span></span></div>
+ <div class="sub">${esc(x.o)} · ${esc(x.a)}</div><div style="margin:4px 0"><span class="badge">★ ${String(x.g).replace('.',',')}</span><span class="badge">${x.c} recenzí</span><span class="badge">${esc(x.d)}</span></div>
+ ${x.tw?`<div class="why" style="background:#fffbe6;border-color:#e6b800"><b>${esc(x.tw)}</b></div>`:''}${x.why?`<div class="why">${esc(x.why)}</div>`:''}
+ <div class="links"><a href="${esc(x.m)}" target="_blank" rel="noopener">Google mapa a recenze</a>${w?`<a href="${esc(w)}" target="_blank" rel="noopener">Web</a>`:''}${x.t?`<a href="tel:${esc(x.t.replace(/\s/g,''))}">Zavolat ${esc(x.t)}</a>`:''}</div>
+ <div class="f"><div><label>Stav</label><select data-k="st">${ST.map(t=>`<option ${t==stc(x)?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div><label>Datum schůzky</label><input type="datetime-local" data-k="mt" value="${esc(s.mt||'')}"></div>
+ <div><label>E-mail (jen po souhlasu)</label><input type="email" data-k="em" value="${esc(s.em||'')}"></div>
+ <div><label>Souhlas s e-mailem</label><select data-k="co"><option value="">neví se</option><option ${s.co=='ano'?'selected':''} value="ano">ano (kdy: viz poznámka)</option><option ${s.co=='ne'?'selected':''} value="ne">ne</option></select></div></div>
+ <textarea data-k="note" placeholder="Poznámka (co jsme si řekli, kdy zavolat znovu…)">${esc(s.note||'')}</textarea>
+ <div class="hint">${s.ts?'Naposledy změněno: '+new Date(s.ts).toLocaleString('cs-CZ'):'Zatím bez změn'}${s.sd?' · stav od: '+new Date(s.sd).toLocaleDateString('cs-CZ'):''}</div></div>`}).join('')||'<p>Nic nenalezeno.</p>';}
+$('list').addEventListener('change',e=>{const c=e.target.closest('.card');if(!c||!e.target.dataset.k)return;const id=c.dataset.id,s=S[id]=S[id]||{};
+ s[e.target.dataset.k]=e.target.value;s.ts=Date.now();if(e.target.dataset.k=='st')s.sd=Date.now();sv(id);if(e.target.dataset.k=='st')render();});
+$('list').addEventListener('input',e=>{if(e.target.dataset.k=='note'){const id=e.target.closest('.card').dataset.id,s=S[id]=S[id]||{};s.note=e.target.value;s.ts=Date.now();sv(id);}});
+['q','fo','fd','fs','hide','ms'].forEach(i=>$(i).addEventListener('input',render));
+$('exc').onclick=async()=>{const r=[['Firma','Obor','Adresa','Telefon','Web','Mapa','Stav','Schůzka','E-mail','Souhlas','Poznámka']];D.forEach(x=>{const s=S[x.id];if(s&&(s.st||s.note||s.em))r.push([x.n,x.o,x.a,x.t,x.w,x.m,s.st||'',s.mt||'',s.em||'',s.co||'',s.note||''])});
+ const t=r.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(t);$('sync').textContent='Zkopírováno ('+(r.length-1)+' firem)'}catch(e){$('sync').textContent='Kopírování se nepovedlo'}};
+render();
+</script></body></html>
