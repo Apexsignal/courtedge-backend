@@ -21,6 +21,10 @@ Pro vás to znamená, že se vaše dobrá práce na Googlu víc projeví a noví
 ## 3. Jedna otázka (volitelně, 10 s)
 Jen jedna, ne víc: „Jak často se teď po návštěvě klientů na recenzi ptáte?“ Poslouchat a zapsat. Pokud mluví o tom, že si nestíhají, navázat: „Právě to za vás převezmeme.“
 
+## 4. Závěr – převzít vedení (10 s)
+„Zastavím se u vás [úterý v 10:00] nebo [čtvrtek v 14:00]? Nastavím vám to na telefonu, zabere to 10 minut a týden to máte zdarma. Který den vám sedí?“
+Vždy dvě konkrétní možnosti, ne „kdy chcete“. Pokud schůzku nechce: „Pak vám pošlu krátkou ukázku e-mailem. Smím?“ (až po ano, souhlas zapsat)
+
 ## Námitky
 | Řeknou | Odpověď |
 |---|---|
