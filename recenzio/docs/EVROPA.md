@@ -34,4 +34,5 @@ Na webu ani v prospektu proto nepíšeme „funguje v celé Evropě“, ale „p
 
 ## Stav k poslední úpravě
 - Hotovo: 5 jazyků, země firmy, měny, souhlas podle jazyka, zákaz ústního souhlasu v DE/AT/ostatní, podklady pro právníka (`PODKLADY-PRO-PRAVNIKA.md`).
-- Stále jen česky: úvodní stránka, e-maily majitelům, stránky podle oborů, partnerské stránky, widget.
+- Úvodní stránka je přeložená do sk, en, de, pl (ceny v EUR/PLN, kalkulačka návratnosti se v jiných jazycích skrývá, video zůstává české). Uvítací e-mail majiteli je v jazyce firmy.
+- Stále jen česky: týdenní report a další e-maily majitelům, stránky podle oborů, partnerské stránky, kalkulačka, souhlas.html, widget.
