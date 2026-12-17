@@ -8,24 +8,25 @@
 <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px;font-size:.78rem"><div class="kpi"><b id="ac">–</b>nasbíraná provize (odhad)</div><div class="kpi"><b id="po">–</b>již vyplaceno</div><div class="kpi"><b id="ba">–</b>k vyplacení</div></div>
 <div class="card"><h2>Vaše firmy</h2><table id="t"></table><p class="muted" id="note"></p></div>
 <div class="card"><h2>Výplaty</h2><table id="pt"></table><form id="sf" style="margin-top:10px"><label>Číslo účtu / IBAN pro výplatu</label><input id="ib" style="width:100%"><button style="margin-top:8px">Uložit</button> <span id="sm" class="muted"></span></form></div>
+<script src="/i18n.js"></script><script src="/i18n-partner.js"></script>
 <script>
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dt=t=>new Date(t).toLocaleDateString('cs-CZ'),K=location.pathname.split('/')[2],mo=o=>Object.entries(o||{}).map(([c,v])=>v.toLocaleString('cs-CZ')+' '+c).join(' + ')||'0';
-const ST={sent:'odesláno',registered:'zaregistrovala se (zkušební doba)',paying:'platí'};
+const ST={sent:T('odesláno'),registered:T('zaregistrovala se (zkušební doba)'),paying:T('platí')};
 function load(){
 fetch('/api/partner/'+K).then(r=>r.json()).then(d=>{
  if(d.error){h.textContent=d.error;return}
- h.textContent='Partner: '+d.name;l.value=d.link;s.textContent=d.signups;p.textContent=d.paying;
+ h.textContent=T('Partner: {0}',d.name);l.value=d.link;s.textContent=d.signups;p.textContent=d.paying;
  const m=Object.entries(d.monthly).map(([c,v])=>v.toLocaleString('cs-CZ')+' '+c).join(' + ');c.textContent=m||'0';
- t.innerHTML='<tr><th>Firma<th>Registrace<th>Tarif<th>Provize / měsíc</tr>'+d.firms.map(x=>`<tr><td>${e(x.name)}<td>${dt(x.since)}<td>${x.paying?e(x.plan):'zkušební doba'}<td>${x.commission?x.commission.toLocaleString('cs-CZ')+' '+x.currency:'–'}</tr>`).join('');
+ t.innerHTML='<tr><th>'+T('Firma')+'<th>'+T('Registrace')+'<th>'+T('Tarif')+'<th>'+T('Provize / měsíc')+'</tr>'+d.firms.map(x=>`<tr><td>${e(x.name)}<td>${dt(x.since)}<td>${x.paying?e(x.plan):T('zkušební doba')}<td>${x.commission?x.commission.toLocaleString('cs-CZ')+' '+x.currency:'–'}</tr>`).join('');
  ac.textContent=mo(d.accrued);po.textContent=mo(d.paidOut);ba.textContent=mo(d.balance);ib.value=d.iban||'';
- iv.innerHTML=d.invites.length?'<tr><th>Komu<th>Stav<th>Provize / měsíc<th>Odkaz</tr>'+d.invites.map(x=>`<tr><td>${e(x.label)}<td>${ST[x.status]}${x.firm?'<br><small>'+e(x.firm)+'</small>':''}<td>${x.commission?x.commission.toLocaleString('cs-CZ')+' '+x.currency:'–'}<td><button type="button" class="sec" data-l="${location.origin}/registrace?ref=${d.code}&i=${e(x.code)}">Kopírovat</button></tr>`).join(''):'';
- document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.l);b.textContent='Zkopírováno'});
- pt.innerHTML=d.payouts.length?'<tr><th>Kdy<th>Částka<th>Poznámka</tr>'+d.payouts.map(x=>`<tr><td>${dt(x.paid_at)}<td>${x.amount.toLocaleString('cs-CZ')} ${x.currency}<td>${e(x.note||'')}</tr>`).join(''):'<tr><td class="muted">Zatím žádná výplata.</td></tr>';
- note.textContent=`Provize ${d.rate_pct} % z ceny tarifu po dobu ${d.months} měsíců od prvního zaplacení. Částky jsou odhad. Vyplácí se jen za platby, které firma skutečně zaplatila, na základě vaší faktury.`;
+ iv.innerHTML=d.invites.length?'<tr><th>'+T('Komu')+'<th>'+T('Stav')+'<th>'+T('Provize / měsíc')+'<th>'+T('Odkaz')+'</tr>'+d.invites.map(x=>`<tr><td>${e(x.label)}<td>${ST[x.status]}${x.firm?'<br><small>'+e(x.firm)+'</small>':''}<td>${x.commission?x.commission.toLocaleString('cs-CZ')+' '+x.currency:'–'}<td><button type="button" class="sec" data-l="${location.origin}/registrace?ref=${d.code}&i=${e(x.code)}">${T('Kopírovat')}</button></tr>`).join(''):'';
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.l);b.textContent=T('Zkopírováno')});
+ pt.innerHTML=d.payouts.length?'<tr><th>'+T('Kdy')+'<th>'+T('Částka')+'<th>'+T('Poznámka')+'</tr>'+d.payouts.map(x=>`<tr><td>${dt(x.paid_at)}<td>${x.amount.toLocaleString('cs-CZ')} ${x.currency}<td>${e(x.note||'')}</tr>`).join(''):'<tr><td class="muted">'+T('Zatím žádná výplata.')+'</td></tr>';
+ note.textContent=T('Provize {0} % z ceny tarifu po dobu {1} měsíců od prvního zaplacení. Částky jsou odhad. Vyplácí se jen za platby, které firma skutečně zaplatila, na základě vaší faktury.',d.rate_pct,d.months);
 });}
 load();
-nf.onsubmit=async ev=>{ev.preventDefault();const r=await fetch('/api/partner/'+K+'/invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:nl.value})});const j=await r.json();nm.textContent=r.ok?('Odkaz: '+j.link):(j.error||'Chyba');if(r.ok){nl.value='';load()}};
-sf.onsubmit=async ev=>{ev.preventDefault();await fetch('/api/partner/'+K+'/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({iban:ib.value})});sm.textContent='Uloženo'};
-cp.onclick=()=>{navigator.clipboard?.writeText(l.value);cp.textContent='Zkopírováno'};
+nf.onsubmit=async ev=>{ev.preventDefault();const r=await fetch('/api/partner/'+K+'/invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:nl.value})});const j=await r.json();nm.textContent=r.ok?(T('Odkaz: {0}',j.link)):(j.error||T('Chyba'));if(r.ok){nl.value='';load()}};
+sf.onsubmit=async ev=>{ev.preventDefault();await fetch('/api/partner/'+K+'/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({iban:ib.value})});sm.textContent=T('Uloženo')};
+cp.onclick=()=>{navigator.clipboard?.writeText(l.value);cp.textContent=T('Zkopírováno')};
 </script></div></body></html>
