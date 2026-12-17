@@ -606,11 +606,11 @@ I18N.add({
 "Erneut versuchen",
 "Spróbuj ponownie"
 ],
-"Ukázka · 1 min 18 s": [
-"Ukážka · 1 min 18 s",
-"Demo · 1 min 18 s",
-"Beispiel · 1 min 18 s",
-"Przykład · 1 min 18 s"
+"Ukázka · 1 min 28 s": [
+"Ukážka · 1 min 28 s",
+"Demo · 1 min 28 s",
+"Beispiel · 1 min 28 s",
+"Przykład · 1 min 28 s"
 ],
 "Podívejte se, jak to funguje.": [
 "Pozrite sa, ako to funguje.",
