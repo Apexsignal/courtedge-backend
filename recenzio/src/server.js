@@ -153,7 +153,7 @@ async function handler(req, res) {
     // ---------- widget pro web firmy ----------
     if ((a = p.match(/^\/(i18n(?:-[a-z]+)?)\.js$/))) return send(res, 200, fs.readFileSync(path.join(PUB, a[1] + '.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (p === '/consent-banner.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'consent-banner.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
-    if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/robots.txt') return send(res, 200, `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: anthropic-ai\nUser-agent: Google-Extended\nUser-agent: CCBot\nUser-agent: Bytespider\nUser-agent: Amazonbot\nUser-agent: AhrefsBot\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: PetalBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /a/\nDisallow: /s/\nDisallow: /p/\nDisallow: /c/\nDisallow: /k/\nDisallow: /r/\nDisallow: /o/\nDisallow: /q/\nDisallow: /op/\nDisallow: /api/\nSitemap: ${SITE()}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     // ---------- provozní přehled pro provozovatele (jen s tajným klíčem z OPERATOR_KEY) ----------
     if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/(?:overview|partner|payout|decision)$/))) {
       const key = process.env.OPERATOR_KEY || '';
@@ -249,6 +249,7 @@ async function handler(req, res) {
     // ---------- souhlas zadaný klientem (QR / odkaz) ----------
     if ((a = p.match(/^\/k\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'consent.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/p\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'poster.html') : send(res, 404, 'Nenalezeno', 'text/plain');
+    if ((a = p.match(/^\/c\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'karty.html') : send(res, 404, 'Nenalezeno', 'text/plain'); // karty s QR: celá firma nebo jeden zaměstnanec (?s=<id>)
     if ((a = p.match(/^\/api\/consent\/([\w-]+)\/info$/)) && m === 'GET') {
       const b = bizBy('public_key', a[1]); if (!b) return json(res, 404, { error: 'Odkaz není platný.' });
       const sel = Number(u.searchParams.get('s')) || null;

@@ -158,7 +158,7 @@ const { start } = require('../src/server');
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');
   const csv = await (await fetch(U(`/api/admin/${b.admin_key}/export`))).text(); assert.ok(csv.includes('zpusob_souhlasu') && csv.includes('client_self') && csv.includes('staff_verbal')); step('export obsahuje způsob a čas souhlasu');
-  for (const pg of [`/k/${pub}`, `/p/${pub}`]) assert.equal((await fetch(U(pg))).status, 200, pg);
+  for (const pg of [`/k/${pub}`, `/p/${pub}`, `/c/${pub}`]) assert.equal((await fetch(U(pg))).status, 200, pg);
   assert.equal((await fetch(U('/k/neexistuje'))).status, 404); step('stránka souhlasu a plakát se načtou, neplatný odkaz = 404');
 
   // administrace
