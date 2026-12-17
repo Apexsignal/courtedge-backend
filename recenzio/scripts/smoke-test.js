@@ -152,7 +152,8 @@ const { start } = require('../src/server');
   delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; step('platby: checkout v Kč, webhook jen s platným podpisem, aktivace i zrušení tarifu');
   // měření a zásady: utm se uloží, stránky se načtou
   const ut = core.signup({ name: 'Z reklamy', email: 'reklama@example.cz', utm_source: 'google', utm_campaign: 'test1<script>' }).business; const ub = db.prepare('SELECT utm_source s, utm_campaign c FROM businesses WHERE id=?').get(ut.id); assert.deepEqual([ub.s, ub.c], ['google', 'test1script']);
-  for (const pth of ['/soukromi', '/podminky', '/souhlas', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); step('zásady ochrany údajů, lišta cookies a měření (utm) fungují');
+  for (const pth of ['/soukromi', '/podminky', '/vop', '/zpracovani', '/souhlas', '/consent-banner.js', '/config.js']) assert.equal((await fetch(U(pth))).status, 200); { const v = await (await fetch(U('/vop'))).text(); assert.ok(v.includes('05010276') && v.includes('info@plausio.cz') && v.includes('Libínská 3127/1')); const z = await (await fetch(U('/zpracovani'))).text(); assert.ok(z.includes('čl. 28') && z.includes('05010276')); const pr = await (await fetch(U('/soukromi'))).text(); assert.ok(pr.includes('05010276') && !pr.includes('[DOPLNIT: obchodní jméno')); }
+  step('obchodní podmínky a zpracování údajů s údaji provozovatele; zásady ochrany údajů, lišta cookies a měření (utm) fungují');
   // QR a plakát
   const svg = await fetch(U(`/qr/${pub}.svg?s=${staffId}`)); const svgT = await svg.text();
   assert.equal(svg.headers.get('content-type'), 'image/svg+xml'); assert.ok(svgT.includes('<svg') && svgT.length > 1000); step('QR kód se generuje (SVG)');

@@ -117,6 +117,8 @@ async function handler(req, res) {
     if (p === '/' || p === '/roi' || p === '/app' || p === '/registrace') return page(res, { '/': 'index.html', '/app': 'app.html', '/roi': 'roi.html', '/registrace': 'signup.html' }[p]);
     if (p === '/soukromi') return page(res, 'privacy.html');
     if (p === '/podminky') return page(res, 'terms.html');
+    if (p === '/vop') return page(res, 'vop.html');
+    if (p === '/zpracovani') return page(res, 'zpracovani.html');
     if (p === '/souhlas') return page(res, 'souhlas.html');
     if (p === '/config.js') return send(res, 200, `window.PLAUSIO_CFG=${JSON.stringify({ gtag: /^(G|AW)-[A-Z0-9]+$/i.test(process.env.GTAG_ID || '') ? process.env.GTAG_ID : null, adsLabel: /^[\w-]+$/.test(process.env.GADS_SIGNUP_LABEL || '') ? process.env.GADS_SIGNUP_LABEL : null })};`, 'application/javascript; charset=utf-8', { 'Cache-Control': 'no-cache' });
     if (p === '/api/recover' && m === 'POST') { // „ztratil jsem odkaz“: pošleme odkazy na e-mail majitele (odpověď je vždy stejná)
@@ -185,7 +187,7 @@ async function handler(req, res) {
         leads: db.prepare('SELECT id, name, business, phone, email, contact, note, created_at FROM leads ORDER BY id DESC LIMIT 100').all(),
       });
     }
-    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/partneri', '/obory', ...require('./obory').list().map((o) => '/obor/' + o.slug), '/roi', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/registrace', '/kontrola', '/partneri', '/obory', ...require('./obory').list().map((o) => '/obor/' + o.slug), '/roi', '/vop', '/zpracovani', '/souhlas', '/soukromi', '/podminky'].map((x) => `<url><loc>${SITE()}${x === '/' ? '/' : x}</loc></url>`).join('\n')}\n</urlset>\n`, 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/widget.js') return send(res, 200, fs.readFileSync(path.join(PUB, 'widget.js')), 'application/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     if ((a = p.match(/^\/w\/([\w-]+)$/))) return bizBy('public_key', a[1]) ? page(res, 'widget.html') : send(res, 404, 'Nenalezeno', 'text/plain');
     if ((a = p.match(/^\/api\/widget\/([\w-]+)$/)) && m === 'GET') {

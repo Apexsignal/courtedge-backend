@@ -45,3 +45,9 @@ Plausio je nástroj pro malé místní firmy. Zaměstnanec nebo majitel zadá ko
 - Zpráva se posílá nejdříve po nastaveném zpoždění (výchozí 10 minut), jedna připomínka po 3 dnech (lze vypnout), každá zpráva obsahuje odkaz pro odhlášení; odpověď STOP odhlásí kontakt.
 - Klient může nechat smazat kontakt přes odkaz „odhlásit“.
 - Přístup do aplikace je jen přes tajné odkazy, žádná hesla; zaměstnanec nevidí administraci.
+
+## Provozovatel a smluvní dokumenty (prosinec)
+- Provozovatel (z veřejného rejstříku ARES): David Novik, IČO 05010276, Libínská 3127/1, Smíchov, 150 00 Praha 5, fyzická osoba podnikající (živnostenský rejstřík). ARES neeviduje registraci k DPH, text uvádí „není plátcem DPH“, před ostrým provozem ověřit.
+- Kontaktní e-mail `info@plausio.cz`: schránku je nutné založit u poskytovatele domény (WEDOS) a nastavit SPF/DKIM/DMARC.
+- Nové stránky: `/vop` (Obchodní podmínky, B2B), `/zpracovani` (Smlouva o zpracování osobních údajů dle čl. 28 GDPR), doplněné `/soukromi` a `/podminky`. Jen česky; ostatní jazyky odkazují na české znění. Vše pracovní znění k revizi advokátem.
+- K doplnění: poskytovatel SMS a e-mailů a region hostingu v seznamu dalších zpracovatelů; lhůta mazání po ukončení (nyní 90 dní), odpovědnost omezená na platby za 3 měsíce, výpovědní doba 1 měsíc.
