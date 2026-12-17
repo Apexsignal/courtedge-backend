@@ -10,6 +10,7 @@ Aplikace je jeden Node.js proces (Node ≥ 22.13) s databází SQLite v jednom s
 |---|---|
 | `BASE_URL` | veřejná adresa s `https://` (do odkazů v SMS a e-mailech) |
 | `OPERATOR_KEY` | tajný klíč (≥16 znaků) pro interní přehled firem, poptávek a objednávek na `/op/<klíč>`; bez něj je stránka vypnutá (404) |
+| `INBOUND_SECRET` | volitelné: tajná hodnota; webhook příchozích SMS (STOP) u poskytovatele pak nastavte na `/webhooks/inbound?s=<hodnota>`, jinak by kdokoli mohl odhlašovat cizí čísla |
 | `DB_FILE` | cesta k databázi na trvalém disku (v Dockeru `/data/plausio.db`) |
 | `HASH_SALT` | dlouhý náhodný řetězec (≥16 znaků), **po prvním nasazení neměnit** (jinak se rozbije seznam odhlášených) |
 | `TRUST_PROXY` | `1` za proxy: IP klienta se bere z poslední hodnoty `X-Forwarded-For` (limity požadavků) |

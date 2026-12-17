@@ -156,7 +156,7 @@ async function handler(req, res) {
     if ((a = p.match(/^\/op\/([\w-]+)$/)) || (a = p.match(/^\/api\/op\/([\w-]+)\/(?:overview|partner|payout|decision)$/))) {
       const key = process.env.OPERATOR_KEY || '';
       const ok = key.length >= 16 && a[1].length === key.length && require('node:crypto').timingSafeEqual(Buffer.from(a[1]), Buffer.from(key));
-      if (!ok) { limited(req, 10, 'op'); return send(res, 404, 'Nenalezeno', 'text/plain'); }
+      if (!ok) { if (limited(req, 10, 'op')) return send(res, 429, 'Příliš mnoho pokusů.', 'text/plain', { 'Retry-After': '60' }); return send(res, 404, 'Nenalezeno', 'text/plain'); }
       if (p.startsWith('/op/')) return page(res, 'op.html');
       if (p.endsWith('/decision') && m === 'POST') {
         const b = await readBody(req); const pt = db.prepare('SELECT * FROM partners WHERE id=?').get(Number(b.id));
@@ -306,13 +306,13 @@ async function handler(req, res) {
       const targets = biz ? core.reviewTargets(biz, stf) : [];
       const want = u.searchParams.get('t');
       const esc = (x) => String(x).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-      if (r && !r.opened_at) db.prepare('UPDATE requests SET opened_at=? WHERE id=?').run(now(), r.id);
+      if (r && !r.opened_at && m === 'GET') db.prepare('UPDATE requests SET opened_at=? WHERE id=?').run(now(), r.id);
       if (!want && targets.length > 1) { // firma nechala klienta vybrat firmu nebo člověka: jen dvě tlačítka, žádné hvězdičky
         return send(res, 200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Plausio</title><script>window.PLAUSIO_LANG_HINT='${r.lang || biz.lang || 'cs'}'</script><script src="/i18n.js"></script><script src="/i18n-client.js"></script><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1f3a;font-family:system-ui,sans-serif"><div style="background:#fff;border-radius:22px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center"><h2 style="margin:0 0 16px;color:#0b1f3a">Koho chcete ohodnotit?</h2>${targets.map((x, i) => `<a href="/g/${a[1]}?t=${x.id}" style="display:block;margin:10px 0;padding:14px;border-radius:12px;text-decoration:none;font-weight:600;${i ? 'border:1px solid #cbd5e1;color:#0b1f3a' : 'background:#2563eb;color:#fff'}">⭐ ${esc(x.label)}</a>`).join('')}</div></body>`, 'text/html; charset=utf-8');
       }
       const t = targets.find((x) => x.id === want) || targets[0];   // jen cíle, které firma povolila
       const url = t && core.targetUrl(biz, stf, t.id); if (!url) return send(res, 404, 'Odkaz na Google není nastaven.', 'text/plain');
-      db.prepare('UPDATE requests SET opened_at=COALESCE(opened_at,?), google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), now(), t.id, r.id);
+      if (m === 'GET') db.prepare('UPDATE requests SET opened_at=COALESCE(opened_at,?), google_clicked_at=COALESCE(google_clicked_at,?), google_target=? WHERE id=?').run(now(), now(), t.id, r.id); // HEAD (náhled odkazu) se nepočítá
       return send(res, 302, '', 'text/plain', { Location: url });
     }
 
@@ -333,6 +333,8 @@ async function handler(req, res) {
     }
     // příchozí SMS „STOP“ (Twilio webhook)
     if (p === '/webhooks/inbound' && m === 'POST') {
+      // volitelná ochrana: nastavíte-li INBOUND_SECRET, musí webhook u poskytovatele končit na ?s=<hodnota> (jinak by kdokoli mohl odhlašovat cizí čísla)
+      if (process.env.INBOUND_SECRET && u.searchParams.get('s') !== process.env.INBOUND_SECRET) return send(res, 403, 'Forbidden', 'text/plain');
       const b = await readBody(req);
       if (/^\s*(stop|konec|odhlasit|odhlásit|unsubscribe)\b/i.test(b.Body || '')) core.optOutByContact(String(b.From || ''));
       return send(res, 200, '<Response/>', 'text/xml');

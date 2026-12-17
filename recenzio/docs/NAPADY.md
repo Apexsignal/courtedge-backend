@@ -12,3 +12,8 @@
 ## 2. Prodej přes partnery – základ hotov (viz `PARTNERI.md`)
 - Doporučení: nejdřív jednoduchý referral/affiliate program (unikátní odkaz, provize za platícího zákazníka), agenturní program až později.
 - Agenturní program potřebuje účet agentury s více firmami, přehled klientů a fakturaci; to zatím neexistuje.
+
+## Kontrola kódu (prosinec) – výsledek
+- Ověřeno: parametrizované SQL, escapování ve všech výpisech (operátor, partner, admin), klíče porovnávané `timingSafeEqual`, limity na registraci/obnovu/žádosti partnerů, honeypoty, self-referral blokovaný, nezschválený partner bez přístupu.
+- Opraveno: limit pokusů na operátorskou stránku se teď opravdu vynucuje (429); HEAD požadavky (náhledy odkazů) se nepočítají jako otevření/kliknutí na `/g/…`; webhook příchozích SMS lze zabezpečit proměnnou `INBOUND_SECRET`.
+- Zbývá (potřebuje rozhodnutí/prostředí): trvalý disk na Renderu (DB se na free plánu maže), živé SMS/e-mail, SPF/DKIM/DMARC, e-maily partnerům jsou jen česky (program je jen pro IČO v ČR).
