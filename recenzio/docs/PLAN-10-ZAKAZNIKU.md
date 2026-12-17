@@ -53,6 +53,12 @@ Hranice: pokud po 40 oslovených nejsou 3 zkoušky, měnit nabídku nebo obor, n
 
 Zásady: žádná odměna za recenzi, žádný výběr jen spokojených (porušuje pravidla Googlu), jen klienti, kteří dali souhlas.
 
-## 7. Rozpočet (odhad, ověřit)
-- Render + disk ~ 500–800 Kč / měsíc, SMS dle poskytovatele (cca 1–1,5 Kč za zprávu), tisk 100 letáků ~ 500–1000 Kč.
-- Cíl po 10 zákaznících: ~ 10 000 Kč / měsíc tržby, break-even už po ~3 zákaznících.
+## 7. Rozpočet (odhad, kurz 23 Kč/USD; ceny SMS a Stripe ověřit u poskytovatelů)
+Měsíčně provoz: Render Starter 7 USD (~160 Kč) + disk 1 GB (~6 Kč) = ~170 Kč.
+SMS: ~1,3 Kč/zpráva, v průměru 1,5 zprávy na kontakt (zpráva + připomínka). Start (100 kontaktů) max. ~200 Kč, Standard ~590 Kč, Pro ~1 170 Kč. Zkouška (30 kontaktů) ~60 Kč.
+Stripe: ~1,5 % + 6,50 Kč za platbu (~21 Kč u Startu).
+
+Jednorázově před startem a do 8 týdnů: tisk letáků a plakátů ~1 000 Kč, právník (VOP/DPA) ~3 000 Kč, cestování ~2 000 Kč, zálohový kredit SMS ~1 500 Kč, rezerva ~2 000 Kč = ~10 000 Kč.
+Zkoušky: 30 firem x 60 Kč = ~1 800 Kč SMS.
+
+Po 10 zákaznících (všichni Start, plné využití): tržby 9 900 Kč, náklady ~2 300 Kč, zisk ~7 500 Kč měsíčně. Break-even provozu už u 1–2 zákazníků.
