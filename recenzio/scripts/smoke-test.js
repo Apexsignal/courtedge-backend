@@ -93,6 +93,15 @@ const { start } = require('../src/server');
     const t = render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text; assert.ok(t.includes('na pedikuru') && t.includes('Obchodni sdeleni') && t.includes('/o/a'));
     assert.ok(render({ channel: 'email', kind: 'request', business: bb, rateUrl: 'https://x/r/a', stopUrl: 'https://x/o/a' }).text.includes('na pedikúru')); step('vlastní věta firmy ve zprávě, povinné části zůstanou, odkazy v ní odmítnuty'); }
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_line: '' })).status, 200);
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_message: 'Napište nám na http://x.cz' })).status, 422);
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_message: 'Napište recenzi a dostanete slevu 10 %' })).status, 422);
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_message: 'Díky, že jste u nás byli! Pomůže nám pár slov na Google.' })).status, 200);
+  { const { render } = require('../src/templates'); const bb = db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id);
+    const t = render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'https://x/g/a', stopUrl: 'https://x/o/a' }).text; assert.ok(t.includes('Diky, ze jste u nas byli') && t.includes('/g/a') && t.includes('Obchodni sdeleni') && t.includes('/o/a') && !t.includes('Budeme rad'));
+    const m = render({ channel: 'email', kind: 'request', business: bb, rateUrl: 'https://x/g/a', stopUrl: 'https://x/o/a' }); assert.ok(m.text.includes('Díky, že jste u nás byli') && m.text.includes('/o/a'));
+    const rm = render({ channel: 'sms', kind: 'reminder', business: bb, staffName: null, rateUrl: 'https://x/g/a', stopUrl: 'https://x/o/a' }).text; assert.ok(rm.includes('Jen kratka pripominka') && !rm.includes('Diky, ze jste u nas byli')); step('vlastní znění celé zprávy: povinné části zůstanou, odkaz a sleva odmítnuty, připomínka standardní'); }
+  assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { custom_message: '' })).status, 200);
+  { const { render } = require('../src/templates'); const bb = db.prepare('SELECT * FROM businesses WHERE id=?').get(b.id); assert.ok(render({ channel: 'sms', kind: 'request', business: bb, staffName: null, rateUrl: 'u', stopUrl: 's' }).text.includes('recenzi na Googlu')); step('výchozí zpráva vede na Google'); }
   assert.equal((await post(`/api/admin/${b.admin_key}/settings`, { delay_minutes: 0 })).status, 200);
   const keep = db.prepare('SELECT consent_staff_entry c, fallback f, strip_diacritics d, owner_email o FROM businesses WHERE id=?').get(b.id);
   assert.deepEqual([keep.c, keep.f, keep.d, keep.o], [1, 1, 1, 'majitel@example.cz']); step('neuvedená pole v nastavení zachovají dosavadní hodnotu');

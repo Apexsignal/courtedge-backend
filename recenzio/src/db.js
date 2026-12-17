@@ -150,6 +150,7 @@ addColumn('leads', 'phone', 'TEXT');
 addColumn('leads', 'email', 'TEXT');
 addColumn('requests', 'handled_at', 'INTEGER');                         // vyřízeno majitelem (nízké hodnocení / zpětná vazba)
 addColumn('requests', 'handled_note', 'TEXT');
+addColumn('businesses', 'custom_message', 'TEXT');                       // vlastní znění celé první zprávy (místo výchozího textu)
 addColumn('businesses', 'alert_email', 'TEXT');                         // kam posílat upozornění na nízké hodnocení (jinak e-mail majitele)
 db.exec(`CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, ico TEXT, code TEXT NOT NULL UNIQUE, access_key TEXT NOT NULL UNIQUE,
