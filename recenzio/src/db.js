@@ -166,6 +166,7 @@ addColumn('partners', 'note', 'TEXT');
 addColumn('partners', 'terms_at', 'INTEGER');
 addColumn('businesses', 'partner_id', 'INTEGER');                      // partner, který firmu přivedl (provize)
 addColumn('businesses', 'paid_since', 'INTEGER');                      // od kdy firma platí (konec provizního období partnera = +12 měsíců)
+addColumn('businesses', 'sms_limit_mark', 'TEXT');                       // měsíc, ve kterém už majitel dostal upozornění na vyčerpání SMS
 addColumn('quick_scans', 'src', 'TEXT');                                // zdroj skenu: NULL = QR, 'nfc' = kartička
 
 module.exports = db;

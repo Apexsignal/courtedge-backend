@@ -11,10 +11,10 @@ const now = () => Date.now();
 
 // Kolik kontaktů měsíčně zahrnuje tarif (připomínky se nepočítají zvlášť).
 const PLANS = {
-  trial:    { label: 'Zkušební (7 dní)', price: 0, contacts: 30, staff: null, channels: ['sms', 'email'], total: true },
-  start:    { label: 'Start',    price: 990,  contacts: 100, staff: 3, channels: ['sms', 'email'] },
-  standard: { label: 'Standard', price: 1790, contacts: 300, staff: null, channels: ['sms', 'email'] },
-  pro:      { label: 'Pro',      price: 2490, contacts: 600, staff: null, channels: ['sms', 'email'] },
+  trial:    { label: 'Zkušební (7 dní)', price: 0, contacts: 30, sms: 45, staff: null, channels: ['sms', 'email'], total: true },
+  start:    { label: 'Start',    price: 1290, contacts: 100, sms: 150, staff: 3, channels: ['sms', 'email'] },
+  standard: { label: 'Standard', price: 2190, contacts: 300, sms: 450, staff: null, channels: ['sms', 'email'] },
+  pro:      { label: 'Pro',      price: 3290, contacts: 600, sms: 900, staff: null, channels: ['sms', 'email'] },
 };
 
 function createBusiness({ name, place_id = null, channel = 'sms', plan = 'start', owner_email = null, staff = [], review_target = 'business', use_staff }) {
@@ -60,6 +60,9 @@ const usedThisMonth = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE
 const usedTotal = (bid) => db.prepare('SELECT COUNT(*) c FROM requests WHERE business_id=?').get(bid).c;
 // Zkušební tarif má limit na celou zkoušku, ostatní na kalendářní měsíc.
 const usedFor = (bid, plan) => (plan.total ? usedTotal(bid) : usedThisMonth(bid));
+// Skutečně odeslané SMS (první zprávy i připomínky); zkušební tarif počítá za celou zkoušku, ostatní za kalendářní měsíc.
+const smsUsed = (bid, plan) => db.prepare(`SELECT COUNT(*) c FROM messages m JOIN requests r ON r.id=m.request_id
+  WHERE r.business_id=? AND m.channel='sms' AND m.status='sent'${plan.total ? '' : ' AND m.created_at>=?'}`).get(...(plan.total ? [bid] : [bid, monthStart()])).c;
 const trialEnded = (b) => b.plan === 'trial' && b.trial_ends_at && b.trial_ends_at < now();
 
 // Zvolí kanál: preferuje nastavení firmy; pokud kontakt neodpovídá (e-mail vs telefon), použije záložní.
@@ -118,23 +121,38 @@ function createRequest(b, { staffId, contactName, contact, mood, consent, method
 
 // E-maily majiteli (týdenní přehled, upozornění) v jazyce firmy; cizojazyčné texty jsou návrh bez rodilého mluvčího.
 const OMAIL = {
-  cs: { weekS: 'Plausio: týdenní přehled', alertS: 'Pozor: klient odcházel méně spokojený', noName: '(bez jména)',
+  cs: {
+    limS: 'Plausio: limit SMS tohoto měsíce je vyčerpán',
+    limT: (n, l, u) => `Dobrý den,\n\nfirmě ${n} došel měsíční limit SMS (${l}). Další SMS se do konce měsíce neodešlou, e-maily fungují dál. Můžete přejít na vyšší tarif nebo počkat na nový měsíc.\n\nPřehled a tarify: ${u}`,
+    weekS: 'Plausio: týdenní přehled', alertS: 'Pozor: klient odcházel méně spokojený', noName: '(bez jména)',
     alertT: (st, c, m) => `Zaměstnanec ${st} zadal klienta ${c} s dojmem ${m}/5. Doporučujeme se klientovi ozvat osobně. Zpráva s odkazem na Google odejde všem klientům stejně.`,
     weekT: (b, s, u) => `Dobrý den,\n\ntýdenní přehled pro ${b.name} (posledních 7 dní):\n\n• Zadáno klientů: ${s.total}\n• Odesláno zpráv: ${s.sent}\n• Otevřelo odkaz: ${s.opened}\n• Kliklo na Google: ${s.google}\n` +
       (s.low ? `• K vyřízení: ${s.low} klient(ů) odešlo méně spokojených – doporučujeme se jim ozvat osobně.\n` : '') + (s.top ? `• Nejvíc kliknutí na Google přivedl(a): ${s.top}\n` : '') + `\nPodrobnosti: ${u}\n\nTýdenní přehled vypnete v Nastavení.\nTým Plausio` },
-  sk: { weekS: 'Plausio: týždenný prehľad', alertS: 'Pozor: klient odchádzal menej spokojný', noName: '(bez mena)',
+  sk: {
+    limS: 'Plausio: limit SMS tohto mesiaca je vyčerpaný',
+    limT: (n, l, u) => `Dobrý deň,\n\nfirme ${n} došiel mesačný limit SMS (${l}). Ďalšie SMS sa do konca mesiaca neodošlú, e-maily fungujú ďalej. Môžete prejsť na vyšší tarif alebo počkať na nový mesiac.\n\nPrehľad a tarify: ${u}`,
+    weekS: 'Plausio: týždenný prehľad', alertS: 'Pozor: klient odchádzal menej spokojný', noName: '(bez mena)',
     alertT: (st, c, m) => `Zamestnanec ${st} zadal klienta ${c} s dojmom ${m}/5. Odporúčame sa klientovi ozvať osobne. Správa s odkazom na Google odíde všetkým klientom rovnako.`,
     weekT: (b, s, u) => `Dobrý deň,\n\ntýždenný prehľad pre ${b.name} (posledných 7 dní):\n\n• Zadaných klientov: ${s.total}\n• Odoslaných správ: ${s.sent}\n• Otvorilo odkaz: ${s.opened}\n• Kliklo na Google: ${s.google}\n` +
       (s.low ? `• Na vybavenie: ${s.low} klient(ov) odišlo menej spokojných – odporúčame sa im ozvať osobne.\n` : '') + (s.top ? `• Najviac kliknutí na Google priniesol(a): ${s.top}\n` : '') + `\nPodrobnosti: ${u}\n\nTýždenný prehľad vypnete v Nastaveniach.\nTím Plausio` },
-  en: { weekS: 'Plausio: weekly summary', alertS: 'Heads-up: a customer left less satisfied', noName: '(no name)',
+  en: {
+    limS: 'Plausio: this month\'s SMS limit has been reached',
+    limT: (n, l, u) => `Hello,\n\n${n} has reached its monthly SMS limit (${l}). No more SMS will be sent until the month ends; e-mails keep working. You can switch to a higher plan or wait for the next month.\n\nOverview and plans: ${u}`,
+    weekS: 'Plausio: weekly summary', alertS: 'Heads-up: a customer left less satisfied', noName: '(no name)',
     alertT: (st, c, m) => `${st} entered customer ${c} with a mood of ${m}/5. We suggest contacting them personally. The message with the Google link goes out to every customer the same way.`,
     weekT: (b, s, u) => `Hello,\n\nweekly summary for ${b.name} (last 7 days):\n\n• Customers added: ${s.total}\n• Messages sent: ${s.sent}\n• Opened the link: ${s.opened}\n• Clicked through to Google: ${s.google}\n` +
       (s.low ? `• To follow up: ${s.low} customer(s) left less satisfied – we suggest reaching out personally.\n` : '') + (s.top ? `• Most Google clicks: ${s.top}\n` : '') + `\nDetails: ${u}\n\nYou can turn the weekly summary off in Settings.\nThe Plausio team` },
-  de: { weekS: 'Plausio: Wochenübersicht', alertS: 'Hinweis: Kunde ging weniger zufrieden', noName: '(ohne Namen)',
+  de: {
+    limS: 'Plausio: Das SMS-Limit dieses Monats ist erreicht',
+    limT: (n, l, u) => `Guten Tag,\n\n${n} hat das monatliche SMS-Limit (${l}) erreicht. Bis zum Monatsende werden keine weiteren SMS gesendet, E-Mails funktionieren weiter. Sie können auf einen höheren Tarif wechseln oder den nächsten Monat abwarten.\n\nÜbersicht und Tarife: ${u}`,
+    weekS: 'Plausio: Wochenübersicht', alertS: 'Hinweis: Kunde ging weniger zufrieden', noName: '(ohne Namen)',
     alertT: (st, c, m) => `${st} hat den Kunden ${c} mit einer Stimmung von ${m}/5 erfasst. Wir empfehlen, den Kunden persönlich zu kontaktieren. Die Nachricht mit dem Google-Link geht an alle Kunden gleich.`,
     weekT: (b, s, u) => `Guten Tag,\n\nWochenübersicht für ${b.name} (letzte 7 Tage):\n\n• Erfasste Kunden: ${s.total}\n• Gesendete Nachrichten: ${s.sent}\n• Link geöffnet: ${s.opened}\n• Zu Google weitergeklickt: ${s.google}\n` +
       (s.low ? `• Zu bearbeiten: ${s.low} Kunde(n) gingen weniger zufrieden – wir empfehlen, sie persönlich zu kontaktieren.\n` : '') + (s.top ? `• Die meisten Google-Klicks: ${s.top}\n` : '') + `\nDetails: ${u}\n\nDie Wochenübersicht können Sie in den Einstellungen ausschalten.\nIhr Plausio-Team` },
-  pl: { weekS: 'Plausio: podsumowanie tygodnia', alertS: 'Uwaga: klient wyszedł mniej zadowolony', noName: '(bez imienia)',
+  pl: {
+    limS: 'Plausio: miesięczny limit SMS został wyczerpany',
+    limT: (n, l, u) => `Dzień dobry,\n\nfirma ${n} wyczerpała miesięczny limit SMS (${l}). Do końca miesiąca kolejne SMS-y nie będą wysyłane, e-maile działają dalej. Można przejść na wyższy plan lub poczekać na nowy miesiąc.\n\nPrzegląd i plany: ${u}`,
+    weekS: 'Plausio: podsumowanie tygodnia', alertS: 'Uwaga: klient wyszedł mniej zadowolony', noName: '(bez imienia)',
     alertT: (st, c, m) => `${st} dodał(a) klienta ${c} z nastrojem ${m}/5. Zalecamy osobisty kontakt z klientem. Wiadomość z linkiem do Google trafia do wszystkich klientów tak samo.`,
     weekT: (b, s, u) => `Dzień dobry,\n\npodsumowanie tygodnia dla ${b.name} (ostatnie 7 dni):\n\n• Dodani klienci: ${s.total}\n• Wysłane wiadomości: ${s.sent}\n• Otworzyli link: ${s.opened}\n• Kliknęli w Google: ${s.google}\n` +
       (s.low ? `• Do załatwienia: ${s.low} klient(ów) wyszło mniej zadowolonych – zalecamy kontakt osobisty.\n` : '') + (s.top ? `• Najwięcej kliknięć w Google: ${s.top}\n` : '') + `\nSzczegóły: ${u}\n\nPodsumowanie tygodnia wyłączysz w Ustawieniach.\nZespół Plausio` },
@@ -148,6 +166,14 @@ function messagePath(b, req) {
 async function deliver(req, kind) {
   const b = db.prepare('SELECT * FROM businesses WHERE id=?').get(req.business_id);
   const staff = req.staff_id ? db.prepare('SELECT name FROM staff WHERE id=?').get(req.staff_id) : null;
+  if (req.channel === 'sms') {
+    const plan = PLANS[b.plan] || PLANS.start;
+    if (plan.sms && smsUsed(b.id, plan) >= plan.sms) {
+      db.prepare('INSERT INTO messages (request_id, kind, channel, status, error, created_at) VALUES (?,?,?,?,?,?)').run(req.id, kind, req.channel, 'failed', 'sms_limit', now());
+      notifySmsLimit(b, plan);
+      return false;
+    }
+  }
   const rateUrl = `${BASE_URL()}${messagePath(b, req)}`;
   const consentDate = req.consent_at ? new Date(req.consent_at).toLocaleDateString('cs-CZ') : null;
   const { subject, text } = render({ channel: req.channel, kind, business: b, staffName: staff?.name, rateUrl, stopUrl: `${BASE_URL()}/o/${req.token}`, consentDate, lang: req.lang });
@@ -161,6 +187,16 @@ async function deliver(req, kind) {
   }
 }
 
+
+// Upozornění majiteli, že došel měsíční limit SMS (jednou za měsíc / jednou za zkoušku).
+function notifySmsLimit(b, plan) {
+  const mark = plan.total ? 'trial' : new Date().toISOString().slice(0, 7);
+  if (b.sms_limit_mark === mark || !b.owner_email) return;
+  db.prepare('UPDATE businesses SET sms_limit_mark=? WHERE id=?').run(mark, b.id);
+  const L = OMAIL[b.lang] || OMAIL.cs;
+  providers.send({ channel: 'email', to: b.owner_email, subject: `${L.limS} – ${b.name}`, text: L.limT(b.name, plan.sms, `${BASE_URL()}/a/${b.admin_key}`), business: b, vars: {} }).catch(() => {});
+}
+
 const isOptedOut = (req) => req.contact_hash && db.prepare('SELECT 1 FROM optouts WHERE business_id=? AND contact_hash=?').get(req.business_id, req.contact_hash);
 
 async function processDue() {
@@ -172,7 +208,7 @@ async function processDue() {
     const ok = await deliver(r, 'initial');
     db.prepare('UPDATE requests SET status=?, sent_at=? WHERE id=?').run(ok ? 'sent' : 'failed', ok ? now() : null, r.id);
   }
-  const rem = db.prepare(`SELECT * FROM requests WHERE status='sent' AND rating IS NULL AND reminder_at IS NOT NULL
+  const rem = db.prepare(`SELECT * FROM requests WHERE status='sent' AND rating IS NULL AND google_clicked_at IS NULL AND reminder_at IS NOT NULL
       AND reminder_sent_at IS NULL AND reminder_at<=? LIMIT 50`).all(t);
   for (const r of rem) {
     if (isOptedOut(r)) { db.prepare("UPDATE requests SET status='cancelled' WHERE id=?").run(r.id); continue; }
@@ -258,7 +294,7 @@ function stats(bid, days = 30) {
   const b = db.prepare('SELECT plan, trial_ends_at FROM businesses WHERE id=?').get(bid);
   const plan = PLANS[b.plan] || PLANS.start;
   return { todo, days, total, sent, failed, opened, rated, google, feedback: fb, avg: avg ? Math.round(avg * 100) / 100 : null, dist, byStaff, callBack,
-    usage: { used: usedFor(bid, plan), limit: plan.contacts, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
+    usage: { used: usedFor(bid, plan), limit: plan.contacts, smsUsed: smsUsed(bid, plan), smsLimit: plan.sms || null, plan: plan.label, trial: b.plan === 'trial', trialEndsAt: b.trial_ends_at || null, trialEnded: trialEnded(b) } };
 }
 
 // majitel označí nízké hodnocení / zpětnou vazbu jako vyřízené

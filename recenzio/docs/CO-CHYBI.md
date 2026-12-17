@@ -28,7 +28,7 @@ Označení: [vy] = musí udělat zakladatel, [já] = připraví Claude.
 ## E. Rozhodnutí
 - Kolik peněz potřebuji a co nabídnu (podíl).
 - OSVČ nebo s.r.o. (investoři obvykle chtějí s.r.o.).
-- Cena: nechat 990 Kč, nebo nižší nabídka pro prvních 10.
+- Cena (nově Start 1 290 / Standard 2 190 / Pro 3 290 Kč, limit SMS 150 / 450 / 900): ověřit na prvních zákaznících; případně zakladatelská cena pro prvních 10.
 
 ## Pořadí
 A1–A4, potom C9–C10, B5, pak D12 (první návštěvy), potom investoři.

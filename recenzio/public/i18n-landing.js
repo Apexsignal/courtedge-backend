@@ -798,11 +798,11 @@ I18N.add({
 "Start",
 "Start"
 ],
-"990 Kč<small> / měsíc</small>": [
-"39 €<small> / mesiac</small>",
-"€39<small> / month</small>",
-"39 €<small> / Monat</small>",
-"169 zł<small> / miesiąc</small>"
+"1 290 Kč<small> / měsíc</small>": [
+"49 €<small> / mesiac</small>",
+"€49<small> / month</small>",
+"49 €<small> / Monat</small>",
+"219 zł<small> / miesiąc</small>"
 ],
 "Pro menší provozovny": [
 "Pre menšie prevádzky",
@@ -846,11 +846,11 @@ I18N.add({
 "Standard",
 "Standard"
 ],
-"1 790 Kč<small> / měsíc</small>": [
-"69 €<small> / mesiac</small>",
-"€69<small> / month</small>",
-"69 €<small> / Monat</small>",
-"299 zł<small> / miesiąc</small>"
+"2 190 Kč<small> / měsíc</small>": [
+"85 €<small> / mesiac</small>",
+"€85<small> / month</small>",
+"85 €<small> / Monat</small>",
+"369 zł<small> / miesiąc</small>"
 ],
 "Pro většinu firem": [
 "Pre väčšinu firiem",
@@ -888,11 +888,11 @@ I18N.add({
 "Pro",
 "Pro"
 ],
-"2 490 Kč<small> / měsíc</small>": [
-"99 €<small> / mesiac</small>",
-"€99<small> / month</small>",
-"99 €<small> / Monat</small>",
-"429 zł<small> / miesiąc</small>"
+"3 290 Kč<small> / měsíc</small>": [
+"129 €<small> / mesiac</small>",
+"€129<small> / month</small>",
+"129 €<small> / Monat</small>",
+"569 zł<small> / miesiąc</small>"
 ],
 "Pro velké ordinace a rušné provozy": [
 "Pre veľké ambulancie a rušné prevádzky",

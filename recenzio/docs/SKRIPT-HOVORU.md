@@ -29,7 +29,7 @@ Vždy dvě konkrétní možnosti, ne „kdy chcete“. Pokud schůzku nechce: �
 | Řeknou | Odpověď |
 |---|---|
 | Nemáme čas / nezajímá nás | „Rozumím, proto to nastavujeme my za vás. Konkurence recenze sbírá každý den. Stačí 10 minut, [úterý nebo čtvrtek]?“ Pokud odmítne podruhé, poděkovat a ukončit. Stav: Nezájem. |
-| Kolik to stojí? | „Od 990 Kč měsíčně, první týden zdarma. Počet klientů, které můžete oslovit, je 100 měsíčně.“ (tarify: Start 990 / Standard 1 790 / Pro 2 490 Kč) |
+| Kolik to stojí? | „Od 1 290 Kč měsíčně, první týden zdarma. V ceně je 100 klientů a 150 SMS měsíčně.“ (tarify: Start 1 290 / Standard 2 190 / Pro 3 290 Kč) |
 | Slibujete 5 hvězdiček? | „Ne, nic neslibujeme. Každý klient dostane stejný odkaz, hodnotí na Googlu sám a podle pravdy. Pomůžeme, aby o recenzi vůbec někdo požádal.“ |
 | Je to legální? Co GDPR? | „Posíláme jen klientům, kteří dali souhlas, a v každé zprávě je odhlášení. Souhlas a odhlášení evidujeme my.“ |
 | Máme to zařízené / děláme to sami | „Skvěle. Kolik recenzí vám za měsíc přibude?“ Pokud je to málo, nabídnout ukázku. |

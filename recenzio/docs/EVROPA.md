@@ -5,7 +5,7 @@
 - **Země firmy:** Česko, Slovensko, Polsko, Německo, Rakousko, Irsko a „jiná země EU“ (angličtina). Země určuje jazyk zpráv, měnu (CZK, EUR, PLN) a pravidla souhlasu.
 - **Souhlas klienta:** text souhlasu je v každém jazyce zvlášť a má vlastní verzi. U každé žádosti se ukládá jazyk, ve kterém klient souhlasil. Zpráva mu odejde ve stejném jazyce.
 - **Přísnější země (Německo, Rakousko, jiné země EU):** ústní souhlas je vypnutý. Zbývá QR kód nebo podepsaný papír.
-- **Měny:** Start / Standard / Pro: 990 / 1 790 / 2 490 Kč, 39 / 69 / 99 €, 169 / 299 / 429 zł (orientační ceny pro zahraničí). Platební brána účtuje v měně podle země firmy.
+- **Měny:** Start / Standard / Pro: 1 290 / 2 190 / 3 290 Kč, 49 / 85 / 129 €, 219 / 369 / 569 zł (orientační ceny pro zahraničí). Platební brána účtuje v měně podle země firmy.
 
 ## Co NENÍ hotové a musí se udělat před prodejem v dané zemi
 Všechny texty mimo češtinu a právní profil každé země jsou **návrh připravený bez právníka**. Aplikace to firmě ukazuje v nastavení i při registraci.

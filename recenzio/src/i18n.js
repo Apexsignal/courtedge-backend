@@ -18,9 +18,9 @@ const langOf = (c) => country(c).lang;
 
 // Ceny tarifů podle měny (CZK je výchozí; EUR a PLN jsou orientační ceny pro zahraniční trh).
 const PRICES = {
-  CZK: { start: 990, standard: 1790, pro: 2490 },
-  EUR: { start: 39, standard: 69, pro: 99 },
-  PLN: { start: 169, standard: 299, pro: 429 },
+  CZK: { start: 1290, standard: 2190, pro: 3290 },
+  EUR: { start: 49, standard: 85, pro: 129 },
+  PLN: { start: 219, standard: 369, pro: 569 },
 };
 const priceFor = (cur, plan) => (PRICES[cur] || PRICES.CZK)[plan] ?? null;
 

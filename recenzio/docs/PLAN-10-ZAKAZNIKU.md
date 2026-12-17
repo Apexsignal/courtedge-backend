@@ -22,7 +22,7 @@ Seznam: 100 firem z Google Maps ve 2 městech (kolem sebe), tabulka: název, tel
 ## 2. Nabídka (jednoduchá)
 - 7 dní zdarma, 30 kontaktů, bez karty.
 - Slib: „Za týden uvidíte, kolik klientů kliklo na vaši recenzi na Googlu.“ (nikdy neslibovat konkrétní počet recenzí ani hvězdy)
-- Cena po zkoušce: Start 990 Kč / měsíc.
+- Cena po zkoušce: Start 1 290 Kč / měsíc (v ceně 100 kontaktů a 150 SMS; po vyčerpání SMS se další neodesílají a majitel dostane e-mail).
 - Do tří dnů osobně nastavit účet za majitele (profil, tým, QR plakát).
 
 ## 3. Kanály (od nejúčinnějšího)
@@ -48,7 +48,7 @@ Hranice: pokud po 40 oslovených nejsou 3 zkoušky, měnit nabídku nebo obor, n
 ## 6. Skript (osobně, 2 minuty)
 1. „Dobrý den, pomáháme místním firmám získat víc recenzí na Googlu. Máte chvíli?“
 2. Ukázat telefon: klient dá souhlas, dostane SMS s odkazem přímo na formulář recenze.
-3. „Vy nic neposíláte, zprávy řešíme my. Týden zdarma, pak 990 Kč měsíčně, kdykoli zrušíte.“
+3. „Vy nic neposíláte, zprávy řešíme my. Týden zdarma, pak 1 290 Kč měsíčně, kdykoli zrušíte.“
 4. Návrh: „Nastavím vám to teď, zabere to 5 minut.“
 
 Zásady: žádná odměna za recenzi, žádný výběr jen spokojených (porušuje pravidla Googlu), jen klienti, kteří dali souhlas.

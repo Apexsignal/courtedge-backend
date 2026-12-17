@@ -71,3 +71,9 @@ Cíle pro posouzení úspěchu pilotu: firmy získají desítky recenzí za prvn
 - **Pravidla Google**: žádné review gating, žádné odměny za recenze, žádné falešné recenze (viz README).
 - **GDPR u zdravotnictví**: vyžaduje právní posouzení před nasazením.
 - **Zavedení**: největší riziko je, že zaměstnanci to nebudou zadávat. Proto vstup za 10 s, žebříček zaměstnanců a (fáze 2) automatika z rezervací.
+
+## Aktualizace cen a limitů (prosinec 2026)
+- Ceny: Start 1 290 Kč, Standard 2 190 Kč, Pro 3 290 Kč (49 / 85 / 129 €, 219 / 369 / 569 zł). Důvod: při ceně SMS ~1,6 Kč (Twilio) + provizi partnera 20 % nevycházela marže u Startu a Pro.
+- Limit SMS za měsíc: 150 / 450 / 900 (zkouška 45 za celou zkoušku). Po vyčerpání se další SMS neodešlou, e-maily fungují dál a majitel dostane upozornění e-mailem (jednou za měsíc).
+- Připomínka se neposílá klientům, kteří už kliknuli na Google.
+- Starší tabulky níže jsou z původních cen.
