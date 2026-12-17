@@ -13,18 +13,13 @@ Nejste žadatel. Voláte, protože jste na firmě našli konkrétní problém, k
 ## 1. Úvod a důvod (15 s) – hned k věci
 „Dobrý den, David Novik, Plausio. Volám vám, protože jsem vás našel na Googlu: máte [4,7] a skvělé služby, ale jen [31] recenzí. Konkurence ve vašem okolí jich má [120]. Lidé vybírají podle recenzí, takže vám teď každý týden odchází zákazníci, kteří by přišli, kdyby vás na Googlu viděli víc.“
 
-## 2. Problém potvrdit (30 s)
-1. „Požádáte po návštěvě každého klienta o recenzi?“ (Většinou ne.)
-2. „Kolik lidí k vám přijde týdně? A kolik recenzí vám za měsíc přibude?“
-Nechat je spočítat rozdíl: „Takže z [200] klientů týdně vám napíše [1]. Tisíce zákazníků v okolí vás vidí s [31] recenzemi.“
+## 2. Kdo jsme, co děláme, jak vám pomůžeme (40 s) – bez otázek
+„Plausio je česká služba pro místní firmy. Děláme jednu věc: pomáháme, aby spokojení klienti napsali recenzi na Googlu. Funguje to tak, že klient dá souhlas, po návštěvě dostane SMS s odkazem přímo na váš formulář recenze a stačí jedno kliknutí. Vy nic neposíláte a o nic se nestaráte: souhlas, zprávu, připomínku i odhlášení řešíme my a v přehledu vidíte, kolik lidí kliklo.
+Pro vás to znamená, že se vaše dobrá práce na Googlu víc projeví a noví zákazníci si vás vyberou před konkurencí.“
+(Neslibovat počet recenzí ani hvězdy. Říkat: „klient dostane zprávu a může kliknout“.)
 
-## 3. Řešení (20 s)
-„Proto jsme vytvořili Plausio. Klient dá souhlas a po návštěvě dostane SMS s odkazem rovnou na váš formulář recenze. Vy nic neposíláte a o nic se nestaráte, zprávy, souhlas i odhlášení řešíme my. Firmy, které to používají, přestanou na recenze spoléhat na náhodu.“
-(Neslibovat počet recenzí ani hvězdy. Říct: „klient dostane zprávu a může kliknout“.)
-
-## 4. Závěr – převzít vedení (10 s)
-„Zastavím se u vás [úterý v 10:00] nebo [čtvrtek v 14:00]? Nastavím vám to na telefonu, zabere to 10 minut a týden to máte zdarma. Který den vám sedí?“
-Dát dvě konkrétní možnosti, ne „kdy chcete“. Pokud nechce schůzku: „Pak vám pošlu krátkou ukázku e-mailem. Smím vám ji poslat?“ (až po ano, souhlas zapsat)
+## 3. Jedna otázka (volitelně, 10 s)
+Jen jedna, ne víc: „Jak často se teď po návštěvě klientů na recenzi ptáte?“ Poslouchat a zapsat. Pokud mluví o tom, že si nestíhají, navázat: „Právě to za vás převezmeme.“
 
 ## Námitky
 | Řeknou | Odpověď |
