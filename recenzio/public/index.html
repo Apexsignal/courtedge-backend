@@ -383,6 +383,21 @@ section .eyebrow{display:inline-block;background:#dbe8ff;color:#1d4ed8;padding:.
 section.ss .eyebrow{background:#fff}
 #demo .final{box-shadow:0 20px 50px -30px rgba(37,99,235,.35)}
 @media(max-width:560px){section{padding:44px 0}#problem{padding:44px 0 40px}.hero{padding-bottom:30px}}
+
+.pwrap{position:relative;margin-top:1.6rem}
+.ptrack{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 8px;-webkit-overflow-scrolling:touch}
+.ptrack::-webkit-scrollbar{display:none}
+.pc{flex:0 0 min(78%,340px);scroll-snap-align:center;border-radius:22px;color:#fff;padding:26px 24px;min-height:300px;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+.pc .pn{font-size:.8rem;opacity:.75;font-weight:600;letter-spacing:.06em}
+.pc .pe{font-size:3rem;margin:1rem 0 .4rem}
+.pc h3{font-size:1.45rem;line-height:1.2;margin:0 0 .6rem;color:#fff}
+.pc p{margin:0;font-size:1.02rem;line-height:1.5;opacity:.95;color:#fff}
+.pbtn{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--navy);font-size:1.7rem;line-height:1;box-shadow:0 4px 14px rgba(15,23,42,.25);cursor:pointer}
+#pprev{left:-8px}#pnext{right:-8px}
+.pdots{display:flex;justify-content:center;gap:8px;margin:.8rem 0 .4rem}
+.pdots i{width:9px;height:9px;border-radius:50%;background:#cbd5e1;transition:.2s}
+.pdots i.on{background:var(--blue);width:24px;border-radius:6px}
+@media(max-width:700px){.pbtn{display:none}.pc{flex-basis:84%}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"></head>
 <body>
@@ -442,15 +457,9 @@ section.ss .eyebrow{background:#fff}
 </div>
 </div></section>
 <section id="proc" class="sw"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">Proč nás potřebujete</span><h2>O recenzi můžete požádat i sami. Jenže to většinou nikdo nedělá pořád.</h2><p class="lead">Plausio nic nevymýšlí. Hlídá, aby se to dělo u každého hosta, každý den, bez vašeho času.</p></div>
-<div class="val3">
-<div><b>Děje se to pořád</b><p>Sami to řeknete první týden a pak na to zapomenete. U nás dostane odkaz každý host, který dal souhlas.</p></div>
-<div><b>Všichni zaměstnanci stejně</b><p>Jeden žádá každého, druhý nikdy. Osobní QR kód a přehled po zaměstnancích z toho udělají zvyk.</p></div>
-<div><b>Souhlas a odhlášení v pořádku</b><p>Posílat hostům zprávy z osobního telefonu je právně nejisté. My evidujeme souhlas a v každé zprávě je odhlášení.</p></div>
-<div><b>Vidíte výsledek</b><p>Kolik hostů dostalo zprávu, kolik kliklo na Google a kdo to dělá nejlépe. Bez tabulek.</p></div>
-<div><b>Žádné prosení u stolu</b><p>Obsluha nemusí nikoho přemlouvat. Zpráva přijde sama a je slušná.</p></div>
-<div><b>Nebo to uděláme za vás</b><p>Nechcete nic sledovat? Správu recenzí a odpovědi hostům převezmeme my.</p></div>
-</div>
+<div class="sec-head"><span class="eyebrow">Proč nás potřebujete</span><h2>O recenzi můžete požádat i sami. Jenže to většinou nikdo nedělá pořád.</h2><p class="lead">Listujte. Šest důvodů, proč to nechat na nás.</p></div>
+<div class="pwrap"><button class="pbtn" id="pprev" aria-label="Předchozí">‹</button><div class="ptrack" id="ptrack"><article class="pc" style="background:linear-gradient(145deg,#2563eb,#1d4ed8)"><span class="pn">1 / 6</span><span class="pe">🔁</span><h3>Děje se to pořád</h3><p>Sami to řeknete první týden a pak zapomenete. Plausio pošle odkaz každému hostovi.</p></article><article class="pc" style="background:linear-gradient(145deg,#0f9d6b,#0b7a54)"><span class="pn">2 / 6</span><span class="pe">👥</span><h3>Všichni stejně</h3><p>Jeden zaměstnanec žádá všechny, druhý nikdy. Osobní QR a přehled z toho udělají zvyk.</p></article><article class="pc" style="background:linear-gradient(145deg,#7c3aed,#5b21b6)"><span class="pn">3 / 6</span><span class="pe">🛡️</span><h3>Souhlas v pořádku</h3><p>Zprávy z osobního telefonu jsou právně nejisté. My evidujeme souhlas a v každé zprávě je odhlášení.</p></article><article class="pc" style="background:linear-gradient(145deg,#f59e0b,#d97706)"><span class="pn">4 / 6</span><span class="pe">📊</span><h3>Vidíte výsledek</h3><p>Kolik hostů dostalo zprávu, kolik kliklo na Google a kdo to dělá nejlépe.</p></article><article class="pc" style="background:linear-gradient(145deg,#e11d48,#be123c)"><span class="pn">5 / 6</span><span class="pe">😌</span><h3>Žádné prosení u stolu</h3><p>Obsluha nikoho nepřemlouvá. Zpráva přijde sama a je slušná.</p></article><article class="pc" style="background:linear-gradient(145deg,#0b1f3a,#13294b)"><span class="pn">6 / 6</span><span class="pe">🤝</span><h3>Nebo to uděláme za vás</h3><p>Nechcete nic sledovat? Správu recenzí a odpovědi hostům převezmeme my.</p></article></div><button class="pbtn" id="pnext" aria-label="Další">›</button></div>
+<div class="pdots" id="pdots"></div>
 <p class="fine">Neslibujeme hvězdičky ani určitý počet recenzí. Každý host hodnotí sám a podle pravdy. Prvních 7 dní zdarma, bez platební karty.</p>
 </div></section>
 <section id="jak" class="sw"><div class="wrap">
@@ -643,5 +652,13 @@ r.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);u
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches){setInterval(function(){if(!auto||w.matches(':hover')||document.hidden||innerWidth<561)return;if(r.scrollLeft+r.clientWidth>=r.scrollWidth-4)r.scrollTo({left:0,behavior:'smooth'});else step(1)},5500);r.addEventListener('pointerdown',function(){auto=false})}
 })();
 </script>
+<script>(function(){var t=document.getElementById("ptrack");if(!t)return;var c=t.children,d=document.getElementById("pdots");
+for(var i=0;i<c.length;i++){var x=document.createElement("i");d.appendChild(x)}
+function cur(){var m=t.scrollLeft+t.clientWidth/2,b=0,bd=1e9;for(var i=0;i<c.length;i++){var k=Math.abs(c[i].offsetLeft+c[i].offsetWidth/2-m);if(k<bd){bd=k;b=i}}return b}
+function up(){var n=cur();for(var i=0;i<d.children.length;i++)d.children[i].className=i==n?"on":""}
+function go(n){n=Math.max(0,Math.min(c.length-1,n));t.scrollTo({left:c[n].offsetLeft-(t.clientWidth-c[n].offsetWidth)/2,behavior:"smooth"})}
+t.addEventListener("scroll",up,{passive:true});
+document.getElementById("pprev").onclick=function(){go(cur()-1)};document.getElementById("pnext").onclick=function(){go(cur()+1)};
+for(var i=0;i<d.children.length;i++)(function(i){d.children[i].onclick=function(){go(i)}})(i);up()})();</script>
 <script>try{var r=new URLSearchParams(location.search).get('ref');if(r)sessionStorage.setItem('plausio_ref',r.slice(0,40))}catch(e){}</script></body>
 </html>
