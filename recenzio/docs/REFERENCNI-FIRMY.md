@@ -2,7 +2,7 @@
 
 Cíl: v každém oboru získat jednu známou lokální firmu jako pilot (5–6 týdnů zdarma) a po úspěchu ji použít jako referenci (jen s písemným souhlasem, ne výměnou za recenzi na Googlu).
 
-Zdroj: data z Google Maps pro Prahu (stav k 17. 12. 2026), počty poboček jsou odhad ze shody názvu. Kontaktujte vždy majitele nebo vedení, ne centrálu velkých sítí. Před oslovením ověřit na webu.
+Zdroj: data z Google Maps pro Prahu (stav k 17. 12. a 19. 12. 2026), počty poboček jsou odhad ze shody názvu. Kontaktujte vždy majitele nebo vedení, ne centrálu velkých sítí. Před oslovením ověřit na webu.
 
 | Obor | Kandidáti (pobočky v Praze, recenzí celkem, hodnocení) | Poznámka |
 |---|---|---|
@@ -14,7 +14,9 @@ Zdroj: data z Google Maps pro Prahu (stav k 17. 12. 2026), počty poboček jsou 
 | Masáže a wellness | Thajka (7, 1 590, 4,8); Thai Fit (2, 610, 4,8); Shanti (3, 480, 4,4) | Jen běžné masážní salony, ne podniky s erotickým obsahem. |
 | Zubní ordinace a kliniky | Denté Clinic (2, 29, 4,1); MediDent Clinic (2, 21, 4,2) | Málo recenzí, tedy největší prostor. Zdravotní údaje: nechat zkontrolovat právníkem před nasazením. |
 | Kosmetika a nehty | Nails City (2, 170, 4,2); Gabrielle Pomi Beauty (3, 27, 4,9) | Slabá data. Doplnit širším hledáním. |
-| Restaurace, hotely, soukromé kliniky | Bez dat | Nejdřív spustit stejné hledání z Google Maps (potřeba nový omezený klíč). Hotely mají slabší návaznost, hosté hodnotí hlavně na Bookingu. |
+| Restaurace a bistra | Šenkýrna (Lužiny a další, 2 400, 4,4); Pizza Labonetta (2, 1 530, 4,8); PAPRIKA Mediterranean bistro (2, 4 120, 4,5); Restaurace U Králů (2, 700, 4,3); Botega & Bistro Ichnusa (2, 890, 4,5); Bistro Mezi řádky (2, 150, 4,8); Family Bistro (2, 75, 4,6) | Fast food a obchodní centra jsem vyřadil (rozhoduje centrála). Nejvhodnější jsou lokální skupiny s 2–5 provozovnami. |
+| Hotely | Sun Prague (3, 610, 4,4); Hotel Prague Inn (6 záznamů, 2 740, 3,6); Hotel City Central (2, 2 970, 3,5); Family Apartments Praha 6 (2, 490, 4,5) | Hosté hodnotí hlavně na Bookingu, proto až později. Prague Inn a City Central mají nižší hodnocení a mají co zlepšovat. Velké sítě (Ibis, Holiday Inn, Occidental) rozhoduje centrála. |
+| Soukromé kliniky a poliklinky | Medianna Clinic (2, 1 050, 4,8); The Clinic Centrum Stomatologie (2, 390, 4,8); MEDIRECO Clinic (3, 390, 3,8); MediCentrum Praha (2, 150, 3,5); Poliklinika Health+ (2, 70, 4,5); EUC Klinika (5, 910, 3,8, větší síť) | Před nasazením právník (zdravotní údaje). Nejdřív oslovit majitele nebo ředitele, ne centrálu EUC. |
 
 ## Jak vybrat jednu referenci v oboru
 1. Víc poboček nebo velký počet hostů (rychle se ukáže efekt).
