@@ -162,6 +162,42 @@ I18N.add({
 "„Endlich ein Barbier, der zuhört. Der Schnitt genau nach meinem Geschmack.“",
 "„Wreszcie barber, który słucha. Fryzura dokładnie taka, jak chciałem.“"
 ],
+"„Skvělá atmosféra a obsluha, určitě se vrátíme.“": [
+"„Skvelá atmosféra a obsluha, určite sa vrátime.“",
+"“Great atmosphere and service, we will definitely come back.”",
+"„Tolle Atmosphäre und Bedienung, wir kommen bestimmt wieder.“",
+"„Świetna atmosfera i obsługa, na pewno wrócimy.“"
+],
+"Bar · ukázka": [
+"Bar · ukážka",
+"Bar · example",
+"Bar · Beispiel",
+"Bar · przykład"
+],
+"„Čistý pokoj, milý personál a výborná snídaně.“": [
+"„Čistá izba, milý personál a výborné raňajky.“",
+"“Clean room, friendly staff and a great breakfast.”",
+"„Sauberes Zimmer, nettes Personal und ein tolles Frühstück.“",
+"„Czysty pokój, miły personel i świetne śniadanie.“"
+],
+"Hotel · ukázka": [
+"Hotel · ukážka",
+"Hotel · example",
+"Hotel · Beispiel",
+"Hotel · przykład"
+],
+"„Jídlo výborné a obsluha rychlá i ve špičce.“": [
+"„Jedlo výborné a obsluha rýchla aj v špičke.“",
+"“Excellent food and quick service even at peak time.”",
+"„Das Essen war ausgezeichnet und die Bedienung auch zur Stoßzeit schnell.“",
+"„Jedzenie wyśmienite, a obsługa szybka nawet w godzinach szczytu.“"
+],
+"Restaurace · ukázka": [
+"Reštaurácia · ukážka",
+"Restaurant · example",
+"Restaurant · Beispiel",
+"Restauracja · przykład"
+],
 "Holičství · ukázka": [
 "Holičstvo · ukážka",
 "Barber shop · example",
