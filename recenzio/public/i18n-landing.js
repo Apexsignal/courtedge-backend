@@ -186,11 +186,11 @@ I18N.add({
 "Hotel · Beispiel",
 "Hotel · przykład"
 ],
-"„Jídlo výborné a obsluha rychlá i ve špičce.“": [
-"„Jedlo výborné a obsluha rýchla aj v špičke.“",
-"“Excellent food and quick service even at peak time.”",
-"„Das Essen war ausgezeichnet und die Bedienung auch zur Stoßzeit schnell.“",
-"„Jedzenie wyśmienite, a obsługa szybka nawet w godzinach szczytu.“"
+"„Výborná pizza i těstoviny, jako v Itálii.“": [
+"„Výborná pizza aj cestoviny, ako v Taliansku.“",
+"“Excellent pizza and pasta, just like in Italy.”",
+"„Ausgezeichnete Pizza und Pasta, wie in Italien.“",
+"„Wyśmienita pizza i makaron, jak we Włoszech.“"
 ],
 "Restaurace · ukázka": [
 "Reštaurácia · ukážka",
