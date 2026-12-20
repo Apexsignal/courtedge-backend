@@ -138,17 +138,17 @@ I18N.add({
 "Lächelnde Kundin in der Praxis",
 "Uśmiechnięta klientka w gabinecie"
 ],
-"„Příjemný personál a objednání bez čekání.“": [
-"„Príjemný personál a objednanie bez čakania.“",
-"“Friendly staff and booking without waiting.”",
-"„Freundliches Personal und Terminbuchung ohne Warten.“",
-"„Miły personel i rezerwacja bez czekania.“"
+"„Po třech návštěvách už záda nebolí. Děkuji!“": [
+"„Po troch návštevách už chrbát nebolí. Ďakujem!“",
+"“After three visits my back no longer hurts. Thank you!”",
+"„Nach drei Terminen tut der Rücken nicht mehr weh. Danke!“",
+"„Po trzech wizytach plecy już nie bolą. Dziękuję!“"
 ],
-"Ordinace · ukázka": [
-"Ambulancia · ukážka",
-"Practice · example",
-"Praxis · Beispiel",
-"Gabinet · przykład"
+"Fyzioterapie · ukázka": [
+"Fyzioterapia · ukážka",
+"Physiotherapy · example",
+"Physiotherapie · Beispiel",
+"Fizjoterapia · przykład"
 ],
 "Usměvavý holič s klientem v křesle": [
 "Usmiaty holič s klientom v kresle",
