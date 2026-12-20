@@ -29,7 +29,7 @@ async function createCheckout(b, planKey) {
     mode: 'subscription', locale: LOCALES[b.lang] || 'auto', allow_promotion_codes: 'true', client_reference_id: String(b.id),
     success_url: `${base}/a/${b.admin_key}?paid=1`, cancel_url: `${base}/a/${b.admin_key}?paid=0`,
     'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': cur.toLowerCase(), 'line_items[0][price_data][unit_amount]': amount * 100,
-    'line_items[0][price_data][recurring][interval]': 'month', 'line_items[0][price_data][product_data][name]': `Plausio ${plan.label}`,
+    'line_items[0][price_data][recurring][interval]': 'month', 'line_items[0][price_data][product_data][name]': `Plausio ${plan.label}`, 'line_items[0][price_data][product_data][tax_code]': process.env.STRIPE_TAX_CODE || 'txcd_10103001', // SaaS pro firmy; vyžaduje Stripe Managed Payments
     'metadata[business_id]': b.id, 'metadata[plan]': planKey, 'subscription_data[metadata][business_id]': b.id, 'subscription_data[metadata][plan]': planKey,
   };
   if (b.stripe_customer) p.customer = b.stripe_customer; else if (b.owner_email) p.customer_email = b.owner_email;
